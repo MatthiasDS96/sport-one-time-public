@@ -1,7 +1,7 @@
-import { h, icon, nl, toast, foodTabs, pageHead } from '../ui.js';
+import { h, icon, nl, toast, foodTabs, pageHead, sheet, choices } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
-import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros } from '../nutrition/planner.js';
-import { mondayOf, addDays, dayName, shortDate, parse, today } from '../dates.js';
+import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, FREE_KCAL } from '../nutrition/planner.js';
+import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 
 export function renderWeek(rerender, mondayParam) {
@@ -45,7 +45,7 @@ export function renderWeek(rerender, mondayParam) {
       SLOTS.filter((slot) => plan.days[date][slot]).map((slot) => line(plan, date, slot, log, rerender))));
   }
   page.append(h('p', { class: 'hint' },
-    `Doel: ${nl(t.kcal)} kcal en ${t.protein} g eiwit per dag. Met de pijltjes wissel je een maaltijd; bij meal prep wisselen alle porties mee.`));
+    `Doel: ${nl(t.kcal)} kcal en ${t.protein} g eiwit per dag. Met de pijltjes wissel je een maaltijd of maak je ze vrij (pizza, restaurant, ...). ${freeCount(plan)} vrije maaltijden deze week.`));
   return page;
 }
 
@@ -53,14 +53,34 @@ function line(plan, date, slot, log, rerender) {
   const e = plan.days[date][slot];
   const label = h('span', { class: 'slot' }, slot.startsWith('snack') ? 'Snack' : SLOT_LABELS[slot]);
   if (e.office) return h('div', { class: 'day-line' }, label, h('span', { class: 'name muted' }, icon('office', 'tiny'), ' Kantoor: buiten de deur'), h('span'));
-  const r = recipeById(e.recipe);
   const eaten = !!log.eaten?.[slot];
+  const btn = h('button', { class: 'icon-btn small-btn', 'aria-label': 'Wijzig', onclick: () => mealSheet(plan, date, slot, rerender) }, icon('swap'));
+  if (e.free) {
+    return h('div', { class: `day-line ${eaten ? 'eaten' : ''}` }, label,
+      h('a', { class: 'name', href: `#/vandaag/${date}` }, eaten ? icon('check', 'tiny accent') : null, 'Vrije maaltijd',
+        h('span', { class: 'tag' }, 'vrij'), h('span', { class: 'muted small' }, ` ± ${nl(FREE_KCAL)}`)), btn);
+  }
+  const r = recipeById(e.recipe);
   return h('div', { class: `day-line ${eaten ? 'eaten' : ''}` }, label,
     h('a', { class: 'name', href: recipeLink(r.id, e.factor) },
       eaten ? icon('check', 'tiny accent') : null, r.name, e.batch ? h('span', { class: 'tag' }, 'prep') : null,
       h('span', { class: 'muted small' }, ` ${nl(entryMacros(plan, e, log).kcal)}`)),
-    h('button', {
-      class: 'icon-btn small-btn', 'aria-label': 'Wissel',
-      onclick: () => { fs.swap(plan.monday, date, slot); toast(e.batch ? 'Meal prep gewisseld (alle porties)' : 'Gewisseld'); rerender(); },
-    }, icon('swap')));
+    slot.startsWith('snack') || slot === 'ontbijt'
+      ? h('button', { class: 'icon-btn small-btn', 'aria-label': 'Wissel', onclick: () => { fs.swap(plan.monday, date, slot); toast('Gewisseld'); rerender(); } }, icon('swap'))
+      : btn);
+}
+
+/** Keuze bij een hoofdmaaltijd: ander gerecht, vrije maaltijd of terug in het menu. */
+function mealSheet(plan, date, slot, rerender) {
+  const e = plan.days[date][slot];
+  const act = (fn, msg) => () => { fn(); close(); toast(msg); rerender(); };
+  const free = freeCount(plan);
+  const close = sheet(`${dayName(dayIndex(date))} ${SLOT_LABELS[slot].toLowerCase()}`, choices(e.free ? [
+    { title: 'Terug in het menu', sub: 'Je eet hier toch het geplande gerecht.', onClick: act(() => fs.toggleFree(plan.monday, date, slot, false), 'Terug in het menu') },
+  ] : [
+    { title: 'Ander gerecht', sub: e.batch ? 'Alle porties van deze meal prep wisselen mee.' : 'Een ander recept voor deze maaltijd.',
+      onClick: act(() => fs.swap(plan.monday, date, slot), e.batch ? 'Meal prep gewisseld (alle porties)' : 'Gewisseld') },
+    { title: 'Vrije maaltijd', sub: `Pizza, restaurant, friet, ... Deze week al ${free} vrij${e.batch ? '; je kookt één portie minder' : ''}.`,
+      onClick: act(() => fs.toggleFree(plan.monday, date, slot, true), 'Vrije maaltijd gepland') },
+  ]));
 }

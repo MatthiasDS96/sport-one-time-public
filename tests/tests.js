@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES,
+  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -33,11 +33,11 @@ test('leeftijd', () => {
   eq(ageOn('2000-11-09', '2026-11-08'), 25);
 });
 
-test('doelen zoals desktopversie (BMR 1713, ± 2050 kcal, 150 g eiwit)', () => {
+test('doelen: BMR 1713, rustig afvallen ± 2100 kcal, 135 g eiwit', () => {
   eq(t.bmr, 1713);
   eq(t.maintenance, 2398);
-  eq(t.kcal, 2050);
-  eq(t.protein, 150);
+  eq(t.kcal, 2100);
+  eq(t.protein, 135);
   ok(t.carbs > 150 && t.carbs < 260, `koolhydraten ${t.carbs}`);
 });
 
@@ -46,7 +46,7 @@ test('alle ingrediënten bestaan', () => {
 });
 
 test('niets dat de gebruiker niet lust', () => {
-  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/, /mossel/, /stoofvlees/,
+  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/, /mossel/, /stoofvlees/, /zalm/,
     /gember/, /^look/, /^ui$/, /lente-ui/];
   for (const r of RECIPES) {
     for (const [id] of r.ingredients) {
@@ -98,7 +98,9 @@ test('weekplan heeft alle maaltijden', () => {
   eq(dates.length, 7);
   for (const d of dates) for (const s of SLOTS) {
     const office = ['2026-11-10', '2026-11-12'].includes(d);
-    ok(office && s.startsWith('snack') ? !plan.days[d][s] : plan.days[d][s], `${d} ${s}`);
+    if (!s.startsWith('snack')) ok(plan.days[d][s], `${d} ${s}`);
+    if (office) ok(!plan.days[d].snack1, `${d}: geen tussendoortje op kantoor`);
+    else ok(plan.days[d].snack1 && !plan.days[d].snack2, `${d}: één tussendoortje`);
   }
 });
 
@@ -112,9 +114,9 @@ test('meal prep zondag + woensdag, weekend vers', () => {
   const whens = [...new Set(plan.batches.map((b) => b.when))];
   eq(whens, ['zondag', 'woensdag']);
   const portions = plan.batches.reduce((s, b) => s + b.slots.length, 0);
-  eq(portions, 9); // ma m+a, di a, wo m | wo a, do a, vr m+a, za m
+  eq(portions, 8); // ma m+a, di a, wo m | wo a, do a, vr m, za m (vr- en za-avond vrij)
   for (const b of plan.batches) ok(recipeById(b.recipe).mealprep, `${b.recipe} is geen meal prep`);
-  ok(!plan.days['2026-11-14'].avond.batch, 'zaterdagavond vers');
+  ok(plan.days['2026-11-13'].avond.free && plan.days['2026-11-14'].avond.free, 'vr- en za-avond vrij');
   ok(!plan.days['2026-11-15'].avond.batch, 'zondagavond vers');
   const sessions = prepSessions(plan);
   eq(sessions.length, 2);
@@ -282,8 +284,8 @@ test('dagen wijzigen houdt het verleden', () => {
 
 test('voeding: herstelsnack op trainingsdagen', () => {
   const p = generateWeek('2026-11-09', settings, t, { seed: 1, trainingDates: ['2026-11-09', '2026-11-11', '2026-11-13'] });
-  eq(p.days['2026-11-09'].snack2.recipe, 'snack-na-training');
-  ok(p.days['2026-11-14'].snack2.recipe !== 'snack-na-training', 'niet op rustdag');
+  ok(recipeById(p.days['2026-11-09'].snack2.recipe).postWorkout, 'na de training');
+  ok(!p.days['2026-11-14'].snack2, 'niet op rustdag');
   ok(!p.days['2026-11-10'].snack2, 'kantoordag zonder tussendoortje');
 });
 
@@ -366,6 +368,41 @@ test('boodschappen: kort en betaalbaar', () => {
     ok(items.length <= 32, `${items.length} producten`);
     ok(cost <= 125, `€ ${cost}`);
   }
+});
+
+test('vrije maaltijden: verplaatsen, portie terug in de batch, gegeten telt het ingevulde', () => {
+  eq(freeCount(plan), 2);
+  const b = plan.batches.find((x) => x.slots.some((sl) => sl.date === '2026-11-09' && sl.slot === 'avond'));
+  const p1 = setFree(plan, '2026-11-09', 'avond', true, settings);
+  ok(p1.days['2026-11-09'].avond.free, 'maandagavond vrij');
+  eq(p1.batches.find((x) => x.id === b.id)?.slots.length ?? 0, b.slots.length - 1);
+  const p2 = setFree(p1, '2026-11-09', 'avond', false, settings);
+  eq(p2.days['2026-11-09'].avond, plan.days['2026-11-09'].avond);
+  eq(p2.batches.find((x) => x.id === b.id).slots.length, b.slots.length);
+  const p3 = setFree(plan, '2026-11-14', 'avond', false, settings);
+  ok(recipeById(p3.days['2026-11-14'].avond.recipe), 'zaterdag terug in het menu');
+  eq(dayTotals(plan, '2026-11-14', { eaten: { avond: true } }).eaten.kcal, FREE_KCAL);
+  eq(dayTotals(plan, '2026-11-14', { eaten: { avond: true }, extras: [{ name: 'pizza', kcal: 850, slot: 'avond' }] }).eaten.kcal, 850);
+  const week = Object.keys(plan.days).reduce((s, d) => s + dayTotals(plan, d, {}).planned.kcal, 0);
+  ok(Math.abs(week - 7 * t.kcal) <= 7 * 120, `week ${week} vs ${7 * t.kcal}`);
+});
+
+test('afwisseling: niet twee keer na elkaar hetzelfde, weinig kip en skyr', () => {
+  for (const seed of [0, 1, 2, 3, 4, 5]) {
+    const p = generateWeek('2026-11-30', settings, t, { seed, trainingDates: ['2026-11-30', '2026-12-02', '2026-12-04'] });
+    const mains = Object.values(p.days).flatMap((d) => [d.middag, d.avond]).filter((e) => e?.recipe).map((e) => recipeById(e.recipe));
+    for (let i = 1; i < mains.length; i++) ok(mains[i] !== mains[i - 1], `${seed}: ${mains[i].id} twee keer na elkaar`);
+    const kip = mains.filter((r) => r.ingredients.some(([id]) => id.startsWith('kip'))).length;
+    ok(kip <= mains.length / 2, `${seed}: ${kip}/${mains.length} keer kip`);
+    const skyr = Object.values(p.days).flatMap((d) => Object.values(d)).filter((e) => e.recipe && recipeById(e.recipe).ingredients.some(([id]) => id === 'skyr')).length;
+    ok(skyr <= 7, `${seed}: ${skyr} keer skyr`);
+  }
+});
+
+test('tussendoortjes per dag instelbaar', () => {
+  const n = (snacks) => Object.values(generateWeek('2026-11-30', { ...settings, snacks }, t, { seed: 1 }).days)
+    .reduce((s, d) => s + (d.snack1 ? 1 : 0) + (d.snack2 ? 1 : 0), 0);
+  eq([n(0), n(1), n(2)], [0, 5, 10]);
 });
 
 const failed = results.filter((r) => r.startsWith('FAIL')).length;

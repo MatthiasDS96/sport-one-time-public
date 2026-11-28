@@ -70,7 +70,11 @@ export function renderToday(rerender, dateParam) {
       class: `check ${eaten ? 'on' : ''}`, 'aria-label': eaten ? 'Niet gegeten' : 'Gegeten',
       onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : redo(() => fs.toggleEaten(date, slot))()),
     }, icon('check'));
-    if (entry.office) {
+    if (entry.free) {
+      const ate = (log.extras || []).filter((x) => x.slot === slot);
+      page.append(row({ check, done: eaten, slot: [SLOT_LABELS[slot], h('span', { class: 'tag' }, 'vrij')], name: ate.length ? ate.map((x) => x.name).join(', ') : 'Vrije maaltijd',
+        meta: ate.length ? `${nl(ate.reduce((s, x) => s + x.kcal, 0))} kcal` : 'Pizza, restaurant, ... Tik om in te vullen wat je at', target: () => addExtraSheet(date, rerender, slot) }));
+    } else if (entry.office) {
       const opt = officeOption(log.office);
       page.append(row({ check, done: eaten, slot: [icon('office', 'tiny'), ' Middag · kantoor'], name: opt ? opt.name : 'Lunch buiten de deur',
         meta: opt ? `± ${nl(m.kcal)} kcal · ${m.p} g eiwit` : 'Tik om te kiezen wat je at', target: () => chooseOffice(date, rerender) }));
@@ -111,7 +115,7 @@ function chooseOffice(date, rerender) {
   }))));
 }
 
-function addExtraSheet(date, rerender) {
+function addExtraSheet(date, rerender, slot) {
   const field = (placeholder) => h('input', { type: 'text', inputmode: 'decimal', placeholder });
   const name = h('input', { type: 'text', placeholder: 'bv. pizza, pintje' });
   const f = { kcal: field('kcal'), p: field('g'), c: field('g'), f: field('g') };
@@ -125,7 +129,7 @@ function addExtraSheet(date, rerender) {
     f.kcal.value = Math.round(v.food.k * x);
     for (const k of ['p', 'c', 'f']) f[k].value = Math.round(v.food[k] * x);
   };
-  const close = sheet('Iets anders gegeten', h('div', { class: 'form' },
+  const close = sheet(slot ? 'Wat at je?' : 'Iets anders gegeten', h('div', { class: 'form' },
     h('div', { class: 'label' }, 'Kies een gerecht (schatting)',
       segmented(EXTRA_FOODS.map((x) => [x, x.name]), (x) => v.food === x, (x) => { v.food = x; fill(); }, true)),
     h('div', { class: 'label' }, 'Portie', segmented([[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2']], (x) => v.portion === x, (x) => { v.portion = x; fill(); })),
@@ -138,7 +142,7 @@ function addExtraSheet(date, rerender) {
       class: 'btn primary wide',
       onclick: () => {
         try {
-          fs.addExtra(date, { name: name.value, kcal: f.kcal.value, p: f.p.value, c: f.c.value, f: f.f.value });
+          fs.addExtra(date, { name: name.value, kcal: f.kcal.value, p: f.p.value, c: f.c.value, f: f.f.value }, slot);
           close(); rerender();
         } catch (e) { err.textContent = e.message; }
       },

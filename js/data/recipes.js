@@ -1,6 +1,6 @@
 // Recepten op basis van wat de gebruiker graag eet (vragenlijst 8/11/2026).
 // Niet gebruiken: platte kaas, witte pens, aubergine, rauwe tomaat, geitenkaas, plakjes kaas, olijven,
-// mosselen, stoofvlees, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
+// mosselen, stoofvlees, zalm, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
 //
 // Hoeveelheden zijn voor 1 portie; de planner schaalt ze naar het kcal-doel.
 // ingredients: [foodId, hoeveelheid] (gram/ml, of aantal stuks bij 'stuk'-voeding)
@@ -229,6 +229,44 @@ export const RECIPES = [
       'Meng met de pasta en de broccoli.',
     ],
   },
+  {
+    id: 'chili-con-carne', name: 'Chili con carne met rijst', type: 'hoofd',
+    minutes: 30, mealprep: true, keeps: 4, freezes: true,
+    ingredients: [['rundgehakt', 120], ['rijst', 65], ['kidneybonen', 80], ['mais', 50], ['passata', 150],
+      ['wortel', 60], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Kook de rijst volgens de verpakking.',
+      'Bak het gehakt rul in de olie met de geraspte wortel, paprikapoeder (gerookt is lekker), peper en zout.',
+      'Voeg de passata, de uitgelekte kidneybonen en de maïs toe.',
+      'Laat 15 minuten zachtjes pruttelen en verdeel met de rijst over de doosjes.',
+    ],
+    tip: 'Pikanter? Een snuifje chilipoeder of cayennepeper erbij.',
+  },
+  {
+    id: 'pasta-tonijn', name: 'Pasta met tonijn, erwtjes en roomsaus', type: 'hoofd',
+    minutes: 15, mealprep: true, keeps: 3, office: true,
+    ingredients: [['pasta', 80], ['tonijn', 110], ['erwten', 80], ['kookroom', 40], ['citroen', 0.25],
+      ['peterselie', 0], ['peperzout', 0]],
+    steps: [
+      'Kook de pasta beetgaar; doe de erwtjes er de laatste 3 minuten bij.',
+      'Giet af en meng meteen met de kookroom, de uitgelekte tonijn en een scheutje citroensap.',
+      'Kruid met peper, zout en peterselie.',
+    ],
+    tip: 'Klaar in een kwartier en goedkoop: ideaal als tweede gerecht naast een ovenschotel.',
+  },
+  {
+    id: 'frittata', name: 'Frittata met aardappel, courgette en ham', type: 'hoofd',
+    minutes: 30, mealprep: true, keeps: 3, office: true,
+    ingredients: [['ei', 4], ['aardappel', 200], ['courgette', 100], ['hambeleg', 40], ['olie', 5],
+      ['oregano', 0], ['peperzout', 0]],
+    steps: [
+      'Snijd de aardappelen in dunne schijfjes en kook ze 6 minuten; giet af.',
+      'Bak aardappel en courgetteblokjes 5 minuten in de olie in een ovenvaste pan.',
+      'Klop de eieren los met de ham in reepjes, kruiden, peper en zout en giet over de groenten.',
+      'Laat 3 minuten stollen op het vuur en bak 12 minuten verder in de oven op 190 °C.',
+    ],
+    tip: 'Ook koud lekker: snijd in punten en neem mee.',
+  },
 
   // =========================== HOOFDGERECHTEN (vers, weekend) ===========================
   {
@@ -295,6 +333,13 @@ export const RECIPES = [
     tip: 'Eiwit + koolhydraten binnen een paar uur na je training helpt herstel en spieropbouw. Een proteïnepudding met een banaan kan ook.',
   },
   {
+    id: 'herstel-chocomelk', name: 'Glas chocomelk (na de training)', type: 'snack', protein: true,
+    postWorkout: true, minutes: 0,
+    ingredients: [['chocomelk', 300]],
+    steps: ['Een groot glas (300 ml) halfvolle chocomelk.'],
+    tip: 'Klassieke hersteldrank: eiwit + koolhydraten, en geen skyr nodig.',
+  },
+  {
     id: 'snack-pudding', name: 'Proteïnepudding', type: 'snack', protein: true, office: true, minutes: 0,
     ingredients: [['pudding', 1]],
     steps: ['Pot open, lepel erin.'],
@@ -337,7 +382,7 @@ export const RECIPES = [
 export const OFFICE_OPTIONS = [
   { id: 'broodje-kip', name: 'Broodje kip (zonder mayo)', k: 450, p: 30, tip: 'Vraag volkoren en saus apart.' },
   { id: 'broodje-smos', name: 'Broodje smos / martino met saus', k: 650, p: 25, tip: 'Saus maakt het verschil: vraag weinig of light.' },
-  { id: 'poke', name: 'Pokébowl met kip of zalm', k: 650, p: 35, tip: 'Neem extra eiwit en saus apart; laat tempura en extra mayo weg.' },
+  { id: 'poke', name: 'Pokébowl met kip', k: 650, p: 35, tip: 'Neem extra eiwit en saus apart; laat tempura en extra mayo weg.' },
   { id: 'wrap', name: 'Wrap met kip', k: 550, p: 30, tip: 'Gegrilde kip i.p.v. krokant.' },
   { id: 'kfc', name: 'Korean Fried Chicken met rijst', k: 1000, p: 45, tip: 'Deel een portie of neem 4 stuks; eet die avond lichter.' },
   { id: 'mealprep', name: 'Eigen meal prep meegenomen', k: null, p: null, tip: 'Telt als één portie van je meal prep.' },
@@ -352,6 +397,10 @@ export const EXTRA_FOODS = [
   { name: 'Mayonaise (portie)', k: 210, p: 0, c: 1, f: 23 },
   { name: 'Frikandel', k: 230, p: 9, c: 10, f: 17 },
   { name: 'Hamburger', k: 550, p: 28, c: 42, f: 28 },
+  { name: 'Korean fried chicken burger', k: 750, p: 35, c: 60, f: 40 },
+  { name: 'Friet met ribbetjes', k: 1300, p: 60, c: 90, f: 75 },
+  { name: 'Spaghetti bolognese (thuis, groot bord)', k: 750, p: 38, c: 90, f: 25 },
+  { name: 'Restaurant: hoofdgerecht', k: 900, p: 45, c: 70, f: 45 },
   { name: 'Kebab in brood', k: 750, p: 35, c: 70, f: 35 },
   { name: 'Spaghetti bolognese (restaurant)', k: 800, p: 35, c: 95, f: 28 },
   { name: 'Croque monsieur', k: 450, p: 25, c: 35, f: 23 },

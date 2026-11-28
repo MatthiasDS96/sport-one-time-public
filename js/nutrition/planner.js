@@ -23,6 +23,8 @@ export const DEFAULT_FOOD_SETTINGS = {
   officeLunch: 'out',        // 'out' = buiten eten, 'prep' = meal prep meenemen
   prep: 'zo-wo',
   officeSnacks: false,       // tussendoortjes op kantoordagen
+  snacks: 1,                 // tussendoortjes per dag (0–2), herstelsnack na de training komt erbij
+  freeMeals: 2,              // vrije maaltijden per week (pizza, restaurant, ...)
   excluded: [],              // recept-id's die je niet wil
 };
 
@@ -140,6 +142,12 @@ export function mealTargets(t, snackKcal, lunchOut = 0) {
 export const PREP_MAX_MINUTES = 60;
 /** Gemiddelde kantoorlunch buiten de deur. */
 const OFFICE_KCAL = 600;
+/** Schatting van een vrije maaltijd (pizza, burger, restaurant). */
+export const FREE_KCAL = 1000;
+
+/** Eiwitbronnen die niet te vaak mogen terugkomen in één week. */
+const GROUPS = { kipfilet: 'kip', kippendij: 'kip', kipgehakt: 'kip', skyr: 'skyr' };
+const groupsOf = (r) => [...new Set(r.ingredients.map(([id]) => GROUPS[id]).filter(Boolean))];
 export const prepMinutes = (recipes) =>
   Math.max(recipes.reduce((s, r) => s + r.minutes, 0), ...recipes.map((r) => r.totalMinutes ?? r.minutes));
 
@@ -206,7 +214,7 @@ function prepRanges(prep) {
 }
 
 /** Verhoog als de regels van de planner veranderen: bestaande weekmenu's worden dan opnieuw gemaakt. */
-export const PLAN_VERSION = 2;
+export const PLAN_VERSION = 3;
 
 /**
  * Maakt een weekplan.
@@ -227,57 +235,71 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const days = Object.fromEntries(dates.map((d) => [d, {}]));
 
   // Zuinig kiezen: recepten die al gekochte ingrediënten hergebruiken en goedkoop zijn krijgen voorrang
-  // (kortere, goedkopere boodschappenlijst); toeval en een straf voor vorige week zorgen voor afwisseling.
+  // (kortere, goedkopere boodschappenlijst). Afwisseling: toeval, straf voor vorige week en voor een
+  // eiwitbron (kip, skyr) die deze week al gekozen is.
   const basket = new Set();
+  const groupUse = new Map();
   const jitter = new Map(pool.map((r) => [r.id, random() * 2 + (avoid.has(r.id) ? 2 : 0)]));
-  const take = (r) => { buyIds(r).forEach((id) => basket.add(id)); return r; };
+  const take = (r) => {
+    buyIds(r).forEach((id) => basket.add(id));
+    groupsOf(r).forEach((g) => groupUse.set(g, (groupUse.get(g) || 0) + 1));
+    return r;
+  };
   const cheapest = (list, bonus = () => 0) => {
-    const score = (r) => buyIds(r).filter((id) => !basket.has(id)).length + portionCost(r) / 2 + jitter.get(r.id) + bonus(r);
+    const score = (r) => buyIds(r).filter((id) => !basket.has(id)).length + portionCost(r) / 2 + jitter.get(r.id)
+      + groupsOf(r).reduce((sum, g) => sum + 4 * (groupUse.get(g) || 0), 0) + bonus(r);
     return list.reduce((best, r) => (!best || score(r) < score(best) ? r : best), null);
   };
 
-  // --- tussendoortjes: één eiwitrijk + één ander voor de hele week; geen op kantoordagen (tenzij ingesteld) ---
-  const snacks = pool.filter((r) => r.type === 'snack' && !r.postWorkout);
-  const post = pool.find((r) => r.postWorkout);
-  const portable = (r) => !s.officeSnacks || !s.officeDays.length || r.office;
-  const s1 = take(cheapest(snacks.filter((r) => r.protein && portable(r))) || cheapest(snacks.filter((r) => r.protein)));
-  const s2 = take(cheapest(snacks.filter((r) => !r.protein && portable(r))) || cheapest(snacks.filter((r) => !r.protein)));
-  const mt = {};
-  dates.forEach((date, day) => {
-    const snackFree = isOffice(day) && !s.officeSnacks;
-    if (!snackFree) days[date].snack1 = { recipe: s1.id, factor: 1 };
-    if (post && trainingDates.has(date)) days[date].snack2 = { recipe: post.id, factor: 1, post: true };
-    else if (!snackFree) days[date].snack2 = { recipe: s2.id, factor: 1 };
-    const kcal = ['snack1', 'snack2'].reduce((sum, k) => sum + (days[date][k] ? recipeMacros(recipeById(days[date][k].recipe)).kcal : 0), 0);
-    mt[date] = mealTargets(t, kcal, officeOut(day) ? OFFICE_KCAL : 0);
-  });
-
-  // --- ontbijt: één snel ontbijt voor de weekdagen, een ander voor het weekend ---
+  // --- ontbijt: twee snelle ontbijten die afwisselen op weekdagen, in het weekend iets anders mag ---
   const breakfasts = pool.filter((r) => r.type === 'ontbijt');
-  const bWeek = take(cheapest(breakfasts.filter((r) => r.quick && r.minutes <= 10)) || breakfasts[0]);
-  const bWeekend = take(cheapest(breakfasts.filter((r) => r !== bWeek)) || bWeek);
+  const quick = breakfasts.filter((r) => r.quick || r.minutes <= 10);
+  const bA = take(cheapest(quick) || breakfasts[0]);
+  const bB = take(cheapest(quick.filter((r) => r !== bA)) || bA);
+  const bW = take(cheapest(breakfasts.filter((r) => r !== bA && r !== bB)) || bA);
+
+  // --- tussendoortjes: 0, 1 of 2 per dag (niet op kantoor, tenzij ingesteld) + herstel na de training ---
+  const snacks = pool.filter((r) => r.type === 'snack' && !r.postWorkout);
+  const portable = (r) => !s.officeSnacks || !s.officeDays.length || r.office;
+  const post = cheapest(pool.filter((r) => r.postWorkout));
+  if (post && trainingDates.size) take(post);
+  const s1 = s.snacks ? take(cheapest(snacks.filter((r) => r.protein && portable(r))) || cheapest(snacks)) : null;
+  const s2 = s.snacks ? take(cheapest(snacks.filter((r) => !r.protein && portable(r))) || s1) : null;
+
+  // vrije maaltijden: standaard avonden (za, vr, zo, wo, ...); de andere maaltijden worden iets kleiner
+  const free = Math.min(7, s.freeMeals || 0);
+  [5, 4, 6, 2, 0, 1, 3].slice(0, free).forEach((day) => { days[dates[day]].avond = { free: true }; });
+  const week = { ...t, kcal: t.kcal - (free * (FREE_KCAL - t.kcal * 0.33)) / 7 };
+
+  const mt = {};
+  let snackDays = 0;
   dates.forEach((date, day) => {
-    const b = day >= 5 ? bWeekend : bWeek;
-    days[date].ontbijt = { recipe: b.id, factor: factorFor(b, mt[date].breakfast) };
+    const d = days[date];
+    if (!isOffice(day) || s.officeSnacks) {
+      if (s.snacks === 1) d.snack1 = { recipe: (snackDays++ % 2 ? s2 : s1).id, factor: 1 };
+      if (s.snacks >= 2) { d.snack1 = { recipe: s1.id, factor: 1 }; d.snack2 = { recipe: s2.id, factor: 1 }; }
+    }
+    if (post && trainingDates.has(date)) d.snack2 = { recipe: post.id, factor: 1, post: true };
+    const kcal = ['snack1', 'snack2'].reduce((sum, k) => sum + (d[k] ? recipeMacros(recipeById(d[k].recipe)).kcal : 0), 0);
+    mt[date] = mealTargets(week, kcal, officeOut(day) ? OFFICE_KCAL : 0);
+    const b = day >= 5 ? bW : day % 2 ? bB : bA;
+    d.ontbijt = { recipe: b.id, factor: factorFor(b, mt[date].breakfast) };
+    if (officeOut(day)) d.middag = { office: true };
   });
 
   // --- hoofdmaaltijden ---
   const mains = pool.filter((r) => r.type === 'hoofd');
   const used = new Set();
   const nextMain = (ok, bonus) => {
-    const free = mains.filter((x) => !used.has(x.id) && ok(x));
-    const r = cheapest(free.filter((x) => !avoid.has(x.id)), bonus) || cheapest(free, bonus)
+    const fresh = mains.filter((x) => !used.has(x.id) && ok(x));
+    const r = cheapest(fresh.filter((x) => !avoid.has(x.id)), bonus) || cheapest(fresh, bonus)
       || cheapest(mains.filter(ok), bonus) || cheapest(mains, bonus);
     used.add(r.id);
     return take(r);
   };
   const avgMain = (slots) => slots.reduce((sum, sl) => sum + mt[sl.date].main, 0) / slots.length;
 
-  dates.forEach((date, day) => {
-    if (officeOut(day)) days[date].middag = { office: true };
-  });
-
-  // meal prep: één recept per beurt, een tweede enkel bij meer dan 4 porties en als het samen binnen het uur lukt
+  // meal prep: twee gerechten die elkaar afwisselen (samen binnen het uur), anders één
   const covered = new Set();
   const batches = [];
   const prepOk = (r) => r.mealprep && (s.prep !== 'zo' || r.freezes || r.keeps >= 4);
@@ -286,13 +308,12 @@ export function generateWeek(monday, settings, t, opts = {}) {
     for (let i = range.from; i <= range.to; i++) {
       const { day, slot } = slotOf(i);
       covered.add(i);
-      if (slot === 'middag' && officeOut(day)) continue;
-      slots.push({ date: dates[day], slot });
+      if (!days[dates[day]][slot]) slots.push({ date: dates[day], slot });
     }
     if (!slots.length) continue;
-    const recipes = [nextMain((r) => prepOk(r) && prepMinutes([r]) <= PREP_MAX_MINUTES)];
+    const recipes = [nextMain((r) => prepOk(r) && prepMinutes([r]) <= PREP_MAX_MINUTES, (r) => prepMinutes([r]) / 20)];
     const fits = (r) => prepOk(r) && prepMinutes([recipes[0], r]) <= PREP_MAX_MINUTES;
-    if (slots.length > 4 && mains.some((r) => !used.has(r.id) && fits(r))) recipes.push(nextMain(fits));
+    if (slots.length > 1 && mains.some((r) => !used.has(r.id) && fits(r))) recipes.push(nextMain(fits));
     recipes.forEach((r, ri) => {
       const mine = slots.filter((_, si) => si % recipes.length === ri);
       const batch = { id: `${range.id}-${ri}`, when: range.when, recipe: r.id, factor: factorFor(r, avgMain(mine)), slots: mine };
@@ -301,7 +322,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
     });
   }
 
-  // vers: alles wat niet uit meal prep komt (en geen kantoorlunch is); weekend liefst een vers gerecht
+  // vers: alles wat nog leeg is; weekend liefst een vers gerecht
   for (let i = 0; i < 14; i++) {
     const { day, slot } = slotOf(i);
     const date = dates[day];
@@ -333,7 +354,7 @@ export function mainRecipeIds(plan) {
 export function swapMeal(plan, date, slot, settings, t) {
   const p = structuredClone(plan);
   const entry = p.days[date]?.[slot];
-  if (!entry || entry.office) return p;
+  if (!entry || entry.office || entry.free) return p;
   const current = recipeById(entry.recipe);
   const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
   const inPlan = new Set(mainRecipeIds(p));
@@ -364,6 +385,43 @@ export function swapMeal(plan, date, slot, settings, t) {
   return p;
 }
 
+/**
+ * Maakt een hoofdmaaltijd vrij (pizza, restaurant, ...) of zet ze terug in het menu. Een vrijgemaakte meal-prepportie
+ * verdwijnt uit de batch (één portie minder koken) en komt terug als je de maaltijd weer in het menu zet.
+ * Geeft een nieuw plan terug.
+ */
+export function setFree(plan, date, slot, free, settings) {
+  const p = structuredClone(plan);
+  const e = p.days[date]?.[slot];
+  if (!e || e.office || !!e.free === free || !['middag', 'avond'].includes(slot)) return p;
+  if (free) {
+    const b = p.batches.find((x) => x.id === e.batch);
+    if (b) b.slots = b.slots.filter((sl) => sl.date !== date || sl.slot !== slot);
+    p.batches = p.batches.filter((x) => x.slots.length);
+    p.days[date][slot] = { free: true, was: e };
+    return p;
+  }
+  const b = p.batches.find((x) => x.id === e.was?.batch && x.recipe === e.was.recipe);
+  if (b) b.slots.push({ date, slot });
+  if (e.was?.recipe && recipeById(e.was.recipe)) {
+    p.days[date][slot] = b ? e.was : { recipe: e.was.recipe, factor: e.was.factor };
+    return p;
+  }
+  // was standaard vrij: kies een vers gerecht dat nog niet in het plan zit, even groot als de andere hoofdmaaltijden
+  const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
+  const inPlan = new Set(mainRecipeIds(p));
+  const pool = shuffle(available(s, date), rng(`${date}${slot}${Date.now()}`)).filter((r) => r.type === 'hoofd');
+  const weekend = dayIndex(date) >= 5;
+  const r = pick(pool, (x) => !inPlan.has(x.id) && (weekend ? x.fresh : (x.totalMinutes ?? x.minutes) <= 35), (x) => !inPlan.has(x.id));
+  const mains = Object.values(p.days).flatMap((d) => [d.middag, d.avond]).filter((x) => x?.recipe);
+  const kcal = mains.length ? mains.reduce((sum, x) => sum + recipeMacros(recipeById(x.recipe), x.factor).kcal, 0) / mains.length : 600;
+  p.days[date][slot] = { recipe: r.id, factor: factorFor(r, kcal) };
+  return p;
+}
+
+/** Aantal vrije maaltijden in een plan. */
+export const freeCount = (plan) => Object.values(plan.days).reduce((n, d) => n + ['middag', 'avond'].filter((sl) => d[sl]?.free).length, 0);
+
 // ---------------------------------------------------------------------------
 // Dagtotalen
 // ---------------------------------------------------------------------------
@@ -380,6 +438,7 @@ export function officeMacros(plan, optionId) {
 export function entryMacros(plan, entry, dayLog) {
   if (!entry) return emptyMacros();
   if (entry.office) return officeMacros(plan, dayLog?.office);
+  if (entry.free) return { kcal: FREE_KCAL, p: 40, c: 100, f: 45, estimate: true };
   return recipeMacros(recipeById(entry.recipe), entry.factor);
 }
 
@@ -391,7 +450,9 @@ export function dayTotals(plan, date, dayLog = {}) {
   for (const slot of SLOTS) {
     const m = entryMacros(plan, day[slot], dayLog);
     for (const k of ['kcal', 'p', 'c', 'f']) planned[k] += m[k];
-    if (dayLog.eaten?.[slot]) for (const k of ['kcal', 'p', 'c', 'f']) eaten[k] += m[k];
+    // vrije maaltijd: wat je via 'Iets anders gegeten' bij die maaltijd invulde telt i.p.v. de schatting
+    const logged = day[slot]?.free && (dayLog.extras || []).some((x) => x.slot === slot);
+    if (dayLog.eaten?.[slot] && !logged) for (const k of ['kcal', 'p', 'c', 'f']) eaten[k] += m[k];
   }
   for (const x of dayLog.extras || []) {
     eaten.kcal += Number(x.kcal) || 0;
@@ -414,7 +475,7 @@ export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan
     if (date < fromDate || date > toDate) continue;
     for (const slot of SLOTS) {
       const e = day[slot];
-      if (!e || e.office) continue;
+      if (!e || e.office || e.free) continue;
       for (const ing of scaledIngredients(recipeById(e.recipe), e.factor, 1)) {
         totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
       }

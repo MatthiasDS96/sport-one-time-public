@@ -1,7 +1,7 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { generateWeek, recipeIds, swapMeal, recipeById, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { generateWeek, recipeIds, swapMeal, setFree, recipeById, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween } from '../training/training-store.js';
 
@@ -22,8 +22,11 @@ export function planFor(monday) {
   return store.get().plans[monday] || null;
 }
 
+/** Recepten van de twee vorige weken (komen minder snel terug). */
+const recent = (monday) => [-7, -14].flatMap((d) => { const p = planFor(addDays(monday, d)); return p ? recipeIds(p) : []; });
+
 /** Verwijst het plan enkel naar recepten die nog bestaan? */
-const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || recipeById(e.recipe)));
+const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || e.free || recipeById(e.recipe)));
 
 /**
  * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van deze en volgende weken
@@ -34,8 +37,8 @@ export function ensurePlan(monday) {
   if (existing && valid(existing) && (existing.v === PLAN_VERSION || monday < mondayOf(today()))) return existing;
   const t = currentTargets();
   if (!t) return null;
-  const prev = planFor(addDays(monday, -7));
-  const plan = generateWeek(monday, foodSettings(), t, { avoid: prev ? recipeIds(prev) : [], trainingDates: trainingDates(monday) });
+  const avoid = recent(monday);
+  const plan = generateWeek(monday, foodSettings(), t, { avoid, trainingDates: trainingDates(monday) });
   store.update((s) => {
     s.plans[monday] = plan;
     if (existing) delete s.shopping[monday];
@@ -47,14 +50,18 @@ export function ensurePlan(monday) {
 export function regeneratePlan(monday) {
   const t = currentTargets();
   const old = planFor(monday);
-  const prev = planFor(addDays(monday, -7));
-  const avoid = [...(prev ? recipeIds(prev) : []), ...(old ? recipeIds(old) : [])];
+  const avoid = [...recent(monday), ...(old ? recipeIds(old) : [])];
   const plan = generateWeek(monday, foodSettings(), t, { seed: (old?.seed ?? 0) + 1, avoid, trainingDates: trainingDates(monday) });
   store.update((s) => {
     s.plans[monday] = plan;
     delete s.shopping[monday];
   });
   return plan;
+}
+
+/** Maaltijd vrij maken of terug in het menu zetten. */
+export function toggleFree(monday, date, slot, free) {
+  store.update((s) => { s.plans[monday] = setFree(planFor(monday), date, slot, free, foodSettings()); });
 }
 
 export function swap(monday, date, slot) {
@@ -90,16 +97,25 @@ export function setOffice(date, optionId) {
   });
 }
 
-export function addExtra(date, extra) {
+/** Iets anders gegeten; met `slot` hoort het bij een vrije maaltijd (die dan afgevinkt wordt). */
+export function addExtra(date, extra, slot) {
   const kcal = Number(String(extra.kcal).replace(',', '.'));
   if (!extra.name?.trim()) throw new Error('Geef een naam in.');
   if (!(kcal > 0 && kcal < 5000)) throw new Error('Geef een geldig aantal kcal in.');
   const num = (v) => Math.round(Number(String(v || 0).replace(',', '.')) || 0);
-  withLog(date, (l) => { l.extras = [...(l.extras || []), { name: extra.name.trim(), kcal: Math.round(kcal), p: num(extra.p), c: num(extra.c), f: num(extra.f) }]; });
+  const x = { name: extra.name.trim(), kcal: Math.round(kcal), p: num(extra.p), c: num(extra.c), f: num(extra.f) };
+  withLog(date, (l) => {
+    l.extras = [...(l.extras || []), slot ? { ...x, slot } : x];
+    if (slot) l.eaten = { ...(l.eaten || {}), [slot]: true };
+  });
 }
 
 export function removeExtra(date, index) {
-  withLog(date, (l) => { l.extras = (l.extras || []).filter((_, i) => i !== index); });
+  withLog(date, (l) => {
+    const { slot } = l.extras?.[index] || {};
+    l.extras = (l.extras || []).filter((_, i) => i !== index);
+    if (slot && !l.extras.some((x) => x.slot === slot)) delete l.eaten?.[slot];
+  });
 }
 
 export function toggleShopping(monday, key) {

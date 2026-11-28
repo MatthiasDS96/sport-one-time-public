@@ -1,9 +1,10 @@
 // Pure berekeningen rond energie en macro's (zelfde formules als de desktopversie: BodyCalc).
 
 export const GOALS = {
-  recomp: { label: 'Gespierder + wat vet kwijt', short: 'Recomposition', adjust: -350, protein: 2.0, fat: 0.9 },
-  fatloss: { label: 'Vet verliezen (buikvet)', short: 'Vet verliezen', adjust: -500, protein: 2.2, fat: 0.8 },
-  muscle: { label: 'Spiermassa opbouwen', short: 'Spiermassa', adjust: 250, protein: 2.0, fat: 0.9 },
+  recomp: { label: 'Rustig afvallen + fitter worden', short: 'Rustig', adjust: -300, protein: 1.8, fat: 0.9 },
+  fatloss: { label: 'Sneller vet verliezen', short: 'Sneller', adjust: -500, protein: 2.2, fat: 0.8 },
+  maintain: { label: 'Op gewicht blijven', short: 'Op gewicht', adjust: 0, protein: 1.8, fat: 0.9 },
+  muscle: { label: 'Spiermassa opbouwen', short: 'Spieren', adjust: 250, protein: 2.0, fat: 0.9 },
 };
 
 /** Leeftijd in jaren op een bepaalde datum (ISO-strings 'yyyy-mm-dd'). */
@@ -33,13 +34,15 @@ export function activityFactor(trainingDays) {
 /**
  * Dagdoelen uit het profiel.
  * Eiwit en vet per kg volgens het doel (bij vetverlies meer eiwit om spieren te sparen), rest koolhydraten.
- * Nooit minder dan de ruststofwisseling.
+ * Nooit minder dan de ruststofwisseling. Doelgewicht bereikt bij afvallen → vanzelf op gewicht blijven.
  */
 export function targets(profile, todayIso) {
   const age = ageOn(profile.birth, todayIso);
   const b = bmr(profile.sex, profile.weight, profile.height, age);
   const maintenance = b * activityFactor(profile.trainingDays ?? 3);
-  const goal = GOALS[profile.goal] ?? GOALS.recomp;
+  const chosen = GOALS[profile.goal] ?? GOALS.recomp;
+  const reached = chosen.adjust < 0 && profile.targetWeight > 0 && profile.weight <= profile.targetWeight;
+  const goal = reached ? GOALS.maintain : chosen;
   const kcal = Math.round(Math.max(b, maintenance + goal.adjust) / 10) * 10;
   const protein = Math.round(profile.weight * goal.protein);
   const fat = Math.round(profile.weight * goal.fat);
@@ -55,6 +58,7 @@ export function targets(profile, todayIso) {
     fat,
     carbs,
     water: Math.round(profile.weight * 0.035 * 10) / 10,
+    reached,
   };
 }
 

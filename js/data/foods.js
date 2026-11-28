@@ -39,6 +39,7 @@ export const FOODS = {
   yoghurt:         { n: 'magere yoghurt', k: 38, p: 4.3, c: 4.4, f: 0.1, unit: 'g', cat: 'zuivel' },
   kookroom:        { n: 'lichte kookroom', k: 150, p: 3, c: 4, f: 13, unit: 'ml', cat: 'zuivel' },
   boter:           { n: 'boter', k: 740, p: 0.7, c: 0.6, f: 82, unit: 'g', cat: 'zuivel' },
+  chocomelk:       { n: 'chocomelk (halfvol)', k: 65, p: 3.5, c: 10, f: 1.5, unit: 'ml', cat: 'zuivel' },
   pudding:         { n: 'proteïnepudding (pot 200 g)', k: 75, p: 10, c: 6.5, f: 1.3, unit: 'stuk', pieceG: 200, cat: 'zuivel' },
 
   // ---------- brood & ontbijt ----------
@@ -60,6 +61,9 @@ export const FOODS = {
   sriracha:        { n: 'sriracha', k: 100, p: 2, c: 20, f: 1, unit: 'g', cat: 'droog', pantry: true },
 
   // ---------- conserven & sauzen ----------
+  tonijn:          { n: 'tonijn in water (blik, uitgelekt)', k: 110, p: 25, c: 0, f: 1, unit: 'g', cat: 'conserven' },
+  kidneybonen:     { n: 'rode kidneybonen (blik, uitgelekt)', k: 100, p: 7, c: 14, f: 0.5, unit: 'g', cat: 'conserven' },
+  mais:            { n: 'maïs (blik, uitgelekt)', k: 80, p: 2.5, c: 15, f: 1.2, unit: 'g', cat: 'conserven' },
   passata:         { n: 'tomatenpassata', k: 30, p: 1.4, c: 5, f: 0.2, unit: 'g', cat: 'conserven' },
   mosterd:         { n: 'mosterd', k: 100, p: 6, c: 4, f: 6, unit: 'g', cat: 'conserven', pantry: true },
   bouillon:        { n: 'bouillonblokje', k: 250, p: 10, c: 20, f: 15, unit: 'stuk', pieceG: 10, cat: 'conserven', pantry: true },
