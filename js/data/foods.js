@@ -25,12 +25,10 @@ export const FOODS = {
   kippendij:       { n: 'kippendijfilet (zonder vel)', k: 125, p: 19, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
   kipgehakt:       { n: 'kipgehakt', k: 130, p: 20, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
   rundgehakt:      { n: 'mager rundsgehakt (5% vet)', k: 135, p: 21, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
-  stoofvlees:      { n: 'stoofvlees van het rund', k: 140, p: 21, c: 0, f: 6, unit: 'g', cat: 'vlees' },
   biefstuk:        { n: 'biefstuk (mager)', k: 125, p: 22, c: 0, f: 4, unit: 'g', cat: 'vlees' },
   varkenshaas:     { n: 'varkenshaasje', k: 120, p: 22, c: 0, f: 3.5, unit: 'g', cat: 'vlees' },
   varkensreepjes:  { n: 'magere varkensreepjes (wok)', k: 130, p: 21, c: 0, f: 5, unit: 'g', cat: 'vlees' },
   kabeljauw:       { n: 'kabeljauwfilet', k: 80, p: 18, c: 0, f: 0.7, unit: 'g', cat: 'vlees' },
-  mosselen:        { n: 'mosselen (gewicht met schelp)', k: 21.5, p: 3, c: 0.9, f: 0.55, unit: 'g', cat: 'vlees' },
   hambeleg:        { n: 'magere ham (beleg)', k: 110, p: 19, c: 1, f: 3.5, unit: 'g', cat: 'vlees' },
   kipbeleg:        { n: 'kipfilet (beleg)', k: 105, p: 20, c: 1.5, f: 2, unit: 'g', cat: 'vlees' },
 
@@ -49,7 +47,6 @@ export const FOODS = {
   granola:         { n: 'granola (weinig suiker)', k: 450, p: 9, c: 60, f: 18, unit: 'g', cat: 'brood' },
   rijstwafel:      { n: 'rijstwafel', k: 385, p: 8, c: 80, f: 3, unit: 'stuk', pieceG: 8, cat: 'brood' },
   wrap:            { n: 'volkoren wrap', k: 300, p: 9, c: 48, f: 7, unit: 'stuk', pieceG: 60, cat: 'brood' },
-  peperkoek:       { n: 'peperkoek', k: 330, p: 4, c: 75, f: 1.5, unit: 'g', cat: 'brood' },
 
   // ---------- pasta, rijst & wereldkeuken ----------
   rijst:           { n: 'basmatirijst (droog)', k: 355, p: 8, c: 78, f: 0.6, unit: 'g', cat: 'droog' },
@@ -66,7 +63,6 @@ export const FOODS = {
   passata:         { n: 'tomatenpassata', k: 30, p: 1.4, c: 5, f: 0.2, unit: 'g', cat: 'conserven' },
   mosterd:         { n: 'mosterd', k: 100, p: 6, c: 4, f: 6, unit: 'g', cat: 'conserven', pantry: true },
   bouillon:        { n: 'bouillonblokje', k: 250, p: 10, c: 20, f: 15, unit: 'stuk', pieceG: 10, cat: 'conserven', pantry: true },
-  bier:            { n: 'bruin bier (bv. Leffe Bruin)', k: 40, p: 0.4, c: 3, f: 0, unit: 'ml', cat: 'dranken' },
   honing:          { n: 'honing', k: 304, p: 0.3, c: 82, f: 0, unit: 'g', cat: 'conserven', pantry: true },
   pindakaas:       { n: 'pindakaas (100% pinda)', k: 600, p: 25, c: 16, f: 50, unit: 'g', cat: 'conserven' },
   maizena:         { n: 'maizena', k: 380, p: 0.3, c: 91, f: 0.1, unit: 'g', cat: 'kruiden', pantry: true },
@@ -81,9 +77,6 @@ export const FOODS = {
   courgette:       { n: 'courgette', k: 17, p: 1.2, c: 2.2, f: 0.3, unit: 'g', cat: 'groenten' },
   komkommer:       { n: 'komkommer', k: 15, p: 0.7, c: 2.6, f: 0.1, unit: 'g', cat: 'groenten' },
   champignons:     { n: 'champignons', k: 22, p: 3.1, c: 1.6, f: 0.3, unit: 'g', cat: 'groenten' },
-  ui:              { n: 'ui', k: 40, p: 1.1, c: 8, f: 0.1, unit: 'g', cat: 'groenten' },
-  look:            { n: 'look', k: 150, p: 6, c: 30, f: 0.5, unit: 'stuk', pieceG: 5, piece: 'teentje', pieces: 'teentjes', cat: 'groenten' },
-  gember:          { n: 'verse gember', k: 80, p: 1.8, c: 18, f: 0.8, unit: 'g', cat: 'groenten' },
   aardappel:       { n: 'aardappelen (vastkokend)', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
   krieltjes:       { n: 'krieltjes', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
   citroen:         { n: 'citroen', k: 29, p: 1, c: 9, f: 0.3, unit: 'stuk', pieceG: 100, half: true, cat: 'groenten' },

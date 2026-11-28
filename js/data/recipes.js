@@ -1,5 +1,6 @@
 // Recepten op basis van wat de gebruiker graag eet (vragenlijst 8/11/2026).
-// Niet gebruiken: platte kaas, witte pens, aubergine, rauwe tomaat, geitenkaas, plakjes kaas, olijven.
+// Niet gebruiken: platte kaas, witte pens, aubergine, rauwe tomaat, geitenkaas, plakjes kaas, olijven,
+// mosselen, stoofvlees, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
 //
 // Hoeveelheden zijn voor 1 portie; de planner schaalt ze naar het kcal-doel.
 // ingredients: [foodId, hoeveelheid] (gram/ml, of aantal stuks bij 'stuk'-voeding)
@@ -84,10 +85,10 @@ export const RECIPES = [
     id: 'kip-teriyaki', name: 'Kip teriyaki met rijst en broccoli', type: 'hoofd',
     minutes: 30, mealprep: true, keeps: 4, office: true,
     ingredients: [['kipfilet', 160], ['rijst', 75], ['broccoli', 150], ['wortel', 60], ['sojasaus', 15],
-      ['honing', 10], ['look', 1], ['gember', 5], ['maizena', 5], ['olie', 5], ['sesam', 3]],
+      ['honing', 10], ['maizena', 5], ['olie', 5], ['sesam', 3]],
     steps: [
       'Kook de rijst volgens de verpakking.',
-      'Meng sojasaus, honing, geperste look, geraspte gember, maizena en 3 el water: dat is je teriyakisaus.',
+      'Meng sojasaus, honing, maizena en 3 el water: dat is je teriyakisaus.',
       'Snijd de kip in blokjes en bak ze 6–7 minuten in de olie tot ze rondom bruin en gaar zijn.',
       'Kook of stoom intussen de broccoliroosjes en wortelschijfjes 5 minuten (beetgaar).',
       'Giet de saus over de kip en laat 1–2 minuten indikken tot hij glanst.',
@@ -99,11 +100,11 @@ export const RECIPES = [
     id: 'pasta-bolognese', name: 'Pasta bolognese vol groenten', type: 'hoofd',
     minutes: 35, mealprep: true, keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 125], ['pasta', 80], ['passata', 150], ['wortel', 60], ['courgette', 80],
-      ['champignons', 60], ['ui', 40], ['look', 1], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
+      ['champignons', 60], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
-      'Snipper de ui en look; snijd wortel, courgette en champignons heel fijn (of rasp de wortel).',
+      'Snijd wortel, courgette en champignons heel fijn (of rasp de wortel).',
       'Bak het gehakt rul in de olie en kruid met peper en zout.',
-      'Voeg ui, look en de groenten toe en bak 5 minuten mee.',
+      'Voeg de groenten toe en bak 5 minuten mee.',
       'Giet de passata erbij met de Italiaanse kruiden en laat minstens 15 minuten zachtjes pruttelen.',
       'Kook intussen de pasta beetgaar en meng of verdeel over de doosjes.',
     ],
@@ -113,10 +114,10 @@ export const RECIPES = [
     id: 'kip-curry', name: 'Kippencurry met bloemkool en erwtjes', type: 'hoofd',
     minutes: 30, mealprep: true, keeps: 4, freezes: true,
     ingredients: [['kipfilet', 150], ['rijst', 70], ['bloemkool', 150], ['erwten', 60], ['kokosmelk', 80],
-      ['currypasta', 15], ['ui', 40], ['olie', 5]],
+      ['currypasta', 15], ['olie', 5]],
     steps: [
       'Kook de rijst volgens de verpakking.',
-      'Fruit de gesnipperde ui 3 minuten in de olie, voeg de currypasta toe en bak 1 minuut mee.',
+      'Bak de currypasta 1 minuut in de olie.',
       'Voeg de kip in blokjes toe en bak 4 minuten.',
       'Voeg de bloemkoolroosjes, de kokosmelk en een scheutje water toe; laat 10 minuten sudderen met deksel.',
       'Doe de erwtjes erbij voor de laatste 3 minuten. Serveer met de rijst.',
@@ -125,12 +126,12 @@ export const RECIPES = [
   {
     id: 'balletjes-tomatensaus', name: 'Kipballetjes in tomatensaus met pasta', type: 'hoofd',
     minutes: 35, mealprep: true, keeps: 4, freezes: true,
-    ingredients: [['kipgehakt', 150], ['pasta', 80], ['passata', 200], ['courgette', 100], ['ui', 30],
-      ['look', 1], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
+    ingredients: [['kipgehakt', 150], ['pasta', 80], ['passata', 200], ['courgette', 100],
+      ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
       'Kruid het gehakt met peper, zout en wat Italiaanse kruiden en draai er kleine balletjes van.',
       'Bak de balletjes rondom bruin in de olie (± 5 minuten) en haal ze uit de pan.',
-      'Fruit ui en look in dezelfde pan, voeg de courgette in blokjes toe en bak 3 minuten.',
+      'Bak de courgette in blokjes 3 minuten in dezelfde pan.',
       'Giet de passata erbij, leg de balletjes terug en laat 12 minuten zachtjes garen.',
       'Kook intussen de pasta beetgaar.',
     ],
@@ -138,11 +139,11 @@ export const RECIPES = [
   {
     id: 'hachis-parmentier', name: 'Hachis parmentier met bloemkoolpuree', type: 'hoofd',
     minutes: 45, mealprep: true, keeps: 4, freezes: true,
-    ingredients: [['rundgehakt', 130], ['aardappel', 250], ['bloemkool', 150], ['wortel', 80], ['ui', 40],
+    ingredients: [['rundgehakt', 130], ['aardappel', 250], ['bloemkool', 150], ['wortel', 80],
       ['melk', 50], ['passata', 50], ['olie', 5], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Kook aardappelen en bloemkool samen gaar in gezouten water (± 20 minuten).',
-      'Bak intussen het gehakt rul met ui en fijngesneden wortel; voeg de passata toe en laat 10 minuten stoven.',
+      'Bak intussen het gehakt rul met de fijngesneden wortel; voeg de passata toe en laat 10 minuten stoven.',
       'Giet aardappelen en bloemkool af en stamp fijn met de warme melk, peper, zout en nootmuskaat.',
       'Doe het gehakt in een ovenschaal (of in de doosjes) en schep de puree erover.',
       'Bak 15 minuten in de oven op 200 °C tot de bovenkant goudbruin is.',
@@ -150,29 +151,15 @@ export const RECIPES = [
     tip: 'De bloemkool in de puree spaart kcal zonder dat je het proeft.',
   },
   {
-    id: 'stoverij-light', name: 'Stoverij met aardappelen en wortelen', type: 'hoofd',
-    minutes: 30, totalMinutes: 150, mealprep: true, keeps: 4, freezes: true,
-    ingredients: [['stoofvlees', 160], ['ui', 80], ['bier', 100], ['peperkoek', 15], ['mosterd', 10],
-      ['aardappel', 250], ['wortel', 100], ['olie', 5], ['bouillon', 0.25], ['tijm', 0]],
-    steps: [
-      'Snijd het vlees in blokken, dep droog en bak het in porties bruin in de olie.',
-      'Fruit de ui in reepjes in dezelfde pot.',
-      'Doe het vlees terug, blus met het bier en voeg een half glas water, bouillon, tijm en laurier toe.',
-      'Besmeer de peperkoek met mosterd en leg hem bovenop. Laat 2 uur heel zacht sudderen met deksel.',
-      'Kook of stoom de aardappelen en wortelen het laatste half uur.',
-    ],
-    tip: '30 minuten echt werk; de rest is sudderen terwijl je iets anders doet. Smaakt de dag erna nog beter.',
-  },
-  {
     id: 'wok-varken-noedels', name: 'Wok met varkensreepjes en noedels', type: 'hoofd',
     minutes: 25, mealprep: true, keeps: 3,
     ingredients: [['varkensreepjes', 150], ['mie', 70], ['courgette', 100], ['wortel', 80], ['champignons', 80],
-      ['sojasaus', 20], ['olie', 7], ['look', 1], ['gember', 5]],
+      ['sojasaus', 20], ['olie', 7]],
     steps: [
       'Kook de noedels volgens de verpakking, spoel af met koud water en laat uitlekken.',
       'Snijd courgette en wortel in dunne reepjes en de champignons in plakjes.',
       'Bak het vlees 3 minuten op hoog vuur in een wok met de helft van de olie; haal eruit.',
-      'Wok de groenten met look en gember 4 minuten in de rest van de olie.',
+      'Wok de groenten 4 minuten in de rest van de olie.',
       'Doe vlees en noedels terug, voeg de sojasaus toe en wok nog 1 minuut.',
     ],
   },
@@ -194,11 +181,11 @@ export const RECIPES = [
     id: 'kip-traybake', name: 'Kip uit de oven met aardappeltjes en groenten', type: 'hoofd',
     minutes: 15, totalMinutes: 50, mealprep: true, keeps: 4, office: true,
     ingredients: [['kippendij', 170], ['aardappel', 250], ['wortel', 100], ['courgette', 100], ['olie', 10],
-      ['paprikapoeder', 0], ['look', 1], ['peperzout', 0]],
+      ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       'Verwarm de oven voor op 210 °C.',
       'Snijd de aardappelen in partjes, de wortel in staafjes en de courgette in halve maantjes.',
-      'Meng alles op een bakplaat met de olie, paprikapoeder, geperste look, peper en zout.',
+      'Meng alles op een bakplaat met de olie, paprikapoeder, peper en zout.',
       'Leg de kippendijen ertussen en bak 35–40 minuten tot de aardappelen krokant zijn.',
     ],
     tip: 'Alles op één plaat: 15 minuten werk en nauwelijks afwas.',
@@ -220,10 +207,10 @@ export const RECIPES = [
     id: 'kip-wraps', name: 'Wraps met kip, komkommer en yoghurtsaus', type: 'hoofd',
     minutes: 20, mealprep: true, keeps: 3, office: true,
     ingredients: [['wrap', 2], ['kipfilet', 130], ['komkommer', 60], ['wortel', 50], ['yoghurt', 50],
-      ['look', 0.5], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
+      ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       'Snijd de kip in reepjes, kruid met paprikapoeder, peper en zout en bak 6 minuten in de olie.',
-      'Meng de yoghurt met de geperste look en wat zout: dat is je saus.',
+      'Meng de yoghurt met wat paprikapoeder en zout: dat is je saus.',
       'Snijd de komkommer in reepjes en rasp de wortel.',
       'Besmeer de wraps met saus, beleg met kip en groenten en rol strak op.',
     ],
@@ -233,11 +220,11 @@ export const RECIPES = [
     id: 'pasta-kip-champignons', name: 'Pasta met kip in champignonroomsaus', type: 'hoofd',
     minutes: 25, mealprep: true, keeps: 3,
     ingredients: [['kipfilet', 140], ['pasta', 80], ['champignons', 120], ['kookroom', 60], ['broccoli', 100],
-      ['ui', 30], ['look', 1], ['olie', 5], ['peperzout', 0]],
+      ['olie', 5], ['peperzout', 0]],
     steps: [
       'Kook de pasta beetgaar; kook de broccoli de laatste 4 minuten mee.',
       'Bak de kip in reepjes 5 minuten in de olie en haal uit de pan.',
-      'Bak ui, look en champignons 5 minuten tot het vocht verdampt is.',
+      'Bak de champignons 5 minuten tot het vocht verdampt is.',
       'Voeg de kookroom en de kip toe, laat 2 minuten indikken en kruid met peper en zout.',
       'Meng met de pasta en de broccoli.',
     ],
@@ -257,20 +244,6 @@ export const RECIPES = [
       'Serveer de vis met de saus, de krieltjes en de groenten.',
     ],
     tip: 'Buiten het aspergeseizoen: neem broccoli.',
-  },
-  {
-    id: 'mosselen', name: 'Mosselen natuur met ovenfrietjes', type: 'hoofd',
-    minutes: 35, fresh: true, months: [9, 10, 11, 12, 1, 2, 3, 4],
-    ingredients: [['mosselen', 1000], ['ui', 80], ['wortel', 80], ['look', 1], ['boter', 5],
-      ['aardappel', 250], ['olie', 8], ['peterselie', 0], ['peperzout', 0]],
-    steps: [
-      'Snijd de aardappelen in frietjes, meng met de olie en wat zout en bak 30 minuten op 220 °C (halverwege omscheppen).',
-      'Spoel de mosselen; gooi open exemplaren die niet sluiten als je erop tikt weg.',
-      'Stoof ui, wortel en look 4 minuten in de boter in een grote pot.',
-      'Doe de mosselen erbij, deksel erop en kook 5–6 minuten op hoog vuur; schud de pot af en toe.',
-      'Klaar als ze open zijn; gooi mosselen die dicht blijven weg. Strooi peterselie erover.',
-    ],
-    tip: 'Mosselen eet je vers, op de dag van aankoop (seizoen: september – april).',
   },
   {
     id: 'varkenshaas-champignons', name: 'Varkenshaasje met champignonsaus en wortelen', type: 'hoofd',

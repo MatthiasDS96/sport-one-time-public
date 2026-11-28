@@ -20,7 +20,7 @@ export function renderWeek(rerender, mondayParam) {
       h('div', { class: 'row-title' }, icon('box', 'accent'), h('b', {}, 'Meal prep')),
       sessions.map((s) => h('div', { class: 'prep-group' },
         h('div', { class: 'small muted' }, s.when === 'zondag'
-          ? `Zondag ${shortDate(addDays(monday, -1))} koken (voor ma–wo)` : `Woensdag ${shortDate(addDays(monday, 2))} koken (voor wo–za)`),
+          ? `Zondag ${shortDate(addDays(monday, -1))} koken voor ma–wo · ± ${s.minutes} min` : `Woensdag ${shortDate(addDays(monday, 2))} koken voor wo–za · ± ${s.minutes} min`),
         prepLines(s.items)))) : null,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn primary', href: `#/boodschappen/${monday}` }, icon('cart'), 'Boodschappen'),
@@ -42,7 +42,7 @@ export function renderWeek(rerender, mondayParam) {
       h('a', { class: 'day-head', href: `#/vandaag/${date}` },
         h('div', {}, h('b', {}, dayName(i)), h('span', { class: 'muted' }, ` ${parse(date).getDate()}`)),
         h('span', { class: 'muted small' }, `${nl(tot.kcal)} kcal · ${tot.p} g eiwit`)),
-      SLOTS.map((slot) => line(plan, date, slot, log, rerender))));
+      SLOTS.filter((slot) => plan.days[date][slot]).map((slot) => line(plan, date, slot, log, rerender))));
   }
   page.append(h('p', { class: 'hint' },
     `Doel: ${nl(t.kcal)} kcal en ${t.protein} g eiwit per dag. Met de pijltjes wissel je een maaltijd; bij meal prep wisselen alle porties mee.`));

@@ -4,7 +4,7 @@ import {
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { GOALS } from '../nutrition/calc.js';
+import { GOALS, goalEta } from '../nutrition/calc.js';
 import { PREP_PRESETS } from '../nutrition/planner.js';
 import { EQUIPMENT } from '../training/catalog.js';
 import { fromBelgian, toBelgian, mondayOf, dayShort, today } from '../dates.js';
@@ -17,6 +17,7 @@ function profileForm(p, onSave, buttonText) {
   const birth = dateInput(p?.birth ? toBelgian(p.birth) : '');
   const height = h('input', { type: 'text', inputmode: 'numeric', value: p?.height ?? '', placeholder: 'cm' });
   const weight = h('input', { type: 'text', inputmode: 'decimal', value: p?.weight != null ? String(p.weight).replace('.', ',') : '', placeholder: 'kg' });
+  const target = h('input', { type: 'text', inputmode: 'decimal', value: p?.targetWeight != null ? String(p.targetWeight).replace('.', ',') : '', placeholder: 'optioneel' });
   const v = { sex: p?.sex || 'm', goal: p?.goal || 'recomp', days: [...(ts.training()?.days || ts.DEFAULT_TRAINING.days)] };
   const err = h('div', { class: 'error' });
 
@@ -24,13 +25,15 @@ function profileForm(p, onSave, buttonText) {
     const b = fromBelgian(birth.value);
     const hgt = Number(height.value);
     const wgt = Number(String(weight.value).replace(',', '.'));
+    const tgt = target.value.trim() ? Number(target.value.replace(',', '.')) : null;
     err.textContent = !b ? 'Geef je geboortedatum in als dd/mm/jjjj.'
       : !(hgt >= 120 && hgt <= 230) ? 'Geef een lengte tussen 120 en 230 cm in.'
         : !(wgt >= 35 && wgt <= 250) ? 'Geef een gewicht tussen 35 en 250 kg in.'
-          : !v.days.length || v.days.length > 6 ? 'Kies 1 tot 6 trainingsdagen.' : '';
+          : tgt != null && !(tgt >= 35 && tgt <= 250) ? 'Geef een doelgewicht tussen 35 en 250 kg in (of laat leeg).'
+            : !v.days.length || v.days.length > 6 ? 'Kies 1 tot 6 trainingsdagen.' : '';
     if (err.textContent) return;
     onSave({ name: name.value.trim(), sex: v.sex, birth: b, height: hgt, weight: Math.round(wgt * 10) / 10,
-      goal: v.goal, trainingDays: v.days.length }, v.days);
+      targetWeight: tgt != null ? Math.round(tgt * 10) / 10 : undefined, goal: v.goal, trainingDays: v.days.length }, v.days);
   };
 
   return h('div', { class: 'form' },
@@ -38,6 +41,7 @@ function profileForm(p, onSave, buttonText) {
     h('div', { class: 'label' }, 'Geslacht', segmented([['m', 'Man'], ['v', 'Vrouw']], (x) => v.sex === x, (x) => { v.sex = x; })),
     h('label', {}, 'Geboortedatum', birth),
     h('div', { class: 'two' }, h('label', {}, 'Lengte (cm)', height), h('label', {}, 'Gewicht (kg)', weight)),
+    h('label', {}, 'Doelgewicht (kg)', target),
     h('div', { class: 'label' }, 'Doel', segmented(Object.entries(GOALS).map(([k, g]) => [k, g.short]), (x) => v.goal === x, (x) => { v.goal = x; })),
     h('div', { class: 'label' }, 'Trainingsdagen', segmented(WEEKDAYS, (d) => v.days.includes(d), (d) => { v.days = toggleIn(v.days, d); })),
     err,
@@ -64,6 +68,7 @@ export function renderProfile(rerender) {
   const t = fs.currentTargets();
   const food = fs.foodSettings();
   const goal = GOALS[s.profile.goal];
+  const eta = goalEta(s.profile);
   const monday = mondayOf(today());
   const done = (msg) => { fs.replanFromThisWeek(monday); toast(msg); rerender(); };
   const changeFood = (fn) => {
@@ -92,6 +97,7 @@ export function renderProfile(rerender) {
         fact('Ruststofwisseling', `${nl(t.bmr)} kcal`),
         fact('Onderhoud (met activiteit)', `${nl(t.maintenance)} kcal`),
         fact('Doel', `${goal.label} (${goal.adjust > 0 ? '+' : ''}${goal.adjust} kcal)`),
+        eta ? fact('Doelgewicht', `${String(s.profile.targetWeight).replace('.', ',')} kg · ± ${eta.weeks} weken (${nl(eta.perWeek, 2)} kg/week)`) : null,
         fact('Eiwit (bereik)', `${t.proteinMin}–${t.proteinMax} g`),
         fact('Water', `± ${nl(t.water, 1)} liter`))),
 
@@ -101,6 +107,8 @@ export function renderProfile(rerender) {
         (d) => changeFood((f) => { f.officeDays = toggleIn(f.officeDays, d); }))),
       h('div', { class: 'label' }, 'Lunch op kantoor', segmented([['out', 'Buiten eten'], ['prep', 'Meal prep mee']],
         (x) => food.officeLunch === x, (x) => changeFood((f) => { f.officeLunch = x; }))),
+      h('div', { class: 'label' }, 'Tussendoortjes op kantoor', segmented([[false, 'Geen'], [true, 'Wel']],
+        (x) => !!food.officeSnacks === x, (x) => changeFood((f) => { f.officeSnacks = x; }))),
       h('div', { class: 'label' }, 'Meal prep', choices(Object.entries(PREP_PRESETS).map(([k, p]) => ({
         title: p.label, sub: p.help, on: food.prep === k, onClick: () => changeFood((f) => { f.prep = k; }),
       })))),

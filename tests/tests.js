@@ -1,10 +1,10 @@
 // Eenvoudige tests zonder framework. Open tests/tests.html (via een lokale server) of headless Chrome.
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
-import { targets, ageOn } from '../js/nutrition/calc.js';
+import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  swapMeal, displayAmount, SLOTS, recipeById, prepSessions,
+  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -46,7 +46,8 @@ test('alle ingrediënten bestaan', () => {
 });
 
 test('niets dat de gebruiker niet lust', () => {
-  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/];
+  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/, /mossel/, /stoofvlees/,
+    /gember/, /^look/, /^ui$/, /lente-ui/];
   for (const r of RECIPES) {
     for (const [id] of r.ingredients) {
       const n = FOODS[id].n.toLowerCase();
@@ -79,7 +80,7 @@ test('weergave hoeveelheden', () => {
   eq(displayAmount('brood', 3), { qty: '3 sneden', name: 'volkorenbrood' });
   eq(displayAmount('ei', 7), { qty: '7', name: 'eieren' });
   eq(displayAmount('banaan', 0.5), { qty: '½', name: 'banaan' });
-  eq(displayAmount('mosselen', 1000).qty, '1 kg');
+  eq(displayAmount('aardappel', 1000).qty, '1 kg');
   eq(displayAmount('kipfilet', 1450).qty, '1,5 kg');
 });
 
@@ -95,7 +96,10 @@ const plan = generateWeek('2026-11-09', settings, t, { seed: 1 });
 test('weekplan heeft alle maaltijden', () => {
   const dates = Object.keys(plan.days);
   eq(dates.length, 7);
-  for (const d of dates) for (const s of SLOTS) ok(plan.days[d][s], `${d} ${s} ontbreekt`);
+  for (const d of dates) for (const s of SLOTS) {
+    const office = ['2026-11-10', '2026-11-12'].includes(d);
+    ok(office && s.startsWith('snack') ? !plan.days[d][s] : plan.days[d][s], `${d} ${s}`);
+  }
 });
 
 test('kantoordagen: middag buiten de deur', () => {
@@ -110,8 +114,8 @@ test('meal prep zondag + woensdag, weekend vers', () => {
   const portions = plan.batches.reduce((s, b) => s + b.slots.length, 0);
   eq(portions, 9); // ma m+a, di a, wo m | wo a, do a, vr m+a, za m
   for (const b of plan.batches) ok(recipeById(b.recipe).mealprep, `${b.recipe} is geen meal prep`);
-  ok(recipeById(plan.days['2026-11-14'].avond.recipe).fresh, 'zaterdagavond vers');
-  ok(recipeById(plan.days['2026-11-15'].avond.recipe).fresh, 'zondagavond vers');
+  ok(!plan.days['2026-11-14'].avond.batch, 'zaterdagavond vers');
+  ok(!plan.days['2026-11-15'].avond.batch, 'zondagavond vers');
   const sessions = prepSessions(plan);
   eq(sessions.length, 2);
 });
@@ -279,7 +283,8 @@ test('dagen wijzigen houdt het verleden', () => {
 test('voeding: herstelsnack op trainingsdagen', () => {
   const p = generateWeek('2026-11-09', settings, t, { seed: 1, trainingDates: ['2026-11-09', '2026-11-11', '2026-11-13'] });
   eq(p.days['2026-11-09'].snack2.recipe, 'snack-na-training');
-  ok(p.days['2026-11-10'].snack2.recipe !== 'snack-na-training', 'niet op rustdag');
+  ok(p.days['2026-11-14'].snack2.recipe !== 'snack-na-training', 'niet op rustdag');
+  ok(!p.days['2026-11-10'].snack2, 'kantoordag zonder tussendoortje');
 });
 
 test('alle oefeningen hebben uitleg', () => {
@@ -327,6 +332,40 @@ test('rust: positie en statistiek', () => {
   const log = [{ date: '2026-11-08', min: 5 }, { date: '2026-11-09', min: 10 }, { date: '2026-11-10', min: 3 }, { date: '2026-11-05', min: 4 }];
   eq(calmStats(log, '2026-11-11'), { week: 13, streak: 3, total: 22 });
   eq(calmStats(log, '2026-11-12').streak, 0);
+});
+
+test('vetverlies: meer eiwit, doelgewicht en duur', () => {
+  const f = targets({ ...profile, goal: 'fatloss', weight: 82 }, '2026-11-28');
+  eq(f.protein, 180);
+  ok(f.kcal < t.kcal && f.kcal >= f.bmr, `kcal ${f.kcal}`);
+  eq(goalEta({ ...profile, goal: 'fatloss', weight: 82, targetWeight: 76 }), { kg: -6, perWeek: 0.45, weeks: 14 });
+  eq(goalEta({ ...profile, goal: 'muscle', targetWeight: 70 }), null);
+});
+
+test('meal prep: max. 1 uur per beurt, tussendoortjes op kantoor instelbaar', () => {
+  for (const seed of [0, 1, 2, 3, 4]) {
+    for (const prep of ['zo-wo', 'zo']) {
+      for (const s of prepSessions(generateWeek('2026-11-30', { ...settings, prep }, t, { seed }))) ok(s.minutes <= PREP_MAX_MINUTES, `${prep} ${s.when}: ${s.minutes} min`);
+    }
+  }
+  ok(generateWeek('2026-11-30', { ...settings, officeSnacks: true }, t, { seed: 1 }).days['2026-12-01'].snack1, 'met tussendoortje');
+});
+
+test('kantoordag zonder tussendoortjes: ontbijt groter, dag dicht bij het doel', () => {
+  const tue = plan.days['2026-11-10'];
+  ok(tue.ontbijt.factor >= plan.days['2026-11-09'].ontbijt.factor, 'ontbijt dinsdag');
+  const d = dayTotals(plan, '2026-11-10', { office: 'wrap' }).planned;
+  ok(Math.abs(d.kcal - t.kcal) <= 250, `dinsdag ${d.kcal} vs ${t.kcal}`);
+});
+
+test('boodschappen: kort en betaalbaar', () => {
+  for (const seed of [0, 1, 2, 3]) {
+    const p = generateWeek('2026-11-30', settings, t, { seed, trainingDates: ['2026-11-30', '2026-12-02', '2026-12-04'] });
+    const items = shoppingList(p).groups.flatMap((g) => g.items);
+    const cost = compareStores(items).find((r) => r.store === 'delhaize').total;
+    ok(items.length <= 32, `${items.length} producten`);
+    ok(cost <= 125, `€ ${cost}`);
+  }
 });
 
 const failed = results.filter((r) => r.startsWith('FAIL')).length;

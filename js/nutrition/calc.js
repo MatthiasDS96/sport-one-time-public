@@ -1,9 +1,9 @@
 // Pure berekeningen rond energie en macro's (zelfde formules als de desktopversie: BodyCalc).
 
 export const GOALS = {
-  recomp: { label: 'Gespierder + buikvet kwijt', short: 'Recomposition', adjust: -350 },
-  fatloss: { label: 'Vet verliezen', short: 'Vet verliezen', adjust: -500 },
-  muscle: { label: 'Spiermassa opbouwen', short: 'Spiermassa', adjust: 250 },
+  recomp: { label: 'Gespierder + wat vet kwijt', short: 'Recomposition', adjust: -350, protein: 2.0, fat: 0.9 },
+  fatloss: { label: 'Vet verliezen (buikvet)', short: 'Vet verliezen', adjust: -500, protein: 2.2, fat: 0.8 },
+  muscle: { label: 'Spiermassa opbouwen', short: 'Spiermassa', adjust: 250, protein: 2.0, fat: 0.9 },
 };
 
 /** Leeftijd in jaren op een bepaalde datum (ISO-strings 'yyyy-mm-dd'). */
@@ -32,16 +32,17 @@ export function activityFactor(trainingDays) {
 
 /**
  * Dagdoelen uit het profiel.
- * Eiwit 2,0 g/kg (bereik 1,6–2,2), vet 0,9 g/kg, rest koolhydraten.
+ * Eiwit en vet per kg volgens het doel (bij vetverlies meer eiwit om spieren te sparen), rest koolhydraten.
+ * Nooit minder dan de ruststofwisseling.
  */
 export function targets(profile, todayIso) {
   const age = ageOn(profile.birth, todayIso);
   const b = bmr(profile.sex, profile.weight, profile.height, age);
   const maintenance = b * activityFactor(profile.trainingDays ?? 3);
   const goal = GOALS[profile.goal] ?? GOALS.recomp;
-  const kcal = Math.round((maintenance + goal.adjust) / 10) * 10;
-  const protein = Math.round(profile.weight * 2.0);
-  const fat = Math.round(profile.weight * 0.9);
+  const kcal = Math.round(Math.max(b, maintenance + goal.adjust) / 10) * 10;
+  const protein = Math.round(profile.weight * goal.protein);
+  const fat = Math.round(profile.weight * goal.fat);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return {
     age,
@@ -55,4 +56,16 @@ export function targets(profile, todayIso) {
     carbs,
     water: Math.round(profile.weight * 0.035 * 10) / 10,
   };
+}
+
+/**
+ * Hoe lang tot het doelgewicht bij dit doel (7 700 kcal ≈ 1 kg lichaamsvet).
+ * @returns { kg, perWeek, weeks } of null als er geen (haalbaar) doelgewicht is
+ */
+export function goalEta(profile) {
+  const goal = GOALS[profile.goal] ?? GOALS.recomp;
+  const kg = Math.round((profile.targetWeight - profile.weight) * 10) / 10;
+  if (!profile.targetWeight || !kg || Math.sign(kg) !== Math.sign(goal.adjust)) return null;
+  const perWeek = Math.abs(goal.adjust * 7 / 7700);
+  return { kg, perWeek: Math.round(perWeek * 100) / 100, weeks: Math.ceil(Math.abs(kg) / perWeek) };
 }

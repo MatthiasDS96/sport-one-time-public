@@ -1,8 +1,8 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { generateWeek, mainRecipeIds, swapMeal, DEFAULT_FOOD_SETTINGS } from './planner.js';
-import { addDays, today } from '../dates.js';
+import { generateWeek, recipeIds, swapMeal, recipeById, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween } from '../training/training-store.js';
 
 function trainingDates(monday) {
@@ -22,15 +22,24 @@ export function planFor(monday) {
   return store.get().plans[monday] || null;
 }
 
-/** Geeft het plan van die week; maakt het aan als het nog niet bestaat. */
+/** Verwijst het plan enkel naar recepten die nog bestaan? */
+const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || recipeById(e.recipe)));
+
+/**
+ * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van deze en volgende weken
+ * van een oudere plannerversie (of met verwijderde recepten) worden opnieuw gemaakt; afgevinkte maaltijden blijven.
+ */
 export function ensurePlan(monday) {
   const existing = planFor(monday);
-  if (existing) return existing;
+  if (existing && valid(existing) && (existing.v === PLAN_VERSION || monday < mondayOf(today()))) return existing;
   const t = currentTargets();
   if (!t) return null;
   const prev = planFor(addDays(monday, -7));
-  const plan = generateWeek(monday, foodSettings(), t, { avoid: prev ? mainRecipeIds(prev) : [], trainingDates: trainingDates(monday) });
-  store.update((s) => { s.plans[monday] = plan; });
+  const plan = generateWeek(monday, foodSettings(), t, { avoid: prev ? recipeIds(prev) : [], trainingDates: trainingDates(monday) });
+  store.update((s) => {
+    s.plans[monday] = plan;
+    if (existing) delete s.shopping[monday];
+  });
   return plan;
 }
 
@@ -39,7 +48,7 @@ export function regeneratePlan(monday) {
   const t = currentTargets();
   const old = planFor(monday);
   const prev = planFor(addDays(monday, -7));
-  const avoid = [...(prev ? mainRecipeIds(prev) : []), ...(old ? mainRecipeIds(old) : [])];
+  const avoid = [...(prev ? recipeIds(prev) : []), ...(old ? recipeIds(old) : [])];
   const plan = generateWeek(monday, foodSettings(), t, { seed: (old?.seed ?? 0) + 1, avoid, trainingDates: trainingDates(monday) });
   store.update((s) => {
     s.plans[monday] = plan;
