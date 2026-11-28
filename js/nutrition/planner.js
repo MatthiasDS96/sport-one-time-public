@@ -190,7 +190,8 @@ function shuffle(list, random) {
 }
 
 function inSeason(recipe, iso) {
-  return !recipe.months || recipe.months.includes(month(iso));
+  const m = month(iso);
+  return (!recipe.months || recipe.months.includes(m)) && recipe.ingredients.every(([id]) => !FOODS[id].months || FOODS[id].months.includes(m));
 }
 
 function available(settings, iso) {

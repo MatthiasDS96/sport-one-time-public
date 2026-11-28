@@ -12,7 +12,7 @@ export const STORES = {
 export const PRICES = {
   kipfilet: [500, 6.99], kippendij: [500, 6.49], kipgehakt: [500, 5.99], rundgehakt: [500, 7.49],
   biefstuk: [300, 7.99], varkenshaas: [500, 7.99], varkensreepjes: [400, 5.49],
-  kabeljauw: [300, 8.99], tonijn: [112, 1.69], kidneybonen: [250, 0.89], mais: [285, 0.99],
+  kabeljauw: [300, 8.99], scampi: [400, 7.99], spinazie: [450, 1.49], kidneybonen: [250, 0.89], mais: [285, 0.99],
   chocomelk: [1000, 1.79], hambeleg: [150, 2.99], kipbeleg: [150, 2.79],
   ei: [12, 3.99], melk: [1000, 1.19], skyr: [450, 2.49], yoghurt: [500, 1.49], kookroom: [200, 1.29],
   boter: [250, 2.99], pudding: [1, 1.49],
@@ -21,10 +21,10 @@ export const PRICES = {
   sojasaus: [250, 2.49], sesam: [100, 1.99], rijstazijn: [150, 2.99], sriracha: [200, 3.49],
   passata: [500, 1.29], mosterd: [300, 1.49], bouillon: [12, 1.79], honing: [250, 3.49],
   pindakaas: [350, 3.29], maizena: [400, 2.29],
-  broccoli: [500, 1.99], bloemkool: [800, 2.49], wortel: [1000, 1.49], asperges: [250, 3.49],
+  broccoli: [500, 1.99], bloemkool: [800, 2.49], wortel: [1000, 1.49],
   witteasperges: [500, 5.99], butternut: [1000, 2.49], courgette: [300, 0.99], komkommer: [350, 0.99],
   champignons: [250, 1.69], aardappel: [2500, 3.49],
-  krieltjes: [1000, 2.99], citroen: [1, 0.49], peterselie: [1, 1.29], banaan: [1, 0.3], appel: [1, 0.45],
+  krieltjes: [1000, 2.99], citroen: [1, 0.49], banaan: [1, 0.3], appel: [1, 0.45],
   aardbeien: [250, 2.99], erwten: [1000, 2.49], bessen: [500, 3.99], noten: [200, 3.49], eiwitreep: [1, 1.99],
   olie: [1000, 6.99],
 };

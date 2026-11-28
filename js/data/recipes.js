@@ -1,13 +1,13 @@
 // Recepten op basis van wat de gebruiker graag eet (vragenlijst 8/11/2026).
 // Niet gebruiken: platte kaas, witte pens, aubergine, rauwe tomaat, geitenkaas, plakjes kaas, olijven,
-// mosselen, stoofvlees, zalm, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
+// mosselen, stoofvlees, zalm, tonijn, peterselie, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
 //
 // Hoeveelheden zijn voor 1 portie; de planner schaalt ze naar het kcal-doel.
 // ingredients: [foodId, hoeveelheid] (gram/ml, of aantal stuks bij 'stuk'-voeding)
 // type: 'ontbijt' | 'hoofd' | 'snack'
 // mealprep: geschikt om op voorhand te koken; keeps: dagen houdbaar in de koelkast
 // fresh: liefst vers maken (weekend); office: makkelijk mee te nemen
-// months: enkel voorstellen in deze maanden (seizoen)
+// months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 
 export const RECIPES = [
   // =========================== ONTBIJT ===========================
@@ -243,18 +243,6 @@ export const RECIPES = [
     tip: 'Pikanter? Een snuifje chilipoeder of cayennepeper erbij.',
   },
   {
-    id: 'pasta-tonijn', name: 'Pasta met tonijn, erwtjes en roomsaus', type: 'hoofd',
-    minutes: 15, mealprep: true, keeps: 3, office: true,
-    ingredients: [['pasta', 80], ['tonijn', 110], ['erwten', 80], ['kookroom', 40], ['citroen', 0.25],
-      ['peterselie', 0], ['peperzout', 0]],
-    steps: [
-      'Kook de pasta beetgaar; doe de erwtjes er de laatste 3 minuten bij.',
-      'Giet af en meng meteen met de kookroom, de uitgelekte tonijn en een scheutje citroensap.',
-      'Kruid met peper, zout en peterselie.',
-    ],
-    tip: 'Klaar in een kwartier en goedkoop: ideaal als tweede gerecht naast een ovenschotel.',
-  },
-  {
     id: 'frittata', name: 'Frittata met aardappel, courgette en ham', type: 'hoofd',
     minutes: 30, mealprep: true, keeps: 3, office: true,
     ingredients: [['ei', 4], ['aardappel', 200], ['courgette', 100], ['hambeleg', 40], ['olie', 5],
@@ -270,18 +258,42 @@ export const RECIPES = [
 
   // =========================== HOOFDGERECHTEN (vers, weekend) ===========================
   {
-    id: 'kabeljauw-oven', name: 'Kabeljauw uit de oven met krieltjes en mosterdsaus', type: 'hoofd',
+    id: 'kabeljauw-spinazie', name: 'Kabeljauw uit de oven met spinazie en krieltjes', type: 'hoofd',
     minutes: 30, fresh: true,
-    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['asperges', 150], ['olie', 10], ['citroen', 0.5],
-      ['mosterd', 10], ['kookroom', 30], ['peterselie', 0], ['peperzout', 0]],
+    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroen', 0.5],
+      ['mosterd', 10], ['kookroom', 30], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Verwarm de oven voor op 200 °C. Halveer de krieltjes, meng met de helft van de olie en rooster 25 minuten.',
-      'Leg na 10 minuten de asperges (of broccoli) mee op de plaat.',
       'Leg de kabeljauw in een ovenschaaltje, besprenkel met citroensap en de rest van de olie, kruid en bak 12 minuten.',
-      'Warm de kookroom op met de mosterd en wat peterselie.',
-      'Serveer de vis met de saus, de krieltjes en de groenten.',
+      'Laat intussen de spinazie slinken in een pan (diepvries: 5 minuten met deksel) en kruid met nootmuskaat, peper en zout.',
+      'Warm de kookroom op met de mosterd: dat is je saus.',
+      'Serveer de vis met de spinazie, de krieltjes en de mosterdsaus.',
     ],
-    tip: 'Buiten het aspergeseizoen: neem broccoli.',
+  },
+  {
+    id: 'pasta-scampi', name: 'Pasta met scampi en courgette in roomsaus', type: 'hoofd',
+    minutes: 20, fresh: true,
+    ingredients: [['scampi', 180], ['pasta', 80], ['courgette', 150], ['kookroom', 50], ['citroen', 0.25],
+      ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Kook de pasta beetgaar.',
+      'Bak de courgette in blokjes 4 minuten in de olie.',
+      'Voeg de (ontdooide) scampi toe met paprikapoeder en bak 2–3 minuten tot ze roze zijn.',
+      'Giet de kookroom en een scheutje citroensap erbij, kruid en meng met de pasta.',
+    ],
+    tip: 'Diepvriesscampi ontdooi je snel in een kom koud water (10 minuten).',
+  },
+  {
+    id: 'scampi-wok', name: 'Scampi-wok met rijst en groenten', type: 'hoofd',
+    minutes: 20, fresh: true,
+    ingredients: [['scampi', 180], ['rijst', 70], ['broccoli', 150], ['wortel', 80], ['sojasaus', 15],
+      ['honing', 5], ['olie', 7], ['sesam', 3]],
+    steps: [
+      'Kook de rijst volgens de verpakking.',
+      'Wok broccoliroosjes en wortelreepjes 4 minuten op hoog vuur in de olie.',
+      'Voeg de scampi toe en wok 2–3 minuten tot ze roze zijn.',
+      'Blus met sojasaus en honing, laat 1 minuut indikken en strooi sesamzaad erover.',
+    ],
   },
   {
     id: 'varkenshaas-champignons', name: 'Varkenshaasje met champignonsaus en wortelen', type: 'hoofd',
@@ -313,12 +325,12 @@ export const RECIPES = [
     id: 'asperges-vlaamse-wijze', name: 'Asperges op Vlaamse wijze met ham en krieltjes', type: 'hoofd',
     minutes: 30, fresh: true, months: [4, 5, 6],
     ingredients: [['witteasperges', 300], ['ei', 2], ['hambeleg', 60], ['krieltjes', 200], ['boter', 10],
-      ['peterselie', 0], ['nootmuskaat', 0], ['peperzout', 0]],
+      ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Kook de krieltjes gaar (± 15 minuten). Kook de eieren hard (10 minuten).',
       'Schil de asperges van onder het kopje naar beneden en snijd het houtige uiteinde eraf.',
       'Kook de asperges 10–12 minuten in gezouten water.',
-      'Smelt de boter, voeg de fijngeprakte eieren, peterselie, nootmuskaat, peper en zout toe.',
+      'Smelt de boter, voeg de fijngeprakte eieren, nootmuskaat, peper en zout toe.',
       'Schik asperges met ham en krieltjes en schep de eiersaus erover.',
     ],
     tip: 'Enkel in het aspergeseizoen (april – juni).',

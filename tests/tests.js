@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL,
+  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -46,7 +46,7 @@ test('alle ingrediënten bestaan', () => {
 });
 
 test('niets dat de gebruiker niet lust', () => {
-  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/, /mossel/, /stoofvlees/, /zalm/,
+  const banned = [/aubergine/, /olijven/, /geitenkaas/, /platte kaas/, /witte pens/, /(^| )kaas/, /mossel/, /stoofvlees/, /zalm/, /tonijn/, /peterselie/,
     /gember/, /^look/, /^ui$/, /lente-ui/];
   for (const r of RECIPES) {
     for (const [id] of r.ingredients) {
@@ -403,6 +403,14 @@ test('tussendoortjes per dag instelbaar', () => {
   const n = (snacks) => Object.values(generateWeek('2026-11-30', { ...settings, snacks }, t, { seed: 1 }).days)
     .reduce((s, d) => s + (d.snack1 ? 1 : 0) + (d.snack2 ? 1 : 0), 0);
   eq([n(0), n(1), n(2)], [0, 5, 10]);
+});
+
+test('seizoen: butternut en asperges enkel als ze in de winkel liggen', () => {
+  const ids = (monday) => [0, 1, 2, 3, 4, 5].flatMap((seed) => recipeIds(generateWeek(monday, { ...settings, prep: 'geen' }, t, { seed })));
+  const june = ids('2026-06-01');
+  ok(!june.includes('butternut-kip'), 'geen butternut in juni');
+  ok(!ids('2026-11-30').includes('asperges-vlaamse-wijze'), 'geen asperges in december');
+  ok(june.length > 0, 'juni heeft een menu');
 });
 
 const failed = results.filter((r) => r.startsWith('FAIL')).length;

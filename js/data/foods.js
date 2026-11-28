@@ -4,6 +4,7 @@
 // k = kcal, p = eiwit, c = koolhydraten, f = vet (per 100 g/ml)
 // unit: 'g' | 'ml' | 'stuk' (bij 'stuk' is pieceG het gewicht van één stuk; half = halve stuks toegestaan)
 // cat: winkelafdeling voor de boodschappenlijst; pantry: staat meestal in de kast (aparte lijst)
+// months: enkel in de winkel (seizoen) in deze maanden → recepten ermee worden enkel dan voorgesteld
 // free: naar smaak, telt niet mee in kcal en wordt niet geschaald
 
 export const CATEGORIES = [
@@ -28,6 +29,7 @@ export const FOODS = {
   biefstuk:        { n: 'biefstuk (mager)', k: 125, p: 22, c: 0, f: 4, unit: 'g', cat: 'vlees' },
   varkenshaas:     { n: 'varkenshaasje', k: 120, p: 22, c: 0, f: 3.5, unit: 'g', cat: 'vlees' },
   varkensreepjes:  { n: 'magere varkensreepjes (wok)', k: 130, p: 21, c: 0, f: 5, unit: 'g', cat: 'vlees' },
+  scampi:          { n: 'scampi (gepeld, diepvries)', k: 75, p: 17, c: 0, f: 0.8, unit: 'g', cat: 'diepvries' },
   kabeljauw:       { n: 'kabeljauwfilet', k: 80, p: 18, c: 0, f: 0.7, unit: 'g', cat: 'vlees' },
   hambeleg:        { n: 'magere ham (beleg)', k: 110, p: 19, c: 1, f: 3.5, unit: 'g', cat: 'vlees' },
   kipbeleg:        { n: 'kipfilet (beleg)', k: 105, p: 20, c: 1.5, f: 2, unit: 'g', cat: 'vlees' },
@@ -61,7 +63,6 @@ export const FOODS = {
   sriracha:        { n: 'sriracha', k: 100, p: 2, c: 20, f: 1, unit: 'g', cat: 'droog', pantry: true },
 
   // ---------- conserven & sauzen ----------
-  tonijn:          { n: 'tonijn in water (blik, uitgelekt)', k: 110, p: 25, c: 0, f: 1, unit: 'g', cat: 'conserven' },
   kidneybonen:     { n: 'rode kidneybonen (blik, uitgelekt)', k: 100, p: 7, c: 14, f: 0.5, unit: 'g', cat: 'conserven' },
   mais:            { n: 'maïs (blik, uitgelekt)', k: 80, p: 2.5, c: 15, f: 1.2, unit: 'g', cat: 'conserven' },
   passata:         { n: 'tomatenpassata', k: 30, p: 1.4, c: 5, f: 0.2, unit: 'g', cat: 'conserven' },
@@ -75,22 +76,21 @@ export const FOODS = {
   broccoli:        { n: 'broccoli', k: 34, p: 2.8, c: 4, f: 0.4, unit: 'g', cat: 'groenten' },
   bloemkool:       { n: 'bloemkool', k: 25, p: 1.9, c: 3, f: 0.3, unit: 'g', cat: 'groenten' },
   wortel:          { n: 'wortelen', k: 41, p: 0.9, c: 7.6, f: 0.2, unit: 'g', cat: 'groenten' },
-  asperges:        { n: 'groene asperges', k: 20, p: 2.2, c: 2, f: 0.1, unit: 'g', cat: 'groenten' },
-  witteasperges:   { n: 'witte asperges', k: 18, p: 1.9, c: 2, f: 0.1, unit: 'g', cat: 'groenten' },
-  butternut:       { n: 'butternut', k: 45, p: 1, c: 10, f: 0.1, unit: 'g', cat: 'groenten' },
+  witteasperges:   { n: 'witte asperges', k: 18, p: 1.9, c: 2, f: 0.1, unit: 'g', cat: 'groenten', months: [4, 5, 6] },
+  butternut:       { n: 'butternut', k: 45, p: 1, c: 10, f: 0.1, unit: 'g', cat: 'groenten', months: [9, 10, 11, 12, 1, 2] },
   courgette:       { n: 'courgette', k: 17, p: 1.2, c: 2.2, f: 0.3, unit: 'g', cat: 'groenten' },
   komkommer:       { n: 'komkommer', k: 15, p: 0.7, c: 2.6, f: 0.1, unit: 'g', cat: 'groenten' },
   champignons:     { n: 'champignons', k: 22, p: 3.1, c: 1.6, f: 0.3, unit: 'g', cat: 'groenten' },
   aardappel:       { n: 'aardappelen (vastkokend)', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
   krieltjes:       { n: 'krieltjes', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
   citroen:         { n: 'citroen', k: 29, p: 1, c: 9, f: 0.3, unit: 'stuk', pieceG: 100, half: true, cat: 'groenten' },
-  peterselie:      { n: 'verse peterselie', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'groenten', free: true, buy: '1 bosje' },
   lenteui:         { n: 'lente-ui', k: 32, p: 1.8, c: 7, f: 0.2, unit: 'g', cat: 'groenten' },
   banaan:          { n: 'banaan', k: 89, p: 1.1, c: 23, f: 0.3, unit: 'stuk', pieceG: 120, half: true, cat: 'groenten' },
   appel:           { n: 'appel', k: 52, p: 0.3, c: 14, f: 0.2, unit: 'stuk', pieceG: 150, cat: 'groenten' },
   aardbeien:       { n: 'aardbeien', k: 32, p: 0.7, c: 7.7, f: 0.3, unit: 'g', cat: 'groenten' },
 
   // ---------- diepvries ----------
+  spinazie:        { n: 'spinazie (diepvries)', k: 23, p: 2.9, c: 1.4, f: 0.4, unit: 'g', cat: 'diepvries' },
   erwten:          { n: 'erwtjes (diepvries)', k: 81, p: 5.4, c: 10, f: 0.4, unit: 'g', cat: 'diepvries' },
   bessen:          { n: 'blauwe bessen (diepvries)', k: 57, p: 0.7, c: 14, f: 0.3, unit: 'g', cat: 'diepvries' },
 
