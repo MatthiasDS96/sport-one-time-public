@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
+  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -478,6 +478,38 @@ test('seizoen: butternut en asperges enkel als ze in de winkel liggen', () => {
   ok(june.length > 0, 'juni heeft een menu');
 });
 
+
+test('zondagavond bij familie: geen recept, telt als schatting, niet op de boodschappenlijst', () => {
+  const p = generateWeek('2026-11-30', settings, t, { seed: 1 });
+  eq(p.days['2026-12-06'].avond, { family: true });
+  eq(freeCount(p), 2);
+  eq(dayTotals(p, '2026-12-06', { eaten: { avond: true }, family: 'broodjes' }).eaten.kcal, 700);
+  eq(swapMeal(p, '2026-12-06', 'avond', settings, t).days['2026-12-06'].avond, { family: true });
+  ok(!generateWeek('2026-11-30', { ...settings, familyDinner: false }, t, { seed: 1 }).days['2026-12-06'].avond.family, 'uit te zetten');
+  // bestaand plan: enkel zondagavond verandert
+  const old = structuredClone(p);
+  delete old.family;
+  old.days['2026-12-06'].avond = { recipe: 'kip-teriyaki', factor: 1 };
+  const m = familyDinner(old, settings);
+  eq(m.days['2026-12-06'].avond, { family: true });
+  eq(JSON.stringify(m.days['2026-12-05']), JSON.stringify(old.days['2026-12-05']));
+});
+
+test('ander menu enkel do–zo: ma–wo, meal prep zondag en eerste boodschappen blijven', () => {
+  const old = setFree(generateWeek('2026-11-30', settings, t, { seed: 1 }), '2026-12-01', 'avond', true, settings);
+  const p = generateWeek('2026-11-30', settings, t, { seed: 2, keep: old });
+  for (const [date, day] of Object.entries(old.days)) {
+    for (const [slot, e] of Object.entries(day)) if (firstPart(old, date, e) && !e.family) eq(JSON.stringify(p.days[date][slot]), JSON.stringify(e), `${date} ${slot}`);
+  }
+  const items = (trip) => trip.groups.flatMap((g) => g.items).map((i) => i.id);
+  for (const id of items(shoppingTrips(p)[0])) ok(items(shoppingTrips(old)[0]).includes(id), `${id} nieuw op de eerste lijst`);
+  ok(shoppingTrips(p)[1].pantry.every((i) => !shoppingTrips(old)[0].pantry.some((x) => x.id === i.id)), 'voorraad dubbel');
+  eq(JSON.stringify(p.batches.filter((b) => b.when === 'zondag')), JSON.stringify(old.batches.filter((b) => b.when === 'zondag')));
+  ok(p.batches.some((b) => b.when === 'woensdag'), 'nieuwe meal prep woensdag');
+  const first = new Set(Object.entries(p.days).flatMap(([d, day]) => ['middag', 'avond'].filter((sl) => day[sl]?.recipe && firstPart(p, d, day[sl])).map((sl) => day[sl].recipe)));
+  for (const b of p.batches.filter((x) => x.when === 'woensdag')) ok(!first.has(b.recipe), `${b.recipe} al in ma–wo`);
+  eq(freeCount(p), freeCount(old));
+});
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =
   `${results.join('\n')}\n\n${failed ? `${failed} MISLUKT` : `ALLE ${results.length} TESTS OK`}`;

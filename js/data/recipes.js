@@ -482,6 +482,12 @@ export const OFFICE_OPTIONS = [
   { id: 'mealprep', name: 'Eigen meal prep meegenomen', k: null, p: null, tip: 'Telt als één portie van je meal prep.' },
 ];
 
+/** Zondagavond bij familie: schattingen (kcal k, eiwit p, koolhydraten c, vet f); de eerste is de standaard. */
+export const FAMILY_OPTIONS = [
+  { id: 'pannenkoeken', name: 'Pannenkoeken', k: 750, p: 20, c: 110, f: 25, tip: '3 pannenkoeken met suiker of choco. Neem er gerust een minder als je de dag al veel at.' },
+  { id: 'broodjes', name: 'Broodjes', k: 700, p: 30, c: 90, f: 22, tip: '3 broodjes met beleg (vlees, kaas, choco).' },
+];
+
 /** "Iets anders gegeten": schattingen per stuk/portie (kcal, eiwit p, koolhydraten c, vet f). */
 export const EXTRA_FOODS = [
   { name: 'Pizza margherita (hele)', k: 850, p: 35, c: 110, f: 28 },

@@ -1,6 +1,6 @@
 import { h, icon, nl, toast, foodTabs, pageHead, sheet, choices } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
-import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, FREE_KCAL } from '../nutrition/planner.js';
+import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, familyOption, FREE_KCAL } from '../nutrition/planner.js';
 import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 
@@ -27,10 +27,11 @@ export function renderWeek(rerender, mondayParam) {
       h('button', {
         class: 'btn ghost',
         onclick: () => {
-          if (!confirm('Een nieuw weekmenu maken met andere recepten? Afgevinkte maaltijden blijven bewaard.')) return;
-          fs.regeneratePlan(monday);
-          toast('Nieuw weekmenu gemaakt');
-          rerender();
+          const act = (rest, msg) => () => { fs.regeneratePlan(monday, rest); close(); toast(msg); rerender(); };
+          const close = sheet('Ander menu', choices([
+            { title: 'Enkel donderdag – zondag', sub: 'Maandag–woensdag, de meal prep van zondag en je eerste boodschappen blijven. Nieuw: meal prep woensdag, do–zo en de boodschappen "Di / wo".', onClick: act(true, 'Do–zo vernieuwd') },
+            { title: 'Hele week', sub: 'Alles nieuw, ook de boodschappenlijst. Afgevinkte maaltijden blijven bewaard.', onClick: act(false, 'Nieuw weekmenu gemaakt') },
+          ]));
         },
       }, icon('refresh'), 'Ander menu')));
 
@@ -52,6 +53,10 @@ export function renderWeek(rerender, mondayParam) {
 function line(plan, date, slot, log, rerender) {
   const e = plan.days[date][slot];
   const label = h('span', { class: 'slot' }, slot.startsWith('snack') ? 'Snack' : SLOT_LABELS[slot]);
+  if (e.family) {
+    return h('div', { class: `day-line ${log.eaten?.[slot] ? 'eaten' : ''}` }, label, h('a', { class: 'name', href: `#/vandaag/${date}` },
+      icon('heart', 'tiny'), ` Bij familie: ${familyOption(log.family).name.toLowerCase()}`, h('span', { class: 'muted small' }, ` ± ${nl(entryMacros(plan, e, log).kcal)}`)), h('span'));
+  }
   if (e.office) return h('div', { class: 'day-line' }, label, h('span', { class: 'name muted' }, icon('office', 'tiny'), ' Kantoor: buiten de deur'), h('span'));
   const eaten = !!log.eaten?.[slot];
   const btn = h('button', { class: 'icon-btn small-btn', 'aria-label': 'Wijzig', onclick: () => mealSheet(plan, date, slot, rerender) }, icon('swap'));

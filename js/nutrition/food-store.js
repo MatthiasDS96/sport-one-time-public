@@ -1,7 +1,7 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween } from '../training/training-store.js';
 
@@ -26,7 +26,7 @@ export function planFor(monday) {
 const recent = (monday) => [-7, -14].flatMap((d) => { const p = planFor(addDays(monday, d)); return p ? recipeIds(p) : []; });
 
 /** Verwijst het plan enkel naar recepten die nog bestaan? */
-const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || e.free || recipeById(e.recipe)));
+const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || e.free || e.family || recipeById(e.recipe)));
 
 /**
  * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van deze en volgende weken
@@ -36,9 +36,10 @@ export function ensurePlan(monday) {
   const existing = planFor(monday);
   if (existing && valid(existing) && monday < mondayOf(today())) return existing;
   if (existing && valid(existing) && existing.v === PLAN_VERSION) {
-    if (existing.lunchbox) return existing;
-    // kantoordagen kregen boterhammen om mee te nemen: enkel het ontbijt aanpassen, de rest blijft
-    const plan = officeBreakfasts(existing, foodSettings());
+    if (existing.lunchbox && existing.family) return existing;
+    // eenmalige aanpassingen, de rest blijft: boterhammen op kantoordagen, zondagavond bij familie
+    let plan = existing.lunchbox ? existing : officeBreakfasts(existing, foodSettings());
+    if (!plan.family) plan = familyDinner(plan, foodSettings());
     store.update((s) => { s.plans[monday] = plan; });
     return plan;
   }
@@ -53,15 +54,21 @@ export function ensurePlan(monday) {
   return plan;
 }
 
-/** Maakt een nieuw plan voor die week (andere recepten). Afgevinkte maaltijden blijven gelogd. */
-export function regeneratePlan(monday) {
+/**
+ * Maakt een nieuw plan voor die week (andere recepten). Met `rest`: enkel do–zo + meal prep woensdag, het eerste deel
+ * (ma–wo, meal prep zondag, eerste boodschappen) blijft. Afgevinkte maaltijden blijven gelogd.
+ */
+export function regeneratePlan(monday, rest = false) {
   const t = currentTargets();
   const old = planFor(monday);
-  const avoid = [...recent(monday), ...(old ? recipeIds(old) : [])];
-  const plan = generateWeek(monday, foodSettings(), t, { seed: (old?.seed ?? 0) + 1, avoid, trainingDates: trainingDates(monday) });
+  const part2 = old && rest ? recipeIds({ days: Object.fromEntries(Object.entries(old.days).map(([d, day]) =>
+    [d, Object.fromEntries(Object.entries(day).filter(([, e]) => !firstPart(old, d, e)))])) }) : [];
+  const avoid = [...recent(monday), ...(old ? (rest ? part2 : recipeIds(old)) : [])];
+  const plan = generateWeek(monday, foodSettings(), t, { seed: (old?.seed ?? 0) + 1, avoid, trainingDates: trainingDates(monday), keep: rest ? old : null });
   store.update((s) => {
     s.plans[monday] = plan;
-    delete s.shopping[monday];
+    if (!rest) delete s.shopping[monday];
+    else for (const k of Object.keys(s.shopping[monday] || {})) if (k.startsWith('2:')) delete s.shopping[monday][k];
   });
   return plan;
 }
@@ -139,4 +146,12 @@ export function replanFromThisWeek(monday) {
     for (const key of Object.keys(s.plans)) if (key >= monday) delete s.plans[key];
   });
   ensurePlan(monday);
+}
+
+/** Zondagavond bij familie: wat er gegeten werd (pannenkoeken, broodjes); vinkt de maaltijd af. */
+export function setFamily(date, optionId) {
+  withLog(date, (l) => {
+    l.family = optionId;
+    l.eaten = { ...(l.eaten || {}), avond: true };
+  });
 }

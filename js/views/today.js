@@ -1,8 +1,8 @@
 import { h, icon, ring, bar, nl, sheet, toast, pageHead, choices, segmented } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption } from '../nutrition/planner.js';
-import { OFFICE_OPTIONS, EXTRA_FOODS } from '../data/recipes.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
+import { OFFICE_OPTIONS, FAMILY_OPTIONS, EXTRA_FOODS } from '../data/recipes.js';
 import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
@@ -68,12 +68,16 @@ export function renderToday(rerender, dateParam) {
     const m = entryMacros(plan, entry, log);
     const check = h('button', {
       class: `check ${eaten ? 'on' : ''}`, 'aria-label': eaten ? 'Niet gegeten' : 'Gegeten',
-      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : redo(() => fs.toggleEaten(date, slot))()),
+      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : redo(() => fs.toggleEaten(date, slot))()),
     }, icon('check'));
     if (entry.free) {
       const ate = (log.extras || []).filter((x) => x.slot === slot);
       page.append(row({ check, done: eaten, slot: [SLOT_LABELS[slot], h('span', { class: 'tag' }, 'vrij')], name: ate.length ? ate.map((x) => x.name).join(', ') : 'Vrije maaltijd',
         meta: ate.length ? `${nl(ate.reduce((s, x) => s + x.kcal, 0))} kcal` : 'Pizza, restaurant, ... Tik om in te vullen wat je at', target: () => addExtraSheet(date, rerender, slot) }));
+    } else if (entry.family) {
+      const opt = familyOption(log.family);
+      page.append(row({ check, done: eaten, slot: [icon('heart', 'tiny'), ' Avond · bij familie'], name: opt.name,
+        meta: `± ${nl(m.kcal)} kcal · ${m.p} g eiwit · tik om te wijzigen`, target: () => chooseFamily(date, rerender) }));
     } else if (entry.office) {
       const opt = officeOption(log.office);
       page.append(row({ check, done: eaten, slot: [icon('office', 'tiny'), ' Middag · kantoor'], name: opt ? opt.name : 'Lunch buiten de deur',
@@ -112,6 +116,14 @@ function chooseOffice(date, rerender) {
   const close = sheet('Wat at je op kantoor?', choices(OFFICE_OPTIONS.map((o) => ({
     title: o.k ? `${o.name} · ± ${nl(o.k)} kcal` : o.name, sub: o.tip, on: current === o.id,
     onClick: () => { fs.setOffice(date, o.id); close(); rerender(); toast('Kantoorlunch genoteerd'); },
+  }))));
+}
+
+function chooseFamily(date, rerender) {
+  const current = familyOption(fs.dayLog(date).family).id;
+  const close = sheet('Wat at je bij familie?', choices(FAMILY_OPTIONS.map((o) => ({
+    title: `${o.name} · ± ${nl(o.k)} kcal`, sub: o.tip, on: current === o.id,
+    onClick: () => { fs.setFamily(date, o.id); close(); rerender(); toast('Genoteerd'); },
   }))));
 }
 

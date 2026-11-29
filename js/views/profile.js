@@ -112,6 +112,9 @@ export function renderProfile(rerender) {
       h('div', { class: 'label' }, 'Vrije maaltijden per week', segmented([[0, '0'], [1, '1'], [2, '2'], [3, '3']],
         (x) => food.freeMeals === x, (x) => changeFood((f) => { f.freeMeals = x; }))),
       h('p', { class: 'small muted' }, 'Vrij = eten wat je wil (pizza, restaurant, friet, ...). De andere maaltijden worden iets kleiner zodat je weekdoel klopt. Verplaatsen kan in het weekmenu.'),
+      h('div', { class: 'label' }, 'Zondagavond bij familie', segmented([[false, 'Nee'], [true, 'Ja']],
+        (x) => food.familyDinner === x, (x) => changeFood((f) => { f.familyDinner = x; }))),
+      h('p', { class: 'small muted' }, 'Pannenkoeken of broodjes: telt mee als schatting, kies op die dag wat het was.'),
       h('div', { class: 'label' }, 'Tussendoortjes op kantoor', segmented([[false, 'Geen'], [true, 'Wel']],
         (x) => !!food.officeSnacks === x, (x) => changeFood((f) => { f.officeSnacks = x; }))),
       h('div', { class: 'label' }, 'Meal prep', choices(Object.entries(PREP_PRESETS).map(([k, p]) => ({

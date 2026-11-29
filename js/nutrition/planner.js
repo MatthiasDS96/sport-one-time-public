@@ -2,7 +2,7 @@
 // over de week en maakt de boodschappenlijst. Pure logica (geen DOM, geen opslag) zodat ze testbaar is.
 
 import { FOODS, CATEGORIES } from '../data/foods.js';
-import { RECIPES, OFFICE_OPTIONS } from '../data/recipes.js';
+import { RECIPES, OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { PRICES } from './prices.js';
 import { addDays, dayIndex, month } from '../dates.js';
 
@@ -25,6 +25,7 @@ export const DEFAULT_FOOD_SETTINGS = {
   officeSnacks: false,       // tussendoortjes op kantoordagen
   snacks: 1,                 // tussendoortjes per dag (0–2), herstelsnack na de training komt erbij
   freeMeals: 2,              // vrije maaltijden per week (pizza, restaurant, ...)
+  familyDinner: true,        // zondagavond bij familie (pannenkoeken of broodjes)
   excluded: [],              // recept-id's die je niet wil
 };
 
@@ -35,6 +36,9 @@ const PLURAL = {
 
 export const recipeById = (id) => RECIPES.find((r) => r.id === id);
 export const officeOption = (id) => OFFICE_OPTIONS.find((o) => o.id === id);
+export const familyOption = (id) => FAMILY_OPTIONS.find((o) => o.id === id) || FAMILY_OPTIONS[0];
+/** Vaste maaltijd buiten het menu (kantoor, vrij, familie): geen recept, niets te koken of te kopen. */
+const outside = (e) => e.office || e.free || e.family;
 
 // ---------------------------------------------------------------------------
 // Schalen en voedingswaarden
@@ -225,7 +229,8 @@ export const PLAN_VERSION = 3;
  * @param monday   ISO-datum van de maandag
  * @param settings eetschema-instellingen (DEFAULT_FOOD_SETTINGS)
  * @param t        dagdoelen (calc.targets)
- * @param opts     { seed, avoid: [recept-id's van vorige week], trainingDates }
+ * @param opts     { seed, avoid: [recept-id's van vorige week], trainingDates,
+ *                   keep: bestaand plan waarvan het eerste deel (firstPart) blijft; enkel do–zo + prep wo is nieuw }
  */
 export function generateWeek(monday, settings, t, opts = {}) {
   const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
@@ -237,6 +242,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const officeOut = (day) => isOffice(day) && s.officeLunch === 'out';
   const trainingDates = new Set(opts.trainingDates || []);
   const days = Object.fromEntries(dates.map((d) => [d, {}]));
+  if (s.familyDinner) days[dates[6]].avond = { family: true };
 
   // Zuinig kiezen: recepten die al gekochte ingrediënten hergebruiken en goedkoop zijn krijgen voorrang
   // (kortere, goedkopere boodschappenlijst). Afwisseling: toeval, straf voor vorige week en voor een
@@ -254,6 +260,21 @@ export function generateWeek(monday, settings, t, opts = {}) {
       + groupsOf(r).reduce((sum, g) => sum + 4 * (groupUse.get(g) || 0), 0) + bonus(r);
     return list.reduce((best, r) => (!best || score(r) < score(best) ? r : best), null);
   };
+  const used = new Set();
+
+  // enkel do–zo opnieuw: het eerste deel (al gekocht/gekookt) en de vrije maaltijden blijven
+  const keep = opts.keep, wed = dates[2];
+  const keptDay = (date) => !!keep && date <= wed;
+  if (keep) {
+    for (const [date, day] of Object.entries(keep.days)) {
+      for (const [slot, e] of Object.entries(day)) {
+        if (e.family || !(e.free || firstPart(keep, date, e))) continue;
+        days[date][slot] = e.free && !(date <= wed && firstPart(keep, date, e.was || {})) ? { free: true } : e;
+        const r = e.recipe && recipeById(e.recipe);
+        if (r) { take(r); if (r.type === 'hoofd') used.add(r.id); }
+      }
+    }
+  }
 
   // --- ontbijt: vaste keuze (favorite) op gewone weekdagen, een tweede snel ontbijt, in het weekend iets anders mag.
   // Boterhammen (lunchbox) enkel op kantoordagen (officeBreakfasts). ---
@@ -271,22 +292,25 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const s1 = s.snacks ? take(cheapest(snacks.filter((r) => r.protein && portable(r))) || cheapest(snacks)) : null;
   const s2 = s.snacks ? take(cheapest(snacks.filter((r) => !r.protein && portable(r))) || s1) : null;
 
-  // vrije maaltijden: standaard avonden (za, vr, zo, wo, ...); de andere maaltijden worden iets kleiner
-  const free = Math.min(7, s.freeMeals || 0);
-  [5, 4, 6, 2, 0, 1, 3].slice(0, free).forEach((day) => { days[dates[day]].avond = { free: true }; });
-  const week = { ...t, kcal: t.kcal - (free * (FREE_KCAL - t.kcal * 0.33)) / 7 };
+  // vrije maaltijden: standaard avonden (za, vr, zo, wo, ...); de andere maaltijden worden iets kleiner (ook bij familie)
+  if (!keep) [5, 4, 6, 2, 0, 1, 3].filter((day) => !days[dates[day]].avond).slice(0, Math.min(7, s.freeMeals || 0))
+    .forEach((day) => { days[dates[day]].avond = { free: true }; });
+  const fixed = Object.values(days).reduce((sum, d) => sum + (d.avond?.free ? FREE_KCAL : d.avond?.family ? familyOption().k : 0)
+    + (d.middag?.free ? FREE_KCAL : 0) - (d.avond?.free || d.avond?.family ? t.kcal * 0.33 : 0) - (d.middag?.free ? t.kcal * 0.33 : 0), 0);
+  const week = { ...t, kcal: t.kcal - fixed / 7 };
 
   const mt = {};
   let snackDays = 0;
   dates.forEach((date, day) => {
-    const d = days[date];
-    if (!isOffice(day) || s.officeSnacks) {
+    const d = days[date], k = keptDay(date);
+    if (!k && (!isOffice(day) || s.officeSnacks)) {
       if (s.snacks === 1) d.snack1 = { recipe: (snackDays++ % 2 ? s2 : s1).id, factor: 1 };
       if (s.snacks >= 2) { d.snack1 = { recipe: s1.id, factor: 1 }; d.snack2 = { recipe: s2.id, factor: 1 }; }
     }
-    if (post && trainingDates.has(date)) d.snack2 = { recipe: post.id, factor: 1, post: true };
+    if (!k && post && trainingDates.has(date)) d.snack2 = { recipe: post.id, factor: 1, post: true };
     const kcal = ['snack1', 'snack2'].reduce((sum, k) => sum + (d[k] ? recipeMacros(recipeById(d[k].recipe)).kcal : 0), 0);
     mt[date] = mealTargets(week, kcal, officeOut(day) ? OFFICE_KCAL : 0);
+    if (k) return;
     const b = day >= 5 ? bW : day % 2 ? bB : bA;
     d.ontbijt = { recipe: b.id, factor: factorFor(b, mt[date].breakfast) };
     if (officeOut(day)) d.middag = { office: true };
@@ -294,7 +318,6 @@ export function generateWeek(monday, settings, t, opts = {}) {
 
   // --- hoofdmaaltijden ---
   const mains = pool.filter((r) => r.type === 'hoofd');
-  const used = new Set();
   const nextMain = (ok, bonus) => {
     const fresh = mains.filter((x) => !used.has(x.id) && ok(x));
     const r = cheapest(fresh.filter((x) => !avoid.has(x.id)), bonus) || cheapest(fresh, bonus)
@@ -306,7 +329,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
 
   // meal prep: twee gerechten die elkaar afwisselen (samen binnen het uur), anders één
   const covered = new Set();
-  const batches = [];
+  const batches = keep ? keep.batches.filter((b) => b.when !== 'woensdag') : [];
   const prepOk = (r) => r.mealprep && (s.prep !== 'zo' || r.freezes || r.keeps >= 4);
   for (const range of prepRanges(s.prep)) {
     const slots = [];
@@ -337,7 +360,24 @@ export function generateWeek(monday, settings, t, opts = {}) {
     days[date][slot] = { recipe: r.id, factor: factorFor(r, mt[date].main) };
   }
 
-  return officeBreakfasts({ v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, batches, days }, s, mt);
+  const p = officeBreakfasts({ v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, family: true, rest: keep ? shoppingTrips(keep)[0].pantry.map((i) => i.id) : undefined, batches, days }, s, mt);
+  for (const date of dates.filter(keptDay)) if (keep.days[date]?.ontbijt) p.days[date].ontbijt = keep.days[date].ontbijt;
+  return p;
+}
+
+/** Hoort een maaltijd bij het eerste deel (ma–wo + meal prep zondag = eerste boodschappen) of bij do–zo + meal prep woensdag? */
+export function firstPart(plan, date, e) {
+  const batch = e?.batch && plan.batches.find((b) => b.id === e.batch);
+  return batch ? batch.when !== 'woensdag' : date <= addDays(plan.monday, 2);
+}
+
+/** Zondagavond bij familie (eenmalig voor bestaande plannen, de rest blijft); een meal-prepportie blijft staan. */
+export function familyDinner(plan, settings) {
+  const p = structuredClone(plan);
+  p.family = true;
+  const e = p.days[addDays(p.monday, 6)]?.avond;
+  if ({ ...DEFAULT_FOOD_SETTINGS, ...settings }.familyDinner && e && !e.batch && !e.office) p.days[addDays(p.monday, 6)].avond = { family: true };
+  return p;
 }
 
 /** Alle recept-id's uit een plan (om volgende week minder te herhalen). */
@@ -382,7 +422,7 @@ export function officeBreakfasts(plan, settings, targets = {}) {
 export function swapMeal(plan, date, slot, settings, t) {
   const p = structuredClone(plan);
   const entry = p.days[date]?.[slot];
-  if (!entry || entry.office || entry.free) return p;
+  if (!entry || outside(entry)) return p;
   const current = recipeById(entry.recipe);
   const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
   const inPlan = new Set(mainRecipeIds(p));
@@ -421,7 +461,7 @@ export function swapMeal(plan, date, slot, settings, t) {
 export function setFree(plan, date, slot, free, settings) {
   const p = structuredClone(plan);
   const e = p.days[date]?.[slot];
-  if (!e || e.office || !!e.free === free || !['middag', 'avond'].includes(slot)) return p;
+  if (!e || e.office || e.family || !!e.free === free || !['middag', 'avond'].includes(slot)) return p;
   if (free) {
     const b = p.batches.find((x) => x.id === e.batch);
     if (b) b.slots = b.slots.filter((sl) => sl.date !== date || sl.slot !== slot);
@@ -467,6 +507,7 @@ export function entryMacros(plan, entry, dayLog) {
   if (!entry) return emptyMacros();
   if (entry.office) return officeMacros(plan, dayLog?.office);
   if (entry.free) return { kcal: FREE_KCAL, p: 40, c: 100, f: 45, estimate: true };
+  if (entry.family) { const o = familyOption(dayLog?.family); return { kcal: o.k, p: o.p, c: o.c, f: o.f, estimate: true }; }
   return recipeMacros(recipeById(entry.recipe), entry.factor);
 }
 
@@ -494,7 +535,7 @@ export function dayTotals(plan, date, dayLog = {}) {
 // ---------------------------------------------------------------------------
 
 const addEntry = (totals, e) => {
-  if (!e || e.office || e.free) return;
+  if (!e || outside(e)) return;
   for (const ing of scaledIngredients(recipeById(e.recipe), e.factor, 1)) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
 };
 
@@ -536,23 +577,21 @@ const isFresh = (id) => id === 'brood' || (['vlees', 'groenten'].includes(FOODS[
 /**
  * Boodschappen in twee keer: [weekend (ma–wo + meal prep zondag), di/wo (do–zo + meal prep woensdag)].
  * Houdbare producten en de voorraadkast koop je in één keer als de verpakking van de eerste keer volstaat;
- * wat overblijft van een verpakking telt mee voor de tweede keer.
+ * wat overblijft van een verpakking telt mee voor de tweede keer. Na "enkel do–zo vernieuwen" komt enkel voorraad die niet al gekocht was (plan.rest) op de tweede lijst.
  */
 export function shoppingTrips(plan) {
   const trips = [new Map(), new Map()];
-  const wed = addDays(plan.monday, 2);
   for (const [date, day] of Object.entries(plan.days)) {
     for (const slot of SLOTS) {
       const e = day[slot];
-      const batch = e?.batch && plan.batches.find((b) => b.id === e.batch);
-      addEntry(trips[(batch ? batch.when === 'woensdag' : date > wed) ? 1 : 0], e);
+      addEntry(trips[firstPart(plan, date, e) ? 0 : 1], e);
     }
   }
   const [t1, t2] = trips;
   for (const [id, a2] of t2) {
     const food = FOODS[id];
     const a1 = t1.get(id) || 0;
-    if (food.pantry) { t1.set(id, a1 + a2); t2.delete(id); continue; }
+    if (food.pantry && (!plan.rest || a1 || plan.rest.includes(id))) { t1.set(id, a1 + a2); t2.delete(id); continue; }
     const pack = PRICES[id]?.[0];
     if (!a1 || !pack || isFresh(id)) continue;
     const left = Math.ceil(a1 / pack - 1e-9) * pack - a1;
