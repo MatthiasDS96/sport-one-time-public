@@ -77,7 +77,7 @@ test('afronden', () => {
 });
 
 test('weergave hoeveelheden', () => {
-  eq(displayAmount('brood', 3), { qty: '3 sneden', name: 'volkorenbrood' });
+  eq(displayAmount('brood', 3), { qty: '3 sneden', name: 'wit brood' });
   eq(displayAmount('ei', 7), { qty: '7', name: 'eieren' });
   eq(displayAmount('banaan', 0.5), { qty: '½', name: 'banaan' });
   eq(displayAmount('aardappel', 1000).qty, '1 kg');
@@ -385,7 +385,8 @@ test('kantoordag: 3 boterhammen mee als ontbijt, dag dicht bij het doel', () => 
     ok(r.lunchbox, `${date}: ${r.id}`);
     eq(scaledIngredients(r, e.factor).find((i) => i.id === 'brood').amount, 3);
     const d = dayTotals(plan, date, { office: 'wrap' }).planned;
-    ok(Math.abs(d.kcal - t.kcal) <= 250, `${date}: ${d.kcal} vs ${t.kcal}`);
+    const goal = t.kcal - (freeCount(plan) * (FREE_KCAL - t.kcal * 0.33)) / 7; // min. wat gespaard wordt voor vrije maaltijden
+    ok(Math.abs(d.kcal - goal) <= 250, `${date}: ${d.kcal} vs ${Math.round(goal)}`);
     return r.id;
   });
   ok(ids[0] !== ids[1], 'afwisselen');

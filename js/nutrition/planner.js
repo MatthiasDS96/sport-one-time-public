@@ -91,17 +91,18 @@ export function recipeMacros(recipe, factor = 1) {
   return roundMacros(sum);
 }
 
-/** Schaalfactor zodat één portie ongeveer `targetKcal` heeft (afgerond op 0,05); vaste ingrediënten (bv. 3 boterhammen) schalen niet mee. */
+/** Schaalfactor (0,7–1,6, stappen van 0,05) waarbij één afgeronde portie het dichtst bij `targetKcal` ligt; vaste ingrediënten (bv. 3 boterhammen) schalen niet mee. */
 export function factorFor(recipe, targetKcal) {
-  const base = recipeMacros(recipe, 1).kcal;
-  if (!base) return 1;
-  const fixed = emptyMacros();
-  for (const [id, a] of recipe.ingredients) if (recipe.fixed?.includes(id)) addMacros(fixed, FOODS[id], a);
-  const raw = (targetKcal - fixed.kcal) / (base - fixed.kcal);
-  return Math.min(1.6, Math.max(0.7, Math.round(raw * 20) / 20));
+  if (!recipeMacros(recipe, 1).kcal) return 1;
+  let best = 1, diff = Infinity;
+  for (let i = 14; i <= 32; i++) {
+    const d = Math.abs(recipeMacros(recipe, i / 20).kcal - targetKcal);
+    if (d < diff - 1e-9) { best = i / 20; diff = d; }
+  }
+  return best;
 }
 
-/** Leesbare hoeveelheid: { qty: '3 sneden', name: 'volkorenbrood' } of { qty: '150 g', name: 'kipfilet' }. */
+/** Leesbare hoeveelheid: { qty: '3 sneden', name: 'wit brood' } of { qty: '150 g', name: 'kipfilet' }. */
 export function displayAmount(id, amount) {
   const food = FOODS[id];
   if (food.free) return { qty: '', name: food.n, free: true };
@@ -335,7 +336,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
     days[date][slot] = { recipe: r.id, factor: factorFor(r, mt[date].main) };
   }
 
-  return officeBreakfasts({ v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, batches, days }, s);
+  return officeBreakfasts({ v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, batches, days }, s, mt);
 }
 
 /** Alle recept-id's uit een plan (om volgende week minder te herhalen). */
@@ -352,9 +353,9 @@ export function mainRecipeIds(plan) {
 
 /**
  * Ontbijt op kantoordagen: 3 boterhammen om mee te nemen (recepten met `lunchbox`, afwisselend).
- * Ongeveer evenveel kcal als het ontbijt dat er stond. Gebeurt één keer per plan (plan.lunchbox), daarna mag je wisselen.
+ * Kcal: het ontbijtdoel van die dag (`targets`), anders ongeveer evenveel als het ontbijt dat er stond. Gebeurt één keer per plan (plan.lunchbox), daarna mag je wisselen.
  */
-export function officeBreakfasts(plan, settings) {
+export function officeBreakfasts(plan, settings, targets = {}) {
   const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
   const p = structuredClone(plan);
   p.lunchbox = true;
@@ -365,7 +366,10 @@ export function officeBreakfasts(plan, settings) {
     const e = day.ontbijt;
     if (!s.officeDays.includes(dayIndex(date)) || !e?.recipe) continue;
     const r = boxes[n++ % boxes.length];
-    if (e.recipe !== r.id) day.ontbijt = { recipe: r.id, factor: factorFor(r, recipeMacros(recipeById(e.recipe), e.factor).kcal) };
+    const tg = targets[date], kcalOf = (x) => recipeMacros(recipeById(x.recipe), x.factor).kcal;
+    // doel van de dag: ook wat het (meal-prep)avondmaal te weinig of te veel heeft, vangt het ontbijt op
+    const kcal = tg ? tg.breakfast + ['middag', 'avond'].reduce((s, k) => s + (day[k]?.recipe ? tg.main - kcalOf(day[k]) : 0), 0) : kcalOf(e);
+    if (e.recipe !== r.id) day.ontbijt = { recipe: r.id, factor: factorFor(r, kcal) };
   }
   return p;
 }

@@ -39,7 +39,7 @@ export const RECIPES = [
     tip: 'Maak er meteen 3 potjes van: ideaal voor je kantoordagen.',
   },
   {
-    id: 'roerei-boterhammen', name: 'Roerei op volkoren boterhammen', type: 'ontbijt',
+    id: 'roerei-boterhammen', name: 'Roerei op boterhammen', type: 'ontbijt',
     minutes: 10,
     ingredients: [['ei', 3], ['brood', 2], ['komkommer', 80], ['olie', 3], ['peperzout', 0]],
     steps: [
