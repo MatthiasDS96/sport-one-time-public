@@ -662,3 +662,17 @@ export function prepPlan(session) {
   steps.push({ recipe: 'Opbergen', text: 'Laat alles afkoelen, verdeel over de doosjes en zet ze in de koelkast.' });
   return { shared, steps };
 }
+
+/** Zelfde menu, porties van ontbijt en hoofdmaaltijden × `ratio` (nieuw dagdoel / oud). Meal prep: hele batch mee. */
+export function rescale(plan, ratio) {
+  const p = structuredClone(plan);
+  const scaled = (e) => { const r = recipeById(e.recipe); return factorFor(r, recipeMacros(r, e.factor).kcal * ratio); };
+  for (const b of p.batches) b.factor = scaled(b);
+  for (const day of Object.values(p.days)) {
+    for (const e of Object.values(day)) {
+      if (!e.recipe || recipeById(e.recipe)?.type === 'snack') continue;
+      e.factor = e.batch ? p.batches.find((b) => b.id === e.batch)?.factor ?? scaled(e) : scaled(e);
+    }
+  }
+  return p;
+}

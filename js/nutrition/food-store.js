@@ -1,7 +1,7 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween } from '../training/training-store.js';
 
@@ -165,6 +165,13 @@ export function replanFromThisWeek(monday) {
     for (const key of Object.keys(s.plans)) if (key >= monday) delete s.plans[key];
   });
   ensurePlan(monday);
+}
+
+/** Na een nieuw dagdoel (profiel): menu's vanaf deze week blijven, enkel de porties schalen mee. */
+export function rescaleFrom(monday, oldKcal) {
+  const t = currentTargets();
+  if (!oldKcal || !t || t.kcal === oldKcal) return;
+  store.update((s) => { for (const k of Object.keys(s.plans)) if (k >= monday) s.plans[k] = rescale(s.plans[k], t.kcal / oldKcal); });
 }
 
 /** Zondagavond bij familie: wat er gegeten werd (pannenkoeken, broodjes); vinkt de maaltijd af. */

@@ -4,6 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
+  rescale,
   shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
@@ -218,6 +219,18 @@ test('wissel meal prep wisselt de hele batch', () => {
   ok(nb.recipe !== b.recipe, 'zelfde recept');
   for (const sl of nb.slots) eq(p2.days[sl.date][sl.slot].recipe, nb.recipe);
   eq(plan.batches[0].recipe, b.recipe, 'origineel gewijzigd');
+});
+test('weinig stappen: lager onderhoud, trainingen tellen mee', () => {
+  const low = targets({ ...profile, steps: 'low' }, '2026-11-08');
+  ok(low.maintenance < t.maintenance - 150, `onderhoud ${low.maintenance}`);
+  ok(targets({ ...profile, steps: 'low', trainingDays: 1 }, '2026-11-08').maintenance < low.maintenance, 'trainingen tellen niet');
+});
+test('nieuw dagdoel: zelfde menu, kleinere porties, batch samen', () => {
+  const p2 = rescale(plan, 0.9);
+  eq(recipeIds(p2), recipeIds(plan));
+  const b = p2.batches[0];
+  ok(b.factor < plan.batches[0].factor, 'batch niet kleiner');
+  for (const sl of b.slots) eq(p2.days[sl.date][sl.slot].factor, b.factor);
 });
 test('zelf gekozen gerecht voor meal prep', () => {
   const b = plan.batches[0], sl = b.slots[0];

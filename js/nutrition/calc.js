@@ -22,13 +22,17 @@ export function bmr(sex, weightKg, heightCm, age) {
   return sex === 'm' ? base + 5 : base - 161;
 }
 
-/** Activiteitsfactor: zittende job, ± 8 000 stappen, plus trainingsdagen. */
-export function activityFactor(trainingDays) {
-  if (trainingDays <= 1) return 1.3;
-  if (trainingDays === 2) return 1.35;
-  if (trainingDays === 3) return 1.4;
-  if (trainingDays === 4) return 1.45;
-  return 1.55;
+/** Stappen per dag buiten de trainingen (zittende job): basis van de activiteitsfactor. */
+export const STEPS = {
+  low: { short: 'Weinig', base: 1.2 },
+  mid: { short: 'Gemiddeld', base: 1.3 },
+  high: { short: 'Veel', base: 1.4 },
+};
+
+/** Activiteitsfactor: stappen per dag + wat de trainingen er per week bij doen (± 350–400 kcal per training). */
+export function activityFactor(trainingDays, steps = 'mid') {
+  const extra = trainingDays <= 1 ? 0 : trainingDays === 2 ? 0.05 : trainingDays === 3 ? 0.1 : trainingDays === 4 ? 0.15 : 0.25;
+  return (STEPS[steps] ?? STEPS.mid).base + extra;
 }
 
 /**
@@ -39,7 +43,7 @@ export function activityFactor(trainingDays) {
 export function targets(profile, todayIso) {
   const age = ageOn(profile.birth, todayIso);
   const b = bmr(profile.sex, profile.weight, profile.height, age);
-  const maintenance = b * activityFactor(profile.trainingDays ?? 3);
+  const maintenance = b * activityFactor(profile.trainingDays ?? 3, profile.steps);
   const chosen = GOALS[profile.goal] ?? GOALS.recomp;
   const reached = chosen.adjust < 0 && profile.targetWeight > 0 && profile.weight <= profile.targetWeight;
   const goal = reached ? GOALS.maintain : chosen;
