@@ -104,6 +104,18 @@ test('weekplan heeft alle maaltijden', () => {
   }
 });
 
+
+test('gekookte eieren horen bij de meal prep', () => {
+  const p = JSON.parse(JSON.stringify(plan));
+  for (const day of Object.values(p.days)) for (const s of SLOTS) if (day[s] && recipeById(day[s].recipe || 'x')?.boiledEggs) delete day[s];
+  p.days['2026-11-09'].ontbijt = { recipe: 'boterhammen-ham-ei', factor: 1 };
+  p.days['2026-11-12'].ontbijt = { recipe: 'boterhammen-beleg', factor: 1 };
+  p.days['2026-11-15'].snack1 = { recipe: 'snack-eieren', factor: 1 };
+  const s = prepSessions(p);
+  eq(s.map((x) => x.eggs), [2, 3]);
+  ok(!prepSessions({ ...p, prep: 'geen' }).length, 'geen meal prep: vers koken');
+});
+
 test('kantoordagen: middag buiten de deur', () => {
   ok(plan.days['2026-11-10'].middag.office, 'dinsdag');
   ok(plan.days['2026-11-12'].middag.office, 'donderdag');

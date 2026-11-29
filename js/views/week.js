@@ -20,8 +20,8 @@ export function renderWeek(rerender, mondayParam) {
       h('div', { class: 'row-title' }, icon('box', 'accent'), h('b', {}, 'Meal prep')),
       sessions.map((s) => h('div', { class: 'prep-group' },
         h('div', { class: 'small muted' }, s.when === 'zondag'
-          ? `Zondag ${shortDate(addDays(monday, -1))} koken voor ma–wo · ± ${s.minutes} min` : `Woensdag ${shortDate(addDays(monday, 2))} koken voor wo–za · ± ${s.minutes} min`),
-        prepLines(s.items)))) : null,
+          ? `Zondag ${shortDate(addDays(monday, -1))} koken voor ma–wo${s.minutes ? ` · ± ${s.minutes} min` : ''}` : `Woensdag ${shortDate(addDays(monday, 2))} koken voor wo–za${s.minutes ? ` · ± ${s.minutes} min` : ''}`),
+        prepLines(s)))) : null,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn primary', href: `#/boodschappen/${monday}` }, icon('cart'), 'Boodschappen'),
       h('button', {

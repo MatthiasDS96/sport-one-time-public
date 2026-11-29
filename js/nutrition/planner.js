@@ -556,14 +556,30 @@ export function shoppingTrips(plan) {
   return trips.map(formatList);
 }
 
-/** Wat moet je bij een meal-prepbeurt koken: [{ when, minutes, items: [{ batch, recipe, portions, macros }] }] */
+/** Hardgekookte eieren (recepten met `boiledEggs`) in het weekplan, per dagindex (ma = 0). */
+function boiledEggs(plan, from, to) {
+  let n = 0;
+  Object.keys(plan.days).sort().slice(from, to + 1).forEach((date) => {
+    for (const slot of SLOTS) {
+      const e = plan.days[date][slot];
+      const r = e?.recipe && !e.free && recipeById(e.recipe);
+      if (r?.boiledEggs) n += scaledIngredients(r, e.factor, 1).find((i) => i.id === 'ei')?.perPortion || 0;
+    }
+  });
+  return n;
+}
+
+/**
+ * Wat moet je bij een meal-prepbeurt koken: [{ when, minutes, eggs, items: [{ batch, recipe, portions, macros }] }].
+ * Eieren voor ontbijt/snacks worden mee gekookt: zondag voor ma–wo, woensdag voor do–zo.
+ */
 export function prepSessions(plan) {
-  const byWhen = new Map();
-  for (const b of plan.batches) {
-    const recipe = recipeById(b.recipe);
-    const list = byWhen.get(b.when) || [];
-    list.push({ batch: b, recipe, portions: b.slots.length, macros: recipeMacros(recipe, b.factor) });
-    byWhen.set(b.when, list);
-  }
-  return [...byWhen.entries()].map(([when, items]) => ({ when, items, minutes: prepMinutes(items.map((i) => i.recipe)) }));
+  const ranges = { 'zo-wo': [['zondag', 0, 2], ['woensdag', 3, 6]], zo: [['zondag', 0, 6]] }[plan.prep] || [];
+  return ranges.map(([when, from, to]) => {
+    const items = plan.batches.filter((b) => b.when === when).map((b) => {
+      const recipe = recipeById(b.recipe);
+      return { batch: b, recipe, portions: b.slots.length, macros: recipeMacros(recipe, b.factor) };
+    });
+    return { when, items, eggs: boiledEggs(plan, from, to), minutes: prepMinutes(items.map((i) => i.recipe)) };
+  }).filter((s) => s.items.length || s.eggs);
 }

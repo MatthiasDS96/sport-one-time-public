@@ -10,8 +10,9 @@ export function recipeLink(id, factor = 1, portions = 1) {
 }
 
 /** Lijnen "recept · aantal porties" voor een meal-prepbeurt (Vandaag en Week). */
-export const prepLines = (items) => items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
-  h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted')));
+export const prepLines = (s) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
+  h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted'))),
+  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} stuks`)) : null];
 
 const FILTERS = [
   ['alles', 'Alles', () => true],

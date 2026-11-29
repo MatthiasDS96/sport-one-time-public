@@ -56,7 +56,7 @@ export function renderToday(rerender, dateParam) {
   if (prep) {
     page.append(h('div', { class: 'card prep-card' },
       h('div', { class: 'row-title' }, icon('box', 'accent'), h('b', {}, 'Vandaag meal prep')),
-      h('div', { class: 'muted small' }, `${prep.note} Kooktijd ± ${prep.minutes} min.`), prepLines(prep.items)));
+      h('div', { class: 'muted small' }, `${prep.note}${prep.minutes ? ` Kooktijd ± ${prep.minutes} min.` : ''}`), prepLines(prep)));
   }
 
   page.append(h('h2', { class: 'section' }, 'Maaltijden'));
@@ -103,7 +103,7 @@ function prepToday(date) {
   const session = prepSessions(plan).find((s) => s.when === (di === 6 ? 'zondag' : 'woensdag'));
   return session && {
     note: di === 6 ? 'Voor maandag tot woensdag. Laat afkoelen en zet in de koelkast.' : 'Voor woensdagavond tot zaterdagmiddag.',
-    items: session.items, minutes: session.minutes,
+    ...session,
   };
 }
 
