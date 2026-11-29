@@ -8,6 +8,7 @@
 // mealprep: geschikt om op voorhand te koken; keeps: dagen houdbaar in de koelkast
 // fresh: liefst vers maken (weekend); office: makkelijk mee te nemen
 // lunchbox: boterhammen om mee te nemen (ontbijt op kantoordagen); fixed: ingrediënten die niet geschaald worden
+// optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 
 export const RECIPES = [
@@ -205,6 +206,7 @@ export const RECIPES = [
   {
     id: 'butternut-kip', name: 'Romige kip met butternut en champignons', type: 'hoofd',
     minutes: 30, mealprep: true, keeps: 4,
+    optional: ['kookroom'],
     ingredients: [['kipfilet', 150], ['butternut', 250], ['champignons', 60], ['kookroom', 40], ['broccoli', 100],
       ['rijst', 60], ['olie', 5], ['peperzout', 0], ['nootmuskaat', 0]],
     steps: [
@@ -231,6 +233,7 @@ export const RECIPES = [
   {
     id: 'pasta-kip-champignons', name: 'Pasta met kip in champignonroomsaus', type: 'hoofd',
     minutes: 25, mealprep: true, keeps: 3,
+    optional: ['kookroom'],
     ingredients: [['kipfilet', 140], ['pasta', 80], ['champignons', 120], ['kookroom', 60], ['broccoli', 100],
       ['olie', 5], ['peperzout', 0]],
     steps: [
@@ -272,6 +275,7 @@ export const RECIPES = [
   {
     id: 'kabeljauw-spinazie', name: 'Kabeljauw uit de oven met spinazie en krieltjes', type: 'hoofd',
     minutes: 30, fresh: true,
+    optional: ['kookroom'],
     ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroen', 0.5],
       ['mosterd', 10], ['kookroom', 30], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
@@ -285,6 +289,7 @@ export const RECIPES = [
   {
     id: 'pasta-scampi', name: 'Pasta met scampi en courgette in roomsaus', type: 'hoofd',
     minutes: 20, fresh: true,
+    optional: ['kookroom'],
     ingredients: [['scampi', 180], ['pasta', 80], ['courgette', 150], ['kookroom', 50], ['citroen', 0.25],
       ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
@@ -310,6 +315,7 @@ export const RECIPES = [
   {
     id: 'varkenshaas-champignons', name: 'Varkenshaasje met champignonsaus en wortelen', type: 'hoofd',
     minutes: 30, fresh: true,
+    optional: ['kookroom'],
     ingredients: [['varkenshaas', 160], ['champignons', 150], ['kookroom', 50], ['aardappel', 250], ['wortel', 120],
       ['olie', 5], ['peperzout', 0]],
     steps: [
@@ -331,7 +337,7 @@ export const RECIPES = [
       'Haal de biefstuk 20 minuten op voorhand uit de koelkast. Bak 2–3 minuten per kant in de rest van de olie op hoog vuur.',
       'Laat 3 minuten rusten, kruid met peper en zout en eet met mosterd.',
     ],
-    tip: 'Belgische klassieker, zonder friteuse.',
+    tip: 'Belgische klassieker, zonder friteuse. Airfryer: frietjes 18–20 minuten op 200 °C, halverwege schudden.',
   },
   {
     id: 'asperges-vlaamse-wijze', name: 'Asperges op Vlaamse wijze met ham en krieltjes', type: 'hoofd',
@@ -348,6 +354,57 @@ export const RECIPES = [
     tip: 'Enkel in het aspergeseizoen (april – juni).',
   },
 
+
+  // =========================== AIRFRYER ===========================
+  {
+    id: 'airfryer-kip-krieltjes', name: 'Kippendij met krieltjes en broccoli uit de airfryer', type: 'hoofd',
+    minutes: 10, totalMinutes: 30, airfryer: true, mealprep: true, keeps: 4, office: true,
+    ingredients: [['kippendij', 170], ['krieltjes', 250], ['broccoli', 150], ['olie', 10], ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Halveer de krieltjes, meng met de helft van de olie, peper en zout en bak 10 minuten op 200 °C.',
+      'Wrijf de kippendijen in met de rest van de olie, paprikapoeder, peper en zout.',
+      'Schud de krieltjes, leg de kip erbovenop en bak 12 minuten verder.',
+      'Doe de broccoliroosjes erbij en bak nog 6–8 minuten tot de kip gaar is (geen roze meer vanbinnen).',
+    ],
+    tip: 'Niet te vol stapelen: is je mand klein, bak dan in 2 keer voor meal prep.',
+  },
+  {
+    id: 'airfryer-kipballetjes', name: 'Kipballetjes uit de airfryer met rijst en honing-soja', type: 'hoofd',
+    minutes: 15, totalMinutes: 25, airfryer: true, mealprep: true, keeps: 4, freezes: true, office: true,
+    ingredients: [['kipgehakt', 150], ['rijst', 70], ['broccoli', 150], ['sojasaus', 15], ['honing', 10], ['olie', 3], ['sesam', 3]],
+    steps: [
+      'Kook de rijst volgens de verpakking.',
+      'Kruid het gehakt met peper en draai er balletjes van (± 3 cm). Bestrijk ze licht met de olie.',
+      'Bak de balletjes 12 minuten op 190 °C, halverwege schudden.',
+      'Kook of stoom intussen de broccoli 5 minuten. Meng sojasaus en honing.',
+      'Hussel de warme balletjes door de saus en strooi sesamzaad erover.',
+    ],
+  },
+  {
+    id: 'airfryer-scampi-frietjes', name: 'Scampi met frietjes en courgette uit de airfryer', type: 'hoofd',
+    minutes: 15, totalMinutes: 30, airfryer: true, fresh: true,
+    ingredients: [['scampi', 180], ['aardappel', 250], ['courgette', 150], ['olie', 10], ['yoghurt', 50], ['sriracha', 5],
+      ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Snijd de aardappelen in frietjes, dep ze droog, meng met 2/3 van de olie en bak 18 minuten op 200 °C (halverwege schudden).',
+      'Meng de (ontdooide, drooggedepte) scampi en de courgette in blokjes met de rest van de olie, paprikapoeder, peper en zout.',
+      'Doe ze bij de frietjes en bak nog 6–7 minuten tot de scampi roze zijn.',
+      'Meng de yoghurt met sriracha als dipsaus.',
+    ],
+  },
+  {
+    id: 'airfryer-kabeljauw', name: 'Kabeljauw uit de airfryer met spinazie en krieltjes', type: 'hoofd',
+    minutes: 15, totalMinutes: 30, airfryer: true, fresh: true,
+    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroen', 0.5], ['mosterd', 10],
+      ['nootmuskaat', 0], ['peperzout', 0]],
+    steps: [
+      'Halveer de krieltjes, meng met de helft van de olie en bak 15 minuten op 200 °C.',
+      'Leg de kabeljauw op een stukje bakpapier, besprenkel met citroensap en de rest van de olie, kruid met peper en zout.',
+      'Schuif de krieltjes opzij, leg de vis erbij en bak 8–10 minuten op 190 °C.',
+      'Laat intussen de spinazie slinken in een pan en kruid met nootmuskaat, peper en zout. Eet met een beetje mosterd.',
+    ],
+    tip: 'Bakpapier onder de vis: zo valt hij niet uit elkaar en blijft de mand proper.',
+  },
   // =========================== TUSSENDOORTJES ===========================
   {
     id: 'snack-na-training', name: 'Skyr met banaan en honing (na de training)', type: 'snack', protein: true,

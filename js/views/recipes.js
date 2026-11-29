@@ -59,7 +59,8 @@ export function renderRecipe(rerender, id, query) {
     ingWrap.replaceChildren(h('ul', { class: 'ingredients' }, scaledIngredients(r, factor, portions).map((ing) => {
       const d = displayAmount(ing.id, ing.amount);
       const tip = FOODS[ing.id].tip;
-      return h('li', {}, h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty), h('span', { class: 'ing-name' }, d.name), tip ? infoBtn(d.name, tip) : null);
+      const opt = r.optional?.includes(ing.id) ? h('span', { class: 'muted small' }, ' (mag minder of weg)') : null;
+      return h('li', {}, h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty), h('span', { class: 'ing-name' }, d.name, opt), tip ? infoBtn(d.name, tip) : null);
     })));
   };
   const setPortions = (n) => { if (n >= 1 && n <= 8) { portions = n; draw(); } };
@@ -74,6 +75,7 @@ export function renderRecipe(rerender, id, query) {
         r.mealprep ? chip([icon('box', 'tiny'), ` meal prep · ${r.keeps} dagen koelkast`], 'accent') : null,
         r.freezes ? chip([icon('snow', 'tiny'), ' kan in de vriezer']) : null,
         r.office ? chip([icon('office', 'tiny'), ' meeneembaar']) : null,
+        r.airfryer ? chip([icon('flame', 'tiny'), ' airfryer']) : null,
         r.fresh ? chip('vers koken') : null)),
     h('div', { class: 'small muted' }, factor !== 1 ? `Per portie, aangepast aan jouw doel (× ${nl(factor, 2)})` : 'Per portie'),
     macroTiles(recipeMacros(r, factor)),
