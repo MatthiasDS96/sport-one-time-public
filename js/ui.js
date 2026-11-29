@@ -1,4 +1,5 @@
 // Kleine DOM-hulpjes, iconen en herbruikbare componenten.
+import { addDays, shortDate } from './dates.js';
 
 /** h('div', { class: 'card', onclick: fn }, 'tekst', kindElement, [lijst]) */
 export function h(tag, attrs = {}, ...children) {
@@ -195,3 +196,7 @@ export const macroTiles = (m) => h('div', { class: 'macro-tiles' },
 /** Voortgangsbalk (0–1). */
 export const progress = (fraction, color = 'var(--accent)') => h('div', { class: 'bar-track' },
   h('div', { class: 'bar-fill', style: { width: `${Math.min(100, Math.max(0, fraction * 100))}%`, background: color } }));
+
+/** Kop van een weekscherm (Eten): "Deze week" + datums, pijltjes naar vorige/volgende week. */
+export const weekHead = (monday, thisMonday) => pageHead(monday === thisMonday ? 'Deze week' : monday > thisMonday ? 'Volgende week' : 'Vorige week',
+  `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, `#/week/${addDays(monday, -7)}`, `#/week/${addDays(monday, 7)}`);

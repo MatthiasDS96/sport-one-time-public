@@ -16,7 +16,6 @@ const EMPTY = () => ({
 
 let state = load();
 let demoMode = false;
-const listeners = new Set();
 
 function load() {
   try {
@@ -47,12 +46,6 @@ export function update(fn) {
   fn(next);
   state = next;
   persist();
-  listeners.forEach((l) => l(state));
-}
-
-export function onChange(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
 }
 
 export function exportJson() {
@@ -70,13 +63,11 @@ export function importJson(text) {
   const { app, exported, ...rest } = data;
   state = { ...EMPTY(), ...rest };
   persist();
-  listeners.forEach((l) => l(state));
 }
 
 export function reset() {
   state = EMPTY();
   persist();
-  listeners.forEach((l) => l(state));
 }
 
 /** Enkel voor schermafbeeldingen/tests: vervangt de toestand zonder op te slaan. */

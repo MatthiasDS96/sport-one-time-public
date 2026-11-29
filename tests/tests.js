@@ -258,6 +258,13 @@ test('vrije modus: goede tussendoortjes tellen niet als snoepen', () => {
   eq(treats([{ meal: 'tussendoor', ok: true }, { meal: 'tussendoor' }, { meal: 'avond' }]), 1);
   ok(QUICK_FOODS.find((x) => x.name === 'Chocomelk (25 cl)').ok, 'chocomelk');
 });
+test('online product: rare of onvolledige gegevens worden overgeslagen', () => {
+  eq(fromProduct({ product_name: 'Олія', nutriments: { 'energy-kcal_100g': 800 } }), null);
+  eq(fromProduct({ product_name: 'Olie', nutriments: { 'energy-kcal_100g': 1500 } }), null);
+  eq(fromProduct({ product_name: 'Granola', nutriments: { 'energy-kcal_100g': 398, proteins_100g: 44, carbohydrates_100g: 70, fat_100g: 15 } }), null);
+  eq(fromProduct({ product_name: 42, nutriments: { 'energy-kcal_100g': 100 } }), null);
+  eq(fromProduct({ product_name: 'Crème brûlée', brands: [7, 'xx:Merk'], nutriments: { 'energy-kcal_100g': 250 } }).name, 'Crème brûlée (Merk)');
+});
 test('zelf gekozen gerecht voor meal prep', () => {
   const b = plan.batches[0], sl = b.slots[0];
   const id = b.recipe === 'butternut-kip' ? 'pasta-kip-champignons' : 'butternut-kip';

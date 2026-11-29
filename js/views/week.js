@@ -1,4 +1,4 @@
-import { h, icon, nl, toast, foodTabs, pageHead, sheet, choices } from '../ui.js';
+import { h, icon, nl, toast, foodTabs, weekHead, sheet, choices } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, familyOption, FREE_KCAL } from '../nutrition/planner.js';
 import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
@@ -17,8 +17,7 @@ export function renderWeek(rerender, mondayParam) {
 
   const page = h('div', { class: 'page' },
     foodTabs('#/week'),
-    pageHead(monday === thisMonday ? 'Deze week' : monday > thisMonday ? 'Volgende week' : 'Vorige week',
-      `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, `#/week/${addDays(monday, -7)}`, `#/week/${addDays(monday, 7)}`),
+    weekHead(monday, thisMonday),
     sessions.length ? h('div', { class: 'card prep-card' },
       h('div', { class: 'row-title' }, icon('box', 'accent'), h('b', {}, 'Meal prep')),
       sessions.map((s) => h('div', { class: 'prep-group' },

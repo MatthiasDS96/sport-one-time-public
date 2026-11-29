@@ -1,6 +1,6 @@
 // Service worker: bewaart de app op het toestel zodat ze zonder internet werkt.
 // Verhoog VERSION bij elke nieuwe versie, dan haalt de telefoon de nieuwe bestanden op.
-const VERSION = 'sport-v25';
+const VERSION = 'sport-v26';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/dates.js',
@@ -25,7 +25,8 @@ self.addEventListener('activate', (e) => {
 
 // Eerst het netwerk (zodat updates meteen binnenkomen), zonder internet uit de cache.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  // enkel de app zelf (zelfde herkomst); online zoekresultaten e.d. niet bewaren
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

@@ -22,7 +22,7 @@ export function freeBudget(t, activities = []) {
 export const freeTotals = (items = []) => items.reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + (x.p || 0), c: s.c + (x.c || 0), f: s.f + (x.f || 0) }),
   { kcal: 0, p: 0, c: 0, f: 0 });
 
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // zonder accenten
 
 /** Voedingsmiddelen waarvan alle woorden van de zoekterm in de naam staan (lege zoekterm: alles). */
 export function matchFoods(query, list) {
@@ -30,17 +30,25 @@ export function matchFoods(query, list) {
   return list.filter((x) => words.every((w) => norm(x.name).includes(w)));
 }
 
+/** Tekens buiten het Latijnse schrift (bv. cyrillisch, Chinees)? Leestekens zoals '–' en '…' mogen. */
+const foreign = (s) => [...s].some((ch) => { const cp = ch.codePointAt(0); return cp > 0x24F && (cp < 0x2000 || cp > 0x206F); });
+
 /** Product van Open Food Facts → { name, k, p, c, f per 100 g, g: voorgestelde portie in gram } of null zonder kcal. */
 export function fromProduct(hit) {
-  const n = hit.nutriments || {};
+  const n = hit.nutriments && typeof hit.nutriments === 'object' ? hit.nutriments : {};
+  const num = (v) => (typeof v === 'number' && v >= 0 && v < 1000 ? v : 0);
   const k = n['energy-kcal_100g'];
-  // zonder kcal, in een ander schrift (bv. cyrillisch) of onmogelijke waarden (macro's samen veel meer dan de kcal): overslaan
-  if (!(k >= 0) || !hit.product_name || /[^\u0000-ɏ -⁯]/.test(hit.product_name)) return null;
-  if (4 * (n.proteins_100g || 0) + 4 * (n.carbohydrates_100g || 0) + 9 * (n.fat_100g || 0) > k * 1.3 + 20) return null;
-  const brand = (hit.brands || []).map((b) => b.replace(/^xx:/, '')).filter(Boolean)[0];
-  const r = (v) => Math.round((v || 0) * 10) / 10;
-  return { name: brand && !norm(hit.product_name).includes(norm(brand)) ? `${hit.product_name} (${brand})` : hit.product_name,
-    k: Math.round(k), p: r(n.proteins_100g), c: r(n.carbohydrates_100g), f: r(n.fat_100g), per: 100, g: Math.round(hit.serving_quantity) || 100 };
+  const name = typeof hit.product_name === 'string' ? hit.product_name.trim().slice(0, 80) : '';
+  // zonder kcal, onmogelijke kcal (> 900 per 100 g = pure vetstof), ander schrift (bv. cyrillisch)
+  // of macro's die samen veel meer zijn dan de kcal: overslaan
+  if (typeof k !== 'number' || !(k >= 0 && k <= 900) || !name || foreign(name)) return null;
+  const [p, c, f] = [n.proteins_100g, n.carbohydrates_100g, n.fat_100g].map(num);
+  if (4 * p + 4 * c + 9 * f > k * 1.3 + 20) return null;
+  const brand = (Array.isArray(hit.brands) ? hit.brands : []).filter((b) => typeof b === 'string').map((b) => b.replace(/^xx:/, '').slice(0, 40)).filter(Boolean)[0];
+  const r = (v) => Math.round(v * 10) / 10;
+  const g = Math.round(num(hit.serving_quantity));
+  return { name: brand && !norm(name).includes(norm(brand)) ? `${name} (${brand})` : name,
+    k: Math.round(k), p: r(p), c: r(c), f: r(f), per: 100, g: g >= 5 ? g : 100 };
 }
 
 /** Wat je at: portie × voedingsmiddel. Met `per` (100 g) is `amount` het aantal gram, anders het aantal porties. */

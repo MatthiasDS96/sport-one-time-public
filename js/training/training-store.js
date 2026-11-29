@@ -77,10 +77,6 @@ export function weekDays(monday) {
   return (training()?.plan.days || []).filter((d) => d.date >= monday && d.date <= end);
 }
 
-export function isTrainingDay(date) {
-  return !!dayOn(date);
-}
-
 export function trainingDatesBetween(from, to) {
   return (training()?.plan.days || []).filter((d) => d.date >= from && d.date <= to).map((d) => d.date);
 }

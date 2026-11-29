@@ -1,11 +1,11 @@
 // Vrije modus: eten zelf ingeven t.o.v. een dagbudget (geen weekmenu, geen meal prep).
-import { h, icon, ring, bar, progress, nl, sheet, toast, pageHead, choices, segmented, foodTabs } from '../ui.js';
+import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion } from '../nutrition/free.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
-import { mondayOf, addDays, dayName, shortDate, today } from '../dates.js';
+import { mondayOf, dayName, today } from '../dates.js';
 import { row } from './today.js';
 
 /** Deel "Voeding" van Vandaag in de vrije modus. */
@@ -68,6 +68,7 @@ function foodSheet(date, rerender) {
     body.replaceChildren(backBtn(), status);
     try {
       const hits = await searchProducts(q);
+      if (!body.contains(status)) return; // intussen terug of gesloten
       status.textContent = hits.length ? 'Waarden per 100 g, bij de volgende stap kies je hoeveel gram.' : 'Niets gevonden. Probeer een ander woord of vul zelf in.';
       body.append(choices(hits.map(option)), h('button', { class: 'btn ghost wide', onclick: () => manual(q) }, icon('plus'), 'Zelf invullen'));
     } catch (e) { status.textContent = e.message; }
@@ -114,8 +115,7 @@ export function renderFreeWeek(rerender, mondayParam) {
   const logged = w.rows.filter((r) => r.logged).length;
   return h('div', { class: 'page' },
     foodTabs('#/week', 'Week'),
-    pageHead(monday === thisMonday ? 'Deze week' : monday > thisMonday ? 'Volgende week' : 'Vorige week',
-      `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, `#/week/${addDays(monday, -7)}`, `#/week/${addDays(monday, 7)}`),
+    weekHead(monday, thisMonday),
     h('div', { class: 'card' },
       logged ? [
         h('div', { class: 'big-note' }, 'Gemiddeld ', h('b', {}, nl(w.avg)), ` kcal per dag (budget ${nl(w.avgBudget)})`),
