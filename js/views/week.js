@@ -4,8 +4,10 @@ import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, f
 import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
+import { renderFreeWeek } from './free.js';
 
 export function renderWeek(rerender, mondayParam) {
+  if (fs.isFree()) return renderFreeWeek(rerender, mondayParam);
   const todayIso = today();
   const thisMonday = mondayOf(todayIso);
   const monday = mondayParam || thisMonday;

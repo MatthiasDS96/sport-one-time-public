@@ -2,6 +2,8 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
+import { freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion } from '../js/nutrition/free.js';
+import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
@@ -231,6 +233,26 @@ test('nieuw dagdoel: zelfde menu, kleinere porties, batch samen', () => {
   const b = p2.batches[0];
   ok(b.factor < plan.batches[0].factor, 'batch niet kleiner');
   for (const sl of b.slots) eq(p2.days[sl.date][sl.slot].factor, b.factor);
+});
+test('vrije modus: budget krijgt de helft van extra beweging, vervangen training niet', () => {
+  const b = freeBudget(t, [{ kcal: 300, replaces: null }, { kcal: 500, replaces: '2026-11-09' }]);
+  eq(b.kcal, t.kcal + 150);
+  eq(b.burned, 300);
+});
+test('vrije modus: zoeken, portie, product per 100 g', () => {
+  ok(matchFoods('choco boterham', QUICK_FOODS).some((x) => x.name === '3 boterhammen met choco'), 'choco niet gevonden');
+  eq(mealAt(8), 'ontbijt'); eq(mealAt(12.5), 'middag'); eq(mealAt(19), 'avond');
+  const f = fromProduct({ product_name: 'Granola chocolade', brands: ['xx:Delhaize'], serving_quantity: 50, nutriments: { 'energy-kcal_100g': 430, proteins_100g: 9, carbohydrates_100g: 60, fat_100g: 15 } });
+  eq(f.name, 'Granola chocolade (Delhaize)'); eq(f.g, 50);
+  eq(portion(f, 50).kcal, 215);
+  eq(portion(QUICK_FOODS[0], 2).kcal, QUICK_FOODS[0].k * 2);
+  eq(fromProduct({ product_name: 'x', nutriments: {} }), null);
+});
+test('vrije modus: weekoverzicht en tekort', () => {
+  const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);
+  eq(w.avg, 1800);
+  eq(w.deficit, t.maintenance - 1800);
+  ok(w.rows[1].logged === false, 'lege dag telt mee');
 });
 test('zelf gekozen gerecht voor meal prep', () => {
   const b = plan.batches[0], sl = b.slots[0];

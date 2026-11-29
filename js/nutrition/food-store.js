@@ -3,7 +3,8 @@ import * as store from '../store.js';
 import { targets } from './calc.js';
 import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
-import { trainingDatesBetween } from '../training/training-store.js';
+import { trainingDatesBetween, activitiesOn } from '../training/training-store.js';
+import { freeWeek } from './free.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -180,4 +181,38 @@ export function setFamily(date, optionId) {
     l.family = optionId;
     l.eaten = { ...(l.eaten || {}), avond: true };
   });
+}
+
+// ---------------------------------------------------------------- vrije modus (zelf ingeven)
+
+export const isFree = () => foodSettings().mode === 'free';
+
+/** Wisselen tussen weekmenu en vrije modus; het weekmenu blijft bewaard. */
+export function setMode(mode) {
+  store.update((s) => { s.food = { ...s.food, mode }; });
+}
+
+/** Wat je at toevoegen (`item` = { name, kcal, p, c, f }); `food` (het voedingsmiddel zelf) komt bij Recent. */
+export function addFood(date, item, meal, food) {
+  const kcal = Number(String(item.kcal).replace(',', '.'));
+  if (!item.name?.trim()) throw new Error('Geef een naam in.');
+  if (!(kcal >= 0 && kcal < 5000)) throw new Error('Geef een geldig aantal kcal in.');
+  const num = (v) => Math.round(Number(String(v || 0).replace(',', '.')) || 0);
+  const x = { name: item.name.trim(), kcal: Math.round(kcal), p: num(item.p), c: num(item.c), f: num(item.f), meal };
+  withLog(date, (l) => { l.food = [...(l.food || []), x]; });
+  const f = food || { name: x.name, k: x.kcal, p: x.p, c: x.c, f: x.f };
+  store.update((s) => { s.myFoods = [f, ...(s.myFoods || []).filter((y) => y.name !== f.name)].slice(0, 40); });
+}
+
+export function removeFood(date, index) {
+  withLog(date, (l) => { l.food = (l.food || []).filter((_, i) => i !== index); });
+}
+
+export const recentFoods = () => store.get().myFoods || [];
+
+export function freeWeekOf(monday) {
+  return freeWeek(currentTargets(), [...Array(7)].map((_, i) => {
+    const date = addDays(monday, i);
+    return { date, items: dayLog(date).food || [], activities: activitiesOn(date) };
+  }));
 }

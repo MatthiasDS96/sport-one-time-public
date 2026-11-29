@@ -26,6 +26,7 @@ export const DEFAULT_FOOD_SETTINGS = {
   snacks: 1,                 // tussendoortjes per dag (0–2), herstelsnack na de training komt erbij
   freeMeals: 2,              // vrije maaltijden per week (pizza, restaurant, ...)
   familyDinner: true,        // zondagavond bij familie (pannenkoeken of broodjes)
+  mode: 'menu',              // 'menu' = weekmenu met meal prep, 'free' = zelf ingeven wat je at (budget)
   excluded: [],              // recept-id's die je niet wil
 };
 

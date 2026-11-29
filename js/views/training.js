@@ -117,7 +117,7 @@ function moveSheet(date) {
 
 /** Andere sport registreren (ook bereikbaar vanuit Vandaag). */
 export function activitySheet(date, rerender) {
-  const v = { type: 'PADEL', intensity: 1 };
+  const v = { type: 'WALK', intensity: 1 };
   const minutes = h('input', { type: 'text', inputmode: 'numeric', value: '60' });
   const err = h('div', { class: 'error' });
   const close = sheet('Andere sport', h('div', { class: 'form' },
@@ -125,13 +125,13 @@ export function activitySheet(date, rerender) {
     h('div', { class: 'label' }, 'Intensiteit', segmented(INTENSITIES.map((l, i) => [i, l]), (i) => v.intensity === i, (i) => { v.intensity = i; })),
     h('label', {}, 'Duur (minuten)', minutes),
     h('p', { class: 'small muted' }, ts.isOpen(ts.statusOn(date))
-      ? `Dit vervangt de training van ${longDate(date)}: de dag telt als voltooid.` : 'Telt mee als extra activiteit (minuten en kcal).'),
+      ? `Dit vervangt de training van ${longDate(date)}: de dag telt als voltooid. Wandelen telt als extra.` : 'Telt mee als extra activiteit (minuten en kcal).'),
     err,
     h('button', {
       class: 'btn primary wide',
       onclick: () => {
         try {
-          const r = ts.addActivity({ date, ...v, minutes: minutes.value });
+          const r = ts.addActivity({ date, ...v, minutes: minutes.value, replace: v.type !== 'WALK' });
           close();
           toast(`± ${nl(r.kcal)} kcal verbrand${r.replaced ? ' · training vervangen' : ''}`);
           rerender();

@@ -7,9 +7,10 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
+import { freeFood } from './free.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove } */
-function row({ check, slot, name, meta, target, done }) {
+export function row({ check, slot, name, meta, target, done }) {
   const body = [slot ? h('div', { class: 'meal-slot' }, slot) : null, h('div', { class: 'meal-name' }, name), h('div', { class: 'meal-meta' }, meta)];
   return h('div', { class: `meal ${done ? 'done' : ''}` }, check,
     typeof target === 'string' ? h('a', { class: 'meal-body', href: target }, body)
@@ -20,11 +21,6 @@ function row({ check, slot, name, meta, target, done }) {
 
 export function renderToday(rerender, dateParam) {
   const date = dateParam || today();
-  const plan = fs.ensurePlan(mondayOf(date));
-  const t = fs.currentTargets();
-  const log = fs.dayLog(date);
-  const tot = dayTotals(plan, date, log);
-  const left = t.kcal - tot.eaten.kcal;
   const redo = (fn) => () => { fn(); rerender(); };
 
   const page = h('div', { class: 'page' },
@@ -39,7 +35,13 @@ export function renderToday(rerender, dateParam) {
     ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
-    h('button', { class: 'btn ghost wide', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Andere sport gedaan'));
+    h('button', { class: 'btn ghost wide', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Wandeling of sport gedaan'));
+  if (fs.isFree()) { page.append(...freeFood(date, rerender)); return page; }
+  const plan = fs.ensurePlan(mondayOf(date));
+  const t = fs.currentTargets();
+  const log = fs.dayLog(date);
+  const tot = dayTotals(plan, date, log);
+  const left = t.kcal - tot.eaten.kcal;
 
   // --- voeding ---
   page.append(h('h2', { class: 'section' }, 'Voeding'),

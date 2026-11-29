@@ -138,7 +138,7 @@ export function dateInput(value = '', attrs = {}) {
 }
 
 /** Tabjes bovenaan het eetgedeelte. */
-export const foodTabs = (active) => tabs([['#/week', 'Weekmenu'], ['#/recepten', 'Recepten']], active);
+export const foodTabs = (active, week = 'Weekmenu') => tabs([['#/week', week], ['#/recepten', 'Recepten']], active);
 
 // ---------------------------------------------------------------- bouwstenen voor schermen
 

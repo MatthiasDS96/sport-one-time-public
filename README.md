@@ -22,9 +22,11 @@ blijven op het toestel (localStorage). Back-up via Profiel → Exporteren.
 ## Structuur
 - `js/data/foods.js` – voedingsmiddelen (per 100 g) + winkelafdeling
 - `js/data/recipes.js` – recepten (1 portie), kantoorlunch-opties
+- `js/data/quick-foods.js` – veelgegeten dingen (vrije modus)
 - `js/nutrition/calc.js` – BMR, onderhoud, dagdoelen
 - `js/nutrition/planner.js` – weekmenu, schalen, wisselen, dagtotalen, boodschappenlijst (pure logica)
 - `js/nutrition/food-store.js` – koppeling planner ↔ opslag
+- `js/nutrition/free.js` + `off.js` – vrije modus (budget, weekoverzicht) + online zoeken in Open Food Facts; scherm: `js/views/free.js`
 - `js/data/exercises.js`, `videos.js` – 84 oefeningen (gegenereerd, niet met de hand aanpassen)
 - `js/training/catalog.js` – oefeningen, ketens, materiaalregels
 - `js/training/library.js` – schema (13 weken), sjablonen, omzetten, progressie, andere sporten (pure logica)

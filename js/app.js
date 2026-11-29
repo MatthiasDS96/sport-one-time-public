@@ -11,6 +11,7 @@ import { renderExercises, renderExercise } from './views/exercises.js';
 import { renderWorkout, renderResult, leavingWorkout } from './views/workout.js';
 import { renderCalm, renderCalmSession, leavingCalm } from './views/calm.js';
 import { ensureTraining } from './training/training-store.js';
+import { isFree } from './nutrition/food-store.js';
 
 const TABS = [
   ['vandaag', 'Vandaag', 'today'],
@@ -71,7 +72,7 @@ export function render() {
 
   const active = TAB_OF[route] || (TABS.some((t) => t[0] === route) ? route : 'vandaag');
   nav.hidden = !hasProfile || (route === 'training' && arg === 'doe');
-  nav.replaceChildren(...TABS.map(([key, label, ic]) => h('a', {
+  nav.replaceChildren(...TABS.filter((tb) => !(tb[0] === 'boodschappen' && hasProfile && isFree())).map(([key, label, ic]) => h('a', {
     href: `#/${key}`, class: key === active ? 'on' : '',
   }, icon(ic), h('span', {}, label))));
 }
@@ -84,11 +85,14 @@ if (params.has('demo')) {
   const demo = {
     profile: { name: 'Demo', sex: 'm', birth: '1995-06-15', height: 178, weight: 75, goal: 'recomp', trainingDays: 3 },
   };
-  if (params.get('demo') === 'eaten') {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    demo.log = { [iso]: { eaten: { ontbijt: true, snack1: true } } };
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (params.get('demo') === 'eaten') demo.log = { [iso]: { eaten: { ontbijt: true, snack1: true } } };
+  if (params.get('demo') === 'free') {
+    demo.food = { mode: 'free' };
+    demo.log = { [iso]: { food: [{ name: '3 boterhammen met choco', kcal: 500, p: 13, meal: 'ontbijt' }, { name: 'Belegd broodje kaas-hesp', kcal: 480, p: 26, meal: 'middag' },
+      { name: 'Koekje × 2', kcal: 120, p: 2, meal: 'tussendoor' }, { name: 'Zakje chips', kcal: 240, p: 3, meal: 'tussendoor' }] } };
   }
   store.replaceForDemo(demo);
 }
