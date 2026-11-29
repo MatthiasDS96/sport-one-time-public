@@ -255,10 +255,11 @@ export function generateWeek(monday, settings, t, opts = {}) {
     return list.reduce((best, r) => (!best || score(r) < score(best) ? r : best), null);
   };
 
-  // --- ontbijt: twee snelle ontbijten die afwisselen op weekdagen, in het weekend iets anders mag ---
-  const breakfasts = pool.filter((r) => r.type === 'ontbijt');
+  // --- ontbijt: vaste keuze (favorite) op gewone weekdagen, een tweede snel ontbijt, in het weekend iets anders mag.
+  // Boterhammen (lunchbox) enkel op kantoordagen (officeBreakfasts). ---
+  const breakfasts = pool.filter((r) => r.type === 'ontbijt' && !r.lunchbox);
   const quick = breakfasts.filter((r) => r.quick || r.minutes <= 10);
-  const bA = take(cheapest(quick) || breakfasts[0]);
+  const bA = take(breakfasts.find((r) => r.favorite) || cheapest(quick) || breakfasts[0]);
   const bB = take(cheapest(quick.filter((r) => r !== bA)) || bA);
   const bW = take(cheapest(breakfasts.filter((r) => r !== bA && r !== bB)) || bA);
 

@@ -52,8 +52,9 @@ export const FOODS = {
   // ---------- brood & ontbijt ----------
   brood:           { n: 'wit brood', k: 265, p: 8.5, c: 49, f: 3.2, unit: 'stuk', pieceG: 35, piece: 'snede', pieces: 'sneden', cat: 'brood', pantry: true },
   havermout:       { n: 'havermout', k: 370, p: 13, c: 59, f: 7, unit: 'g', cat: 'brood' },
+  chocogranola:    { n: 'granola met chocolade', k: 465, p: 8.5, c: 63, f: 18, unit: 'g', cat: 'brood' },
   granola:         { n: 'granola (weinig suiker)', k: 450, p: 9, c: 60, f: 18, unit: 'g', cat: 'brood',
-    tip: 'Kijk op het etiket bij "koolhydraten, waarvan suikers": max. 10 g per 100 g (veel granola zit aan 20–25 g). Zoek "zonder toegevoegde suikers" of "no added sugar" (bv. Jordans of huismerk), liefst met noten en havervlokken. Niet: chocolade-, honing- of crunchy-varianten.' },
+    tip: 'Kijk op het etiket bij "koolhydraten, waarvan suikers": max. 10 g per 100 g (veel granola zit aan 20–25 g). Zoek "zonder toegevoegde suikers" of "no added sugar" (bv. Jordans of huismerk), liefst met noten en havervlokken. Niet: honing- of crunchy-varianten (chocoladegranola is apart, voor je ontbijt).' },
   rijstwafel:      { n: 'rijstwafel', k: 385, p: 8, c: 80, f: 3, unit: 'stuk', pieceG: 8, cat: 'brood' },
   wrap:            { n: 'volkoren wrap', k: 300, p: 9, c: 48, f: 7, unit: 'stuk', pieceG: 60, cat: 'brood' },
 

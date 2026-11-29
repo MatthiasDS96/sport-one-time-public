@@ -378,6 +378,14 @@ test('meal prep: max. 1 uur per beurt, tussendoortjes op kantoor instelbaar', ()
   ok(generateWeek('2026-11-30', { ...settings, officeSnacks: true }, t, { seed: 1 }).days['2026-12-01'].snack1, 'met tussendoortje');
 });
 
+test('boterhammen enkel op kantoordagen, anders vaak chocoladegranola', () => {
+  for (const [date, day] of Object.entries(plan.days)) {
+    const r = recipeById(day.ontbijt.recipe), office = ['2026-11-10', '2026-11-12'].includes(date);
+    ok(office ? r.lunchbox : !r.ingredients.some(([id]) => id === 'brood'), `${date}: ${r.id}`);
+  }
+  for (const date of ['2026-11-09', '2026-11-11', '2026-11-13']) eq(plan.days[date].ontbijt.recipe, 'granola-choco');
+});
+
 test('kantoordag: 3 boterhammen mee als ontbijt, dag dicht bij het doel', () => {
   const ids = ['2026-11-10', '2026-11-12'].map((date) => {
     const e = plan.days[date].ontbijt;

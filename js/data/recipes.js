@@ -9,11 +9,19 @@
 // fresh: liefst vers maken (weekend); office: makkelijk mee te nemen
 // lunchbox: boterhammen om mee te nemen (ontbijt op kantoordagen); fixed: ingrediënten die niet geschaald worden
 // boiledEggs: hardgekookte eieren, die worden mee gekookt bij de meal prep
+// favorite: vaste keuze als ontbijt op dagen zonder kantoor (boterhammen enkel op kantoordagen)
 // optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 
 export const RECIPES = [
   // =========================== ONTBIJT ===========================
+  {
+    id: 'granola-choco', name: 'Chocoladegranola met melk', type: 'ontbijt',
+    minutes: 2, quick: true, favorite: true,
+    ingredients: [['chocogranola', 60], ['melk', 200]],
+    steps: ['Doe de granola in een kom en giet er de koude melk over.'],
+    tip: 'Je vertrouwde granola met chocolade (bv. Bamboo). Weeg eens af: een kom is snel 80–100 g in plaats van 60 g.',
+  },
   {
     id: 'proteine-havermout', name: 'Proteïne-havermout met banaan', type: 'ontbijt',
     minutes: 7, quick: true,
@@ -39,14 +47,14 @@ export const RECIPES = [
     tip: 'Maak er meteen 3 potjes van: ideaal voor je kantoordagen.',
   },
   {
-    id: 'roerei-boterhammen', name: 'Roerei op boterhammen', type: 'ontbijt',
+    id: 'roerei-boterhammen', name: 'Roerei met ham en komkommer', type: 'ontbijt',
     minutes: 10,
-    ingredients: [['ei', 3], ['brood', 2], ['komkommer', 80], ['olie', 3], ['peperzout', 0]],
+    ingredients: [['ei', 3], ['hambeleg', 60], ['komkommer', 80], ['olie', 5], ['peperzout', 0]],
     steps: [
       'Klop de eieren los met peper en zout.',
       'Verwarm de olie in een antikleefpan op middelhoog vuur.',
       'Giet de eieren in de pan en roer rustig met een spatel tot ze net gestold zijn.',
-      'Serveer op de (geroosterde) boterhammen met schijfjes komkommer.',
+      'Serveer met de ham en schijfjes komkommer.',
     ],
     tip: 'Haal de pan van het vuur als het ei nog licht glanst: het garen gaat nog even door.',
   },
@@ -85,12 +93,12 @@ export const RECIPES = [
   {
     id: 'omelet-champignons', name: 'Omelet met champignons en ham', type: 'ontbijt',
     minutes: 12,
-    ingredients: [['ei', 3], ['champignons', 80], ['hambeleg', 50], ['brood', 1], ['olie', 5], ['peperzout', 0]],
+    ingredients: [['ei', 3], ['champignons', 80], ['hambeleg', 50], ['olie', 5], ['peperzout', 0]],
     steps: [
       'Snijd de champignons in plakjes en de ham in reepjes.',
       'Bak de champignons 4 minuten in de olie tot ze goudbruin zijn.',
       'Klop de eieren los met peper en zout, giet over de champignons en leg de ham erop.',
-      'Laat op laag vuur stollen met een deksel op de pan (± 4 minuten). Eet met een boterham.',
+      'Laat op laag vuur stollen met een deksel op de pan (± 4 minuten).',
     ],
   },
 

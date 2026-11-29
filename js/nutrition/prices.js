@@ -16,7 +16,7 @@ export const PRICES = {
   chocomelk: [1000, 1.79], hambeleg: [150, 2.99], kipbeleg: [150, 2.79],
   ei: [12, 3.99], melk: [1000, 1.19], skyr: [450, 2.49], yoghurt: [500, 1.49], kookroom: [200, 1.29],
   boter: [250, 2.99], pudding: [1, 1.49],
-  brood: [20, 2.49], havermout: [500, 1.49], granola: [375, 3.49], rijstwafel: [16, 1.39], wrap: [6, 2.29],
+  brood: [20, 2.49], havermout: [500, 1.49], granola: [375, 3.49], chocogranola: [500, 3.99], rijstwafel: [16, 1.39], wrap: [6, 2.29],
   rijst: [1000, 3.29], pasta: [500, 1.49], mie: [250, 1.79], kokosmelk: [400, 1.99], currypasta: [100, 2.99],
   sojasaus: [250, 2.49], sesam: [100, 1.99], rijstazijn: [150, 2.99], sriracha: [200, 3.49],
   passata: [500, 1.29], mosterd: [300, 1.49], bouillon: [12, 1.79], honing: [250, 3.49],
