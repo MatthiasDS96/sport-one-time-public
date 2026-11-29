@@ -44,6 +44,7 @@ const PATHS = {
   x: 'M6 6l12 12M18 6 6 18',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM21 21l-4.3-4.3',
   play: 'M8 5v14l11-7L8 5Z',
   dumbbell: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',
@@ -115,6 +116,12 @@ export function sheet(title, content) {
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add('open'));
   return close;
+}
+
+/** Info-knopje dat een uitleg in een onderblad toont (bv. welk product je koopt). */
+export function infoBtn(title, text) {
+  return h('button', { type: 'button', class: 'icon-btn small-btn', 'aria-label': `Info over ${title}`,
+    onclick: (e) => { e.stopPropagation(); sheet(title, h('p', { class: 'sheet-text' }, text)); } }, icon('info'));
 }
 
 /** Tekstveld voor datums dat automatisch '/' invoegt: 01022000 → 01/02/2000. */

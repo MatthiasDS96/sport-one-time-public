@@ -6,6 +6,7 @@
 // cat: winkelafdeling voor de boodschappenlijst; pantry: staat meestal in de kast (aparte lijst)
 // months: enkel in de winkel (seizoen) in deze maanden → recepten ermee worden enkel dan voorgesteld
 // free: naar smaak, telt niet mee in kcal en wordt niet geschaald
+// tip: welk product je best koopt (getoond bij de boodschappen en in het recept)
 
 export const CATEGORIES = [
   ['groenten', 'Groenten & fruit'],
@@ -37,17 +38,21 @@ export const FOODS = {
   // ---------- zuivel & eieren ----------
   ei:              { n: 'ei', k: 143, p: 12.6, c: 0.7, f: 9.5, unit: 'stuk', pieceG: 60, cat: 'zuivel' },
   melk:            { n: 'halfvolle melk', k: 46, p: 3.4, c: 4.8, f: 1.6, unit: 'ml', cat: 'zuivel' },
-  skyr:            { n: 'skyr / Griekse yoghurt 0%', k: 63, p: 11, c: 4, f: 0.2, unit: 'g', cat: 'zuivel' },
+  skyr:            { n: 'skyr / Griekse yoghurt 0%', k: 63, p: 11, c: 4, f: 0.2, unit: 'g', cat: 'zuivel',
+    tip: 'Natuur, 0% vet, zonder suiker (bv. Arla Skyr natuur, Danone Skyr of Griekse yoghurt 0%). Geen versie met fruit of vanille: die zit vol suiker.' },
   yoghurt:         { n: 'magere yoghurt', k: 38, p: 4.3, c: 4.4, f: 0.1, unit: 'g', cat: 'zuivel' },
   kookroom:        { n: 'lichte kookroom', k: 150, p: 3, c: 4, f: 13, unit: 'ml', cat: 'zuivel' },
   boter:           { n: 'boter', k: 740, p: 0.7, c: 0.6, f: 82, unit: 'g', cat: 'zuivel' },
-  chocomelk:       { n: 'chocomelk (halfvol)', k: 65, p: 3.5, c: 10, f: 1.5, unit: 'ml', cat: 'zuivel' },
-  pudding:         { n: 'proteïnepudding (pot 200 g)', k: 75, p: 10, c: 6.5, f: 1.3, unit: 'stuk', pieceG: 200, cat: 'zuivel' },
+  chocomelk:       { n: 'chocomelk (halfvol)', k: 65, p: 3.5, c: 10, f: 1.5, unit: 'ml', cat: 'zuivel',
+    tip: 'Kant-en-klare halfvolle chocomelk uit de koeling of in brik (bv. Cécémel of huismerk). Geen donkere chocolade of warme chocolademelk met room. Zelf maken mag ook: 300 ml halfvolle melk + 2 volle koffielepels cacaopoeder zoals Nesquik.' },
+  pudding:         { n: 'proteïnepudding (pot 200 g)', k: 75, p: 10, c: 6.5, f: 1.3, unit: 'stuk', pieceG: 200, cat: 'zuivel',
+    tip: 'Bv. Danone HiPRO of Ehrmann High Protein pudding (± 20 g eiwit per pot), in de koeling bij de yoghurt.' },
 
   // ---------- brood & ontbijt ----------
   brood:           { n: 'volkorenbrood', k: 240, p: 10, c: 40, f: 3.5, unit: 'stuk', pieceG: 35, piece: 'snede', pieces: 'sneden', cat: 'brood' },
   havermout:       { n: 'havermout', k: 370, p: 13, c: 59, f: 7, unit: 'g', cat: 'brood' },
-  granola:         { n: 'granola (weinig suiker)', k: 450, p: 9, c: 60, f: 18, unit: 'g', cat: 'brood' },
+  granola:         { n: 'granola (weinig suiker)', k: 450, p: 9, c: 60, f: 18, unit: 'g', cat: 'brood',
+    tip: 'Kijk op het etiket bij "koolhydraten, waarvan suikers": max. 10 g per 100 g (veel granola zit aan 20–25 g). Zoek "zonder toegevoegde suikers" of "no added sugar" (bv. Jordans of huismerk), liefst met noten en havervlokken. Niet: chocolade-, honing- of crunchy-varianten.' },
   rijstwafel:      { n: 'rijstwafel', k: 385, p: 8, c: 80, f: 3, unit: 'stuk', pieceG: 8, cat: 'brood' },
   wrap:            { n: 'volkoren wrap', k: 300, p: 9, c: 48, f: 7, unit: 'stuk', pieceG: 60, cat: 'brood' },
 
@@ -56,7 +61,8 @@ export const FOODS = {
   pasta:           { n: 'volkoren pasta (droog)', k: 350, p: 13, c: 65, f: 2.5, unit: 'g', cat: 'droog' },
   mie:             { n: 'mie-noedels (droog)', k: 360, p: 11, c: 72, f: 2, unit: 'g', cat: 'droog' },
   kokosmelk:       { n: 'lichte kokosmelk', k: 75, p: 0.8, c: 2, f: 7, unit: 'ml', cat: 'droog' },
-  currypasta:      { n: 'gele currypasta', k: 120, p: 2, c: 10, f: 8, unit: 'g', cat: 'droog' },
+  currypasta:      { n: 'gele currypasta', k: 120, p: 2, c: 10, f: 8, unit: 'g', cat: 'droog',
+    tip: 'Potje gele (of rode) Thaise currypasta, bv. Thai Heritage of Go-Tan, bij de wereldkeuken. Geen currypoeder of curryketchup.' },
   sojasaus:        { n: 'sojasaus (minder zout)', k: 60, p: 8, c: 5, f: 0, unit: 'ml', cat: 'droog', pantry: true },
   sesam:           { n: 'sesamzaad', k: 570, p: 18, c: 23, f: 50, unit: 'g', cat: 'droog', pantry: true },
   rijstazijn:      { n: 'rijstazijn', k: 20, p: 0, c: 5, f: 0, unit: 'ml', cat: 'droog', pantry: true },
@@ -96,7 +102,8 @@ export const FOODS = {
 
   // ---------- snacks ----------
   noten:           { n: 'ongezouten gemengde noten', k: 620, p: 18, c: 12, f: 55, unit: 'g', cat: 'snacks' },
-  eiwitreep:       { n: 'proteïnereep (60 g)', k: 340, p: 33, c: 33, f: 12, unit: 'stuk', pieceG: 60, cat: 'snacks' },
+  eiwitreep:       { n: 'proteïnereep (60 g)', k: 340, p: 33, c: 33, f: 12, unit: 'stuk', pieceG: 60, cat: 'snacks',
+    tip: 'Minstens 15–20 g eiwit per reep en max. ± 250 kcal (bv. Barebells, Grenade of huismerk). Een gewone mueslireep is geen proteïnereep.' },
 
   // ---------- kruiden, olie & voorraad ----------
   olie:            { n: 'olijf- of zonnebloemolie', k: 884, p: 0, c: 0, f: 100, unit: 'ml', cat: 'kruiden', pantry: true },

@@ -1,5 +1,6 @@
-import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn } from '../ui.js';
+import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn, infoBtn } from '../ui.js';
 import * as store from '../store.js';
+import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
 import { recipeById, recipeMacros, scaledIngredients, displayAmount } from '../nutrition/planner.js';
 
@@ -57,7 +58,8 @@ export function renderRecipe(rerender, id, query) {
     portionLabel.textContent = `${portions} ${portions === 1 ? 'portie' : 'porties'}`;
     ingWrap.replaceChildren(h('ul', { class: 'ingredients' }, scaledIngredients(r, factor, portions).map((ing) => {
       const d = displayAmount(ing.id, ing.amount);
-      return h('li', {}, h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty), h('span', {}, d.name));
+      const tip = FOODS[ing.id].tip;
+      return h('li', {}, h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty), h('span', { class: 'ing-name' }, d.name), tip ? infoBtn(d.name, tip) : null);
     })));
   };
   const setPortions = (n) => { if (n >= 1 && n <= 8) { portions = n; draw(); } };

@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
+  shoppingTrips, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -167,6 +167,19 @@ test('boodschappenlijst bevat meal-prepporties', () => {
   ok(!all.some((i) => FOODS[i.id].pantry), 'voorraad hoort apart');
 });
 
+test('boodschappen in twee keer: vers apart, houdbaar en voorraad in één keer', () => {
+  const items = (l) => l.groups.flatMap((g) => g.items);
+  const [a, b] = shoppingTrips(plan).map(items);
+  ok(a.length > 5 && b.length > 0, 'lege beurt');
+  ok(b.some((i) => ['vlees', 'groenten'].includes(FOODS[i.id].cat)), 'geen vers in 2e beurt');
+  eq(shoppingTrips(plan)[1].pantry.length, 0);
+  for (const w of items(shoppingList(plan))) {
+    const both = [a, b].map((l) => l.find((i) => i.id === w.id));
+    ok(both.some(Boolean), `${w.id} ontbreekt`);
+    // tweede keer enkel wat de verpakking van de eerste keer niet dekt
+    if (both[1] && w.amount <= (both[0]?.amount || 0)) ok(false, `${w.id} dubbel`);
+  }
+});
 test('wissel meal prep wisselt de hele batch', () => {
   const b = plan.batches[0];
   const first = b.slots[0];

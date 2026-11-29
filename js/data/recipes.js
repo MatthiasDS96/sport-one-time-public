@@ -348,7 +348,7 @@ export const RECIPES = [
     id: 'herstel-chocomelk', name: 'Glas chocomelk (na de training)', type: 'snack', protein: true,
     postWorkout: true, minutes: 0,
     ingredients: [['chocomelk', 300]],
-    steps: ['Een groot glas (300 ml) halfvolle chocomelk.'],
+    steps: ['Een groot glas (300 ml) kant-en-klare halfvolle chocomelk (koeling of brik, bv. Cécémel of huismerk).', 'Geen in huis? 300 ml halfvolle melk + 2 volle koffielepels cacaopoeder (bv. Nesquik) komt op hetzelfde neer.'],
     tip: 'Klassieke hersteldrank: eiwit + koolhydraten, en geen skyr nodig.',
   },
   {

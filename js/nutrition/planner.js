@@ -466,22 +466,13 @@ export function dayTotals(plan, date, dayLog = {}) {
 // Boodschappenlijst
 // ---------------------------------------------------------------------------
 
-/**
- * Boodschappen voor de dagen `fromDate` t.e.m. `toDate` (standaard de hele week).
- * @returns { groups: [{ cat, label, items: [{ id, qty, name, amount }] }], pantry: [...] }
- */
-export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan.monday, 6)) {
-  const totals = new Map();
-  for (const [date, day] of Object.entries(plan.days)) {
-    if (date < fromDate || date > toDate) continue;
-    for (const slot of SLOTS) {
-      const e = day[slot];
-      if (!e || e.office || e.free) continue;
-      for (const ing of scaledIngredients(recipeById(e.recipe), e.factor, 1)) {
-        totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
-      }
-    }
-  }
+const addEntry = (totals, e) => {
+  if (!e || e.office || e.free) return;
+  for (const ing of scaledIngredients(recipeById(e.recipe), e.factor, 1)) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
+};
+
+/** totalen { id → hoeveelheid } → { groups: [{ cat, label, items: [{ id, qty, name, amount, tip }] }], pantry: [...] } */
+function formatList(totals) {
   const groups = [];
   const pantry = [];
   for (const [cat, label] of CATEGORIES) {
@@ -491,7 +482,7 @@ export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan
       if (food.cat !== cat) continue;
       const rounded = food.unit === 'stuk' ? Math.ceil(amount - 1e-9)
         : amount >= 100 ? Math.ceil(amount / 50) * 50 : Math.ceil(amount / 10) * 10;
-      const item = { id, amount: rounded, ...displayAmount(id, rounded) };
+      const item = { id, amount: rounded, ...displayAmount(id, rounded), tip: food.tip };
       if (food.free && food.buy) item.qty = food.buy;
       (food.pantry ? pantry : items).push(item);
     }
@@ -500,6 +491,47 @@ export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan
   }
   pantry.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
   return { groups, pantry };
+}
+
+/** Boodschappen voor de dagen `fromDate` t.e.m. `toDate` (standaard de hele week). */
+export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan.monday, 6)) {
+  const totals = new Map();
+  for (const [date, day] of Object.entries(plan.days)) {
+    if (date >= fromDate && date <= toDate) for (const slot of SLOTS) addEntry(totals, day[slot]);
+  }
+  return formatList(totals);
+}
+
+/** Vers (vlees, vis, groenten, brood): niet op zaterdag kopen voor vrijdag. De rest mag in één keer. */
+const LONG_FRESH = ['aardappel', 'krieltjes', 'wortel', 'citroen', 'appel'];
+const isFresh = (id) => id === 'brood' || (['vlees', 'groenten'].includes(FOODS[id].cat) && !LONG_FRESH.includes(id));
+
+/**
+ * Boodschappen in twee keer: [weekend (ma–wo + meal prep zondag), di/wo (do–zo + meal prep woensdag)].
+ * Houdbare producten en de voorraadkast koop je in één keer als de verpakking van de eerste keer volstaat;
+ * wat overblijft van een verpakking telt mee voor de tweede keer.
+ */
+export function shoppingTrips(plan) {
+  const trips = [new Map(), new Map()];
+  const wed = addDays(plan.monday, 2);
+  for (const [date, day] of Object.entries(plan.days)) {
+    for (const slot of SLOTS) {
+      const e = day[slot];
+      const batch = e?.batch && plan.batches.find((b) => b.id === e.batch);
+      addEntry(trips[(batch ? batch.when === 'woensdag' : date > wed) ? 1 : 0], e);
+    }
+  }
+  const [t1, t2] = trips;
+  for (const [id, a2] of t2) {
+    const food = FOODS[id];
+    const a1 = t1.get(id) || 0;
+    if (food.pantry) { t1.set(id, a1 + a2); t2.delete(id); continue; }
+    const pack = PRICES[id]?.[0];
+    if (!a1 || !pack || isFresh(id)) continue;
+    const left = Math.ceil(a1 / pack - 1e-9) * pack - a1;
+    if (left >= a2 - 1e-9) { t1.set(id, a1 + a2); t2.delete(id); } else t2.set(id, a2 - left);
+  }
+  return trips.map(formatList);
 }
 
 /** Wat moet je bij een meal-prepbeurt koken: [{ when, minutes, items: [{ batch, recipe, portions, macros }] }] */
