@@ -219,6 +219,13 @@ test('wissel meal prep wisselt de hele batch', () => {
   for (const sl of nb.slots) eq(p2.days[sl.date][sl.slot].recipe, nb.recipe);
   eq(plan.batches[0].recipe, b.recipe, 'origineel gewijzigd');
 });
+test('zelf gekozen gerecht voor meal prep', () => {
+  const b = plan.batches[0], sl = b.slots[0];
+  const id = b.recipe === 'butternut-kip' ? 'pasta-kip-champignons' : 'butternut-kip';
+  const p2 = swapMeal(plan, sl.date, sl.slot, settings, t, id);
+  eq(p2.batches.find((x) => x.id === b.id).recipe, id);
+  for (const s of b.slots) eq(p2.days[s.date][s.slot].recipe, id);
+});
 
 test('seizoen: geen asperges in november', () => {
   for (let seed = 0; seed < 20; seed++) {

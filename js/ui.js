@@ -181,7 +181,7 @@ export const listRow = (href, title, sub, lead = null, cls = '') => h('a', { cla
 
 /** Lijst grote keuzeknoppen: [{ title, sub, on, onClick }] */
 export function choices(items) {
-  return h('div', { class: 'options' }, items.map((c) => h('button', { class: `option ${c.on ? 'on' : ''}`, onclick: c.onClick },
+  return h('div', { class: 'options' }, items.filter(Boolean).map((c) => h('button', { class: `option ${c.on ? 'on' : ''}`, onclick: c.onClick },
     h('b', {}, c.title), c.sub ? h('div', { class: 'small muted' }, c.sub) : null)));
 }
 

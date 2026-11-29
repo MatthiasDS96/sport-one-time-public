@@ -3,6 +3,7 @@ import * as fs from '../nutrition/food-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, familyOption, FREE_KCAL } from '../nutrition/planner.js';
 import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
+import { RECIPES } from '../data/recipes.js';
 
 export function renderWeek(rerender, mondayParam) {
   const todayIso = today();
@@ -31,6 +32,8 @@ export function renderWeek(rerender, mondayParam) {
           const close = sheet('Ander menu', choices([
             { title: 'Enkel donderdag – zondag', sub: 'Maandag–woensdag, de meal prep van zondag en je eerste boodschappen blijven. Nieuw: meal prep woensdag, do–zo en de boodschappen "Di / wo".', onClick: act(true, 'Do–zo vernieuwd') },
             { title: 'Hele week', sub: 'Alles nieuw, ook de boodschappenlijst. Afgevinkte maaltijden blijven bewaard.', onClick: act(false, 'Nieuw weekmenu gemaakt') },
+            fs.canUndo(monday) ? { title: 'Vorige versie terugzetten', sub: 'Maakt de laatste wijziging (ander menu of ander gerecht) ongedaan, ook de boodschappenlijst.',
+              onClick: () => { fs.undoPlan(monday); close(); toast('Vorige versie teruggezet'); rerender(); } } : null,
           ]));
         },
       }, icon('refresh'), 'Ander menu')));
@@ -85,7 +88,20 @@ function mealSheet(plan, date, slot, rerender) {
   ] : [
     { title: 'Ander gerecht', sub: e.batch ? 'Alle porties van deze meal prep wisselen mee.' : 'Een ander recept voor deze maaltijd.',
       onClick: act(() => fs.swap(plan.monday, date, slot), e.batch ? 'Meal prep gewisseld (alle porties)' : 'Gewisseld') },
+    { title: 'Zelf kiezen', sub: e.batch ? 'Kies welk gerecht je kookt; alle porties en de boodschappen passen zich aan.' : 'Kies zelf welk gerecht je hier eet.',
+      onClick: () => { close(); pickSheet(plan, date, slot, rerender); } },
     { title: 'Vrije maaltijd', sub: `Pizza, restaurant, friet, ... Deze week al ${free} vrij${e.batch ? '; je kookt één portie minder' : ''}.`,
       onClick: act(() => fs.toggleFree(plan.monday, date, slot, true), 'Vrije maaltijd gepland') },
   ]));
+}
+
+/** Zelf een gerecht kiezen (bij meal prep enkel gerechten die zich lenen tot voorkoken). */
+function pickSheet(plan, date, slot, rerender) {
+  const e = plan.days[date][slot];
+  const list = RECIPES.filter((r) => r.type === 'hoofd' && r.id !== e.recipe && (!e.batch || r.mealprep))
+    .sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+  const close = sheet(e.batch ? 'Meal prep: kies gerecht' : 'Kies gerecht', choices(list.map((r) => ({
+    title: r.name, sub: r.minutes ? `± ${r.minutes} min` : '',
+    onClick: () => { fs.swap(plan.monday, date, slot, r.id); close(); toast(e.batch ? 'Meal prep aangepast (alle porties)' : 'Gerecht aangepast'); rerender(); },
+  }))));
 }

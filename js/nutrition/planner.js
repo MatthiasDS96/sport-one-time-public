@@ -417,9 +417,9 @@ export function officeBreakfasts(plan, settings, targets = {}) {
 
 /**
  * Wisselt een maaltijd voor een ander recept van hetzelfde soort. Bij meal prep wisselt de hele batch.
- * Geeft een nieuw plan terug (het origineel blijft ongewijzigd).
+ * Met `nextId` wordt dat recept gekozen i.p.v. een willekeurig. Geeft een nieuw plan terug (het origineel blijft ongewijzigd).
  */
-export function swapMeal(plan, date, slot, settings, t) {
+export function swapMeal(plan, date, slot, settings, t, nextId) {
   const p = structuredClone(plan);
   const entry = p.days[date]?.[slot];
   if (!entry || outside(entry)) return p;
@@ -429,8 +429,9 @@ export function swapMeal(plan, date, slot, settings, t) {
   const random = rng(`${date}${slot}${Date.now()}`);
   const pool = shuffle(available(s, date), random).filter((r) => r.type === current.type && r.id !== current.id && !r.postWorkout);
   const office = s.officeDays.includes(dayIndex(date));
-  let next;
-  if (entry.batch) {
+  let next = nextId && recipeById(nextId);
+  if (next) { /* zelf gekozen */
+  } else if (entry.batch) {
     next = pick(pool, (r) => r.mealprep && !inPlan.has(r.id), (r) => r.mealprep);
   } else if (current.type === 'hoofd') {
     next = pick(pool, (r) => !inPlan.has(r.id) && (!!r.fresh === !!current.fresh), (r) => !inPlan.has(r.id));

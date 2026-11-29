@@ -61,6 +61,7 @@ export function ensurePlan(monday) {
 export function regeneratePlan(monday, rest = false) {
   const t = currentTargets();
   const old = planFor(monday);
+  backup(monday);
   const part2 = old && rest ? recipeIds({ days: Object.fromEntries(Object.entries(old.days).map(([d, day]) =>
     [d, Object.fromEntries(Object.entries(day).filter(([, e]) => !firstPart(old, d, e)))])) }) : [];
   const avoid = [...recent(monday), ...(old ? (rest ? part2 : recipeIds(old)) : [])];
@@ -73,14 +74,32 @@ export function regeneratePlan(monday, rest = false) {
   return plan;
 }
 
+/** Bewaart het huidige plan (en de boodschappen) zodat de laatste wijziging ongedaan kan worden. */
+function backup(monday) {
+  store.update((s) => { s.undo = { ...s.undo, [monday]: { plan: s.plans[monday], shopping: s.shopping[monday] } }; });
+}
+
+export const canUndo = (monday) => !!store.get().undo?.[monday]?.plan;
+
+/** Zet het plan terug zoals het was voor de laatste wijziging (ander menu, ander gerecht). */
+export function undoPlan(monday) {
+  store.update((s) => {
+    const u = s.undo[monday];
+    s.plans[monday] = u.plan;
+    if (u.shopping) s.shopping[monday] = u.shopping; else delete s.shopping[monday];
+    delete s.undo[monday];
+  });
+}
+
 /** Maaltijd vrij maken of terug in het menu zetten. */
 export function toggleFree(monday, date, slot, free) {
   store.update((s) => { s.plans[monday] = setFree(planFor(monday), date, slot, free, foodSettings()); });
 }
 
-export function swap(monday, date, slot) {
+export function swap(monday, date, slot, recipeId) {
   const plan = planFor(monday);
-  const next = swapMeal(plan, date, slot, foodSettings(), currentTargets());
+  backup(monday);
+  const next = swapMeal(plan, date, slot, foodSettings(), currentTargets(), recipeId);
   store.update((s) => { s.plans[monday] = next; });
   return next;
 }
