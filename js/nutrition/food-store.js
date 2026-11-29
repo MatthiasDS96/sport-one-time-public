@@ -1,7 +1,7 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { generateWeek, recipeIds, swapMeal, setFree, recipeById, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween } from '../training/training-store.js';
 
@@ -34,7 +34,14 @@ const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).e
  */
 export function ensurePlan(monday) {
   const existing = planFor(monday);
-  if (existing && valid(existing) && (existing.v === PLAN_VERSION || monday < mondayOf(today()))) return existing;
+  if (existing && valid(existing) && monday < mondayOf(today())) return existing;
+  if (existing && valid(existing) && existing.v === PLAN_VERSION) {
+    if (existing.lunchbox) return existing;
+    // kantoordagen kregen boterhammen om mee te nemen: enkel het ontbijt aanpassen, de rest blijft
+    const plan = officeBreakfasts(existing, foodSettings());
+    store.update((s) => { s.plans[monday] = plan; });
+    return plan;
+  }
   const t = currentTargets();
   if (!t) return null;
   const avoid = recent(monday);

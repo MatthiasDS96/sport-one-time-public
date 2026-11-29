@@ -79,7 +79,7 @@ export function scaledIngredients(recipe, factor = 1, portions = 1) {
   return recipe.ingredients.map(([id, base]) => {
     const food = FOODS[id];
     if (!food) throw new Error(`Onbekend ingrediënt '${id}' in ${recipe.id}`);
-    const perPortion = roundAmount(food, base * factor);
+    const perPortion = roundAmount(food, base * (recipe.fixed?.includes(id) ? 1 : factor));
     return { id, food, amount: perPortion * portions, perPortion };
   });
 }
@@ -91,11 +91,13 @@ export function recipeMacros(recipe, factor = 1) {
   return roundMacros(sum);
 }
 
-/** Schaalfactor zodat één portie ongeveer `targetKcal` heeft (afgerond op 0,05). */
+/** Schaalfactor zodat één portie ongeveer `targetKcal` heeft (afgerond op 0,05); vaste ingrediënten (bv. 3 boterhammen) schalen niet mee. */
 export function factorFor(recipe, targetKcal) {
   const base = recipeMacros(recipe, 1).kcal;
   if (!base) return 1;
-  const raw = targetKcal / base;
+  const fixed = emptyMacros();
+  for (const [id, a] of recipe.ingredients) if (recipe.fixed?.includes(id)) addMacros(fixed, FOODS[id], a);
+  const raw = (targetKcal - fixed.kcal) / (base - fixed.kcal);
   return Math.min(1.6, Math.max(0.7, Math.round(raw * 20) / 20));
 }
 
@@ -333,7 +335,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
     days[date][slot] = { recipe: r.id, factor: factorFor(r, mt[date].main) };
   }
 
-  return { v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, batches, days };
+  return officeBreakfasts({ v: PLAN_VERSION, monday, prep: s.prep, created: new Date().toISOString(), seed: opts.seed ?? 0, batches, days }, s);
 }
 
 /** Alle recept-id's uit een plan (om volgende week minder te herhalen). */
@@ -346,6 +348,26 @@ export function mainRecipeIds(plan) {
     for (const slot of ['middag', 'avond']) if (day[slot]?.recipe) ids.add(day[slot].recipe);
   }
   return [...ids];
+}
+
+/**
+ * Ontbijt op kantoordagen: 3 boterhammen om mee te nemen (recepten met `lunchbox`, afwisselend).
+ * Ongeveer evenveel kcal als het ontbijt dat er stond. Gebeurt één keer per plan (plan.lunchbox), daarna mag je wisselen.
+ */
+export function officeBreakfasts(plan, settings) {
+  const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
+  const p = structuredClone(plan);
+  p.lunchbox = true;
+  const boxes = available(s, p.monday).filter((r) => r.lunchbox);
+  if (!boxes.length) return p;
+  let n = 0;
+  for (const [date, day] of Object.entries(p.days).sort()) {
+    const e = day.ontbijt;
+    if (!s.officeDays.includes(dayIndex(date)) || !e?.recipe) continue;
+    const r = boxes[n++ % boxes.length];
+    if (e.recipe !== r.id) day.ontbijt = { recipe: r.id, factor: factorFor(r, recipeMacros(recipeById(e.recipe), e.factor).kcal) };
+  }
+  return p;
 }
 
 /**
@@ -370,7 +392,7 @@ export function swapMeal(plan, date, slot, settings, t) {
   } else if (current.type === 'snack') {
     next = pick(pool, (r) => !!r.protein === !!current.protein && (!office || r.office), () => true);
   } else {
-    next = pick(pool, (r) => !office || r.quick, () => true);
+    next = pick(pool, (r) => (office ? r.lunchbox : !r.lunchbox), () => true);
   }
   if (!next) return p;
   const factor = current.type === 'snack' ? 1

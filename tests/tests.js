@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  shoppingTrips, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
+  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -366,11 +366,24 @@ test('meal prep: max. 1 uur per beurt, tussendoortjes op kantoor instelbaar', ()
   ok(generateWeek('2026-11-30', { ...settings, officeSnacks: true }, t, { seed: 1 }).days['2026-12-01'].snack1, 'met tussendoortje');
 });
 
-test('kantoordag zonder tussendoortjes: ontbijt groter, dag dicht bij het doel', () => {
-  const tue = plan.days['2026-11-10'];
-  ok(tue.ontbijt.factor >= plan.days['2026-11-09'].ontbijt.factor, 'ontbijt dinsdag');
-  const d = dayTotals(plan, '2026-11-10', { office: 'wrap' }).planned;
-  ok(Math.abs(d.kcal - t.kcal) <= 250, `dinsdag ${d.kcal} vs ${t.kcal}`);
+test('kantoordag: 3 boterhammen mee als ontbijt, dag dicht bij het doel', () => {
+  const ids = ['2026-11-10', '2026-11-12'].map((date) => {
+    const e = plan.days[date].ontbijt;
+    const r = recipeById(e.recipe);
+    ok(r.lunchbox, `${date}: ${r.id}`);
+    eq(scaledIngredients(r, e.factor).find((i) => i.id === 'brood').amount, 3);
+    const d = dayTotals(plan, date, { office: 'wrap' }).planned;
+    ok(Math.abs(d.kcal - t.kcal) <= 250, `${date}: ${d.kcal} vs ${t.kcal}`);
+    return r.id;
+  });
+  ok(ids[0] !== ids[1], 'afwisselen');
+  // bestaand plan: enkel het ontbijt op kantoordagen verandert
+  const old = structuredClone(plan);
+  delete old.lunchbox;
+  old.days['2026-11-10'].ontbijt = { recipe: 'proteine-havermout', factor: 1.2 };
+  const p = officeBreakfasts(old, settings);
+  ok(recipeById(p.days['2026-11-10'].ontbijt.recipe).lunchbox, 'niet aangepast');
+  eq(JSON.stringify(p.days['2026-11-10'].avond), JSON.stringify(old.days['2026-11-10'].avond));
 });
 
 test('boodschappen: kort en betaalbaar', () => {

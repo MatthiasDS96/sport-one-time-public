@@ -7,6 +7,7 @@
 // type: 'ontbijt' | 'hoofd' | 'snack'
 // mealprep: geschikt om op voorhand te koken; keeps: dagen houdbaar in de koelkast
 // fresh: liefst vers maken (weekend); office: makkelijk mee te nemen
+// lunchbox: boterhammen om mee te nemen (ontbijt op kantoordagen); fixed: ingrediënten die niet geschaald worden
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 
 export const RECIPES = [
@@ -59,14 +60,25 @@ export const RECIPES = [
   },
   {
     id: 'boterhammen-beleg', name: 'Boterhammen met kip, ham en een ei', type: 'ontbijt',
-    minutes: 10, quick: true, office: true,
+    minutes: 10, quick: true, office: true, lunchbox: true, fixed: ['brood'],
     ingredients: [['brood', 3], ['kipbeleg', 60], ['hambeleg', 40], ['ei', 1], ['komkommer', 50], ['mosterd', 5]],
     steps: [
       'Kook het ei 8 minuten, laat schrikken onder koud water en pel het.',
       'Beleg de boterhammen met kipfilet en ham, eventueel een dun laagje mosterd.',
-      'Eet er het ei en schijfjes komkommer bij.',
+      'Eet er het ei en schijfjes komkommer bij. Op kantoordagen: inpakken en meenemen.',
     ],
     tip: 'Kook op zondag 6 eieren tegelijk: ze blijven 5 dagen goed in de koelkast.',
+  },
+  {
+    id: 'boterhammen-ham-ei', name: 'Boterhammen met ham en ei', type: 'ontbijt',
+    minutes: 10, quick: true, office: true, lunchbox: true, fixed: ['brood'],
+    ingredients: [['brood', 3], ['hambeleg', 60], ['ei', 2], ['komkommer', 50], ['mosterd', 5]],
+    steps: [
+      'Kook de eieren 8 minuten (of gebruik eieren die je op zondag kookte), laat schrikken en pel ze.',
+      'Beleg 3 boterhammen met ham, een dun laagje mosterd en de eieren in schijfjes.',
+      'Pak ze in met de komkommer in een doosje: eet ze onderweg of als je op kantoor toekomt.',
+    ],
+    tip: 'Klaarmaken de avond voordien: dan heb je \'s ochtends geen werk.',
   },
   {
     id: 'omelet-champignons', name: 'Omelet met champignons en ham', type: 'ontbijt',
