@@ -1,7 +1,10 @@
 // Vrije modus (zelf ingeven wat je at): pure logica, zonder DOM of opslag.
 
 export const MEALS = [['ontbijt', 'Ontbijt'], ['middag', 'Middag'], ['avond', 'Avond'], ['tussendoor', 'Tussendoor']];
-export const SNACK_MAX = 1; // richtlijn: hoogstens 1 tussendoortje per dag
+export const SNACK_MAX = 1; // richtlijn: hoogstens 1 snoepje (snoep, chips, koek) per dag; goede tussendoortjes (ok) tellen niet
+
+/** Aantal tussendoortjes die geen goed tussendoortje zijn (snoep, chips, koeken, zelf ingevuld, ...). */
+export const treats = (items = []) => items.filter((x) => x.meal === 'tussendoor' && !x.ok).length;
 
 /** Maaltijd die past bij het uur (voorkeuze bij het ingeven). */
 export const mealAt = (hour) => (hour < 10.5 ? 'ontbijt' : hour < 14.5 ? 'middag' : hour < 17.5 ? 'tussendoor' : 'avond');

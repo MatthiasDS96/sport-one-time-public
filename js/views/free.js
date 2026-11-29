@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, pageHead, choices, segmented, foodTabs } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, SNACK_MAX, mealAt, freeBudget, freeTotals, matchFoods, portion } from '../nutrition/free.js';
+import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion } from '../nutrition/free.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
 import { mondayOf, addDays, dayName, shortDate, today } from '../dates.js';
@@ -15,7 +15,7 @@ export function freeFood(date, rerender) {
   const b = freeBudget(t, ts.activitiesOn(date));
   const tot = freeTotals(items);
   const left = b.kcal - tot.kcal;
-  const snacks = items.filter((x) => x.meal === 'tussendoor').length;
+  const snacks = treats(items);
   const out = [h('h2', { class: 'section' }, 'Voeding'),
     h('div', { class: 'card summary' },
       ring(tot.kcal, b.kcal, { label: nl(tot.kcal), sub: `van ${nl(b.kcal)} kcal` }),
@@ -24,7 +24,7 @@ export function freeFood(date, rerender) {
           : h('span', { class: 'warn' }, h('b', {}, nl(-left)), ' kcal te veel')),
         bar('Eiwit', tot.p, t.protein, 'var(--accent)'),
         h('div', { class: 'small muted' }, b.bonus ? `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).` : 'Extra beweging (wandelen, sport) geeft je wat meer budget.'),
-        snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} tussendoortjes vandaag: probeer er hoogstens ${SNACK_MAX}.`) : null))];
+        snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null))];
   for (const [meal, label] of MEALS) {
     const mine = items.map((x, i) => [x, i]).filter(([x]) => (x.meal || 'tussendoor') === meal);
     if (!mine.length) continue;
@@ -43,7 +43,7 @@ function foodSheet(date, rerender) {
   const body = h('div');
   const search = h('input', { type: 'search', placeholder: 'Zoek: choco, broodje, granola, ...', oninput: () => list() });
   const close = sheet('Eten toevoegen', h('div', { class: 'form' },
-    h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; })), body));
+    h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; if (body.contains(search)) list(); })), body));
   const add = (item, food) => { fs.addFood(date, item, v.meal, food); close(); toast('Toegevoegd'); rerender(); };
   const sub = (x) => `${nl(x.k)} kcal${x.per ? ' per 100 g' : ''}${x.p ? ` · ${x.p} g eiwit` : ''}`;
   const option = (x) => ({ title: x.name, sub: sub(x), onClick: () => amount(x) });
@@ -55,6 +55,7 @@ function foodSheet(date, rerender) {
     const all = [...recent, ...QUICK_FOODS.filter((x) => !recent.some((r) => r.name === x.name))];
     const found = q ? matchFoods(q, all).slice(0, 30) : null;
     body.replaceChildren(search,
+      q || v.meal !== 'tussendoor' ? null : h('div', { class: 'label' }, 'Goede tussendoortjes', choices(QUICK_FOODS.filter((x) => x.ok).map(option))),
       q ? null : recent.length ? h('div', { class: 'label' }, 'Recent', choices(recent.slice(0, 8).map(option))) : null,
       h('div', { class: 'label' }, q ? `${found.length ? '' : 'Niets gevonden in de lijst. '}` : 'Veel gegeten', choices((found || QUICK_FOODS).map(option))),
       h('div', { class: 'btn-row' },

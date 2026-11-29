@@ -198,7 +198,7 @@ export function addFood(date, item, meal, food) {
   if (!item.name?.trim()) throw new Error('Geef een naam in.');
   if (!(kcal >= 0 && kcal < 5000)) throw new Error('Geef een geldig aantal kcal in.');
   const num = (v) => Math.round(Number(String(v || 0).replace(',', '.')) || 0);
-  const x = { name: item.name.trim(), kcal: Math.round(kcal), p: num(item.p), c: num(item.c), f: num(item.f), meal };
+  const x = { name: item.name.trim(), kcal: Math.round(kcal), p: num(item.p), c: num(item.c), f: num(item.f), meal, ...(food?.ok ? { ok: true } : {}) };
   withLog(date, (l) => { l.food = [...(l.food || []), x]; });
   const f = food || { name: x.name, k: x.kcal, p: x.p, c: x.c, f: x.f };
   store.update((s) => { s.myFoods = [f, ...(s.myFoods || []).filter((y) => y.name !== f.name)].slice(0, 40); });

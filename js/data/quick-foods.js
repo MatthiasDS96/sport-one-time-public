@@ -1,5 +1,5 @@
 // Veelgegeten dingen voor de vrije modus (zelf ingeven), per portie: k = kcal, p/c/f = gram eiwit/koolhydraten/vet.
-// Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
+// ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
 import { EXTRA_FOODS } from './recipes.js';
 
 const OWN = [
@@ -13,7 +13,7 @@ const OWN = [
   { name: 'Boter op brood (per boterham)', k: 35, p: 0, c: 0, f: 4 },
   { name: 'Granola met chocolade en melk (kom)', k: 310, p: 12, c: 42, f: 11 },
   { name: 'Cornflakes met melk (kom)', k: 240, p: 10, c: 42, f: 4 },
-  { name: 'Yoghurt met fruit', k: 180, p: 8, c: 28, f: 4 },
+  { name: 'Yoghurt met fruit', k: 180, p: 8, c: 28, f: 4, ok: true },
   { name: 'Roerei (2 eieren)', k: 200, p: 14, c: 1, f: 15 },
   { name: 'Croissant', k: 230, p: 5, c: 26, f: 12 },
   { name: 'Pistolet met choco', k: 280, p: 7, c: 42, f: 9 },
@@ -38,16 +38,19 @@ const OWN = [
   { name: 'Fastfoodmenu (burger, friet, frisdrank)', k: 1100, p: 35, c: 140, f: 45 },
   { name: 'Fried chicken (3 stukken)', k: 750, p: 55, c: 30, f: 45 },
   // tussendoor
-  { name: 'Banaan', k: 105, p: 1, c: 27, f: 0 },
-  { name: 'Appel', k: 80, p: 0, c: 21, f: 0 },
-  { name: 'Mandarijn', k: 35, p: 1, c: 9, f: 0 },
-  { name: 'Handje noten (25 g)', k: 160, p: 5, c: 4, f: 14 },
-  { name: 'Rijstwafel', k: 30, p: 1, c: 7, f: 0 },
+  { name: 'Banaan', k: 105, p: 1, c: 27, f: 0, ok: true },
+  { name: 'Appel', k: 80, p: 0, c: 21, f: 0, ok: true },
+  { name: 'Mandarijn', k: 35, p: 1, c: 9, f: 0, ok: true },
+  { name: 'Handje noten (25 g)', k: 160, p: 5, c: 4, f: 14, ok: true },
+  { name: 'Rijstwafel', k: 30, p: 1, c: 7, f: 0, ok: true },
+  { name: 'Hardgekookt ei', k: 75, p: 7, c: 0, f: 5, ok: true },
+  { name: '2 hardgekookte eieren', k: 150, p: 13, c: 1, f: 10, ok: true },
+  { name: 'Glas melk (25 cl)', k: 115, p: 8, c: 12, f: 4, ok: true },
   { name: 'Koekje', k: 60, p: 1, c: 8, f: 3 },
   { name: '2 speculoosjes', k: 70, p: 1, c: 11, f: 3 },
   { name: 'Ijsje', k: 250, p: 4, c: 30, f: 13 },
   { name: 'Zakje snoep (100 g)', k: 350, p: 5, c: 80, f: 0 },
-  { name: 'Proteïnereep', k: 200, p: 20, c: 20, f: 7 },
+  { name: 'Proteïnereep', k: 200, p: 20, c: 20, f: 7, ok: true },
   // drank
   { name: 'Cola (33 cl)', k: 140, p: 0, c: 35, f: 0 },
   { name: 'Cola zero (33 cl)', k: 1, p: 0, c: 0, f: 0 },
@@ -55,7 +58,7 @@ const OWN = [
   { name: 'Koffie met melk', k: 20, p: 1, c: 2, f: 1 },
   { name: 'Cappuccino', k: 90, p: 5, c: 8, f: 4 },
   { name: 'Latte macchiato', k: 150, p: 8, c: 12, f: 7 },
-  { name: 'Chocomelk (25 cl)', k: 200, p: 8, c: 28, f: 6 },
+  { name: 'Chocomelk (25 cl)', k: 200, p: 8, c: 28, f: 6, ok: true },
   { name: 'Zwaar bier (33 cl)', k: 280, p: 2, c: 22, f: 0 },
 ];
 

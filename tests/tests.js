@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion } from '../js/nutrition/free.js';
+import { treats, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -253,6 +253,10 @@ test('vrije modus: weekoverzicht en tekort', () => {
   eq(w.avg, 1800);
   eq(w.deficit, t.maintenance - 1800);
   ok(w.rows[1].logged === false, 'lege dag telt mee');
+});
+test('vrije modus: goede tussendoortjes tellen niet als snoepen', () => {
+  eq(treats([{ meal: 'tussendoor', ok: true }, { meal: 'tussendoor' }, { meal: 'avond' }]), 1);
+  ok(QUICK_FOODS.find((x) => x.name === 'Chocomelk (25 cl)').ok, 'chocomelk');
 });
 test('zelf gekozen gerecht voor meal prep', () => {
   const b = plan.batches[0], sl = b.slots[0];
