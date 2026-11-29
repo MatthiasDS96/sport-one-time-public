@@ -588,3 +588,37 @@ export function prepSessions(plan) {
     return { when, items, eggs: boiledEggs(plan, from, to), minutes: prepMinutes(items.map((i) => i.recipe)) };
   }).filter((s) => s.items.length || s.eggs);
 }
+
+/** Volgorde van de fases: oven/airfryer, water (pasta, rijst, aardappelen), snijden, bakken, pan, afwerken. */
+const PHASES = 'OWSBPA';
+const SHARED_HINT = { vlees: 'Snijd en bak alles in één keer, verdeel daarna.', droog: 'Kook alles in één pot, verdeel daarna.' };
+
+/**
+ * Eén werkwijze voor een meal-prepbeurt: de stappen van alle gerechten samengevoegd. Wat lang duurt (oven, water)
+ * eerst; binnen een recept blijft de volgorde. Ingrediënten die in meer gerechten zitten: in één keer.
+ * → { shared: [{ name, parts, hint }], steps: [{ recipe, text }] }
+ */
+export function prepPlan(session) {
+  const items = [...session.items].sort((a, b) => (b.recipe.totalMinutes ?? b.recipe.minutes) - (a.recipe.totalMinutes ?? a.recipe.minutes));
+  const uses = new Map();
+  for (const it of items) {
+    for (const ing of scaledIngredients(it.recipe, it.batch.factor, it.portions)) {
+      if (ing.food.pantry || ing.food.free) continue;
+      uses.set(ing.id, [...(uses.get(ing.id) || []), displayAmount(ing.id, ing.amount).qty]);
+    }
+  }
+  const shared = [...uses].filter(([, parts]) => parts.length > 1).map(([id, parts]) => ({
+    name: FOODS[id].n, parts, hint: SHARED_HINT[FOODS[id].cat] || 'Snijd alles in één keer, verdeel daarna.' }));
+  const queues = items.map((it) => it.recipe.steps.map((text, i) => ({ recipe: it.recipe.name, text, phase: it.recipe.phases?.[i] || 'P' })));
+  if (session.eggs) queues.push([{ recipe: 'Eieren', text: `Kook ${session.eggs} eieren 8 minuten, laat schrikken onder koud water en bewaar ze in de koelkast.`, phase: 'W' }]);
+  const steps = [];
+  for (;;) {
+    const open = queues.filter((q) => q.length);
+    if (!open.length) break;
+    const next = open.reduce((best, q) => (PHASES.indexOf(q[0].phase) < PHASES.indexOf(best[0].phase) ? q : best));
+    const { recipe, text } = next.shift();
+    steps.push({ recipe, text });
+  }
+  steps.push({ recipe: 'Opbergen', text: 'Laat alles afkoelen, verdeel over de doosjes en zet ze in de koelkast.' });
+  return { shared, steps };
+}

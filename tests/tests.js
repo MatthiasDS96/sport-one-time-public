@@ -4,7 +4,7 @@ import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
+  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 
@@ -114,6 +114,24 @@ test('gekookte eieren horen bij de meal prep', () => {
   const s = prepSessions(p);
   eq(s.map((x) => x.eggs), [2, 3]);
   ok(!prepSessions({ ...p, prep: 'geen' }).length, 'geen meal prep: vers koken');
+});
+
+test('meal prep: werkwijze in één keer', () => {
+  for (const r of RECIPES.filter((x) => x.type === 'hoofd' && x.mealprep)) {
+    ok(r.phases && r.phases.length === r.steps.length && /^[OWSBPA]+$/.test(r.phases), `${r.id}: fases ${r.phases}`);
+  }
+  const item = (id) => ({ recipe: recipeById(id), batch: { factor: 1 }, portions: 2 });
+  const pp = prepPlan({ items: [item('pasta-kip-champignons'), item('butternut-kip')], eggs: 4 });
+  eq(pp.steps.length, 5 + 7 + 1 + 1);
+  ok(pp.steps[0].text.includes('oven') && pp.steps[1].text.includes('bakplaat'), 'butternut eerst in de oven');
+  ok(pp.steps.findIndex((s) => s.recipe === 'Eieren') < pp.steps.findIndex((s) => s.text.startsWith('Bak de kip')), 'eieren bij het water');
+  eq(pp.steps.at(-1).recipe, 'Opbergen');
+  const kip = pp.shared.find((s) => s.name === FOODS.kipfilet.n);
+  ok(kip && kip.parts.length === 2 && kip.hint.includes('in één keer'), 'kipfilet in één keer');
+  for (const r of [recipeById('pasta-kip-champignons'), recipeById('butternut-kip')]) {
+    let last = -1;
+    for (const st of r.steps) { const i = pp.steps.findIndex((s) => s.text === st); ok(i > last, `${r.id}: volgorde`); last = i; }
+  }
 });
 
 test('kantoordagen: middag buiten de deur', () => {

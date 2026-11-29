@@ -9,6 +9,7 @@
 // fresh: liefst vers maken (weekend); office: makkelijk mee te nemen
 // lunchbox: boterhammen om mee te nemen (ontbijt op kantoordagen); fixed: ingrediënten die niet geschaald worden
 // boiledEggs: hardgekookte eieren, die worden mee gekookt bij de meal prep
+// phases: fase per stap voor de meal-prepwerkwijze (O oven/airfryer, W water, S snijden, B bakken, P pan, A afwerken)
 // favorite: vaste keuze als ontbijt op dagen zonder kantoor (boterhammen enkel op kantoordagen)
 // optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
@@ -105,7 +106,7 @@ export const RECIPES = [
   // =========================== HOOFDGERECHTEN (meal prep) ===========================
   {
     id: 'kip-teriyaki', name: 'Kip teriyaki met rijst en broccoli', type: 'hoofd',
-    minutes: 30, mealprep: true, keeps: 4, office: true,
+    minutes: 30, mealprep: true, phases: 'WSBPPA', keeps: 4, office: true,
     ingredients: [['kipfilet', 160], ['rijst', 75], ['broccoli', 150], ['wortel', 60], ['sojasaus', 15],
       ['honing', 10], ['maizena', 5], ['olie', 5], ['sesam', 3]],
     steps: [
@@ -120,7 +121,7 @@ export const RECIPES = [
   },
   {
     id: 'pasta-bolognese', name: 'Pasta bolognese vol groenten', type: 'hoofd',
-    minutes: 35, mealprep: true, keeps: 4, freezes: true,
+    minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 125], ['pasta', 80], ['passata', 150], ['wortel', 60], ['courgette', 80],
       ['champignons', 60], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
@@ -134,7 +135,7 @@ export const RECIPES = [
   },
   {
     id: 'kip-curry', name: 'Kippencurry met bloemkool en erwtjes', type: 'hoofd',
-    minutes: 30, mealprep: true, keeps: 4, freezes: true,
+    minutes: 30, mealprep: true, phases: 'WBBPA', keeps: 4, freezes: true,
     ingredients: [['kipfilet', 150], ['rijst', 70], ['bloemkool', 150], ['erwten', 60], ['kokosmelk', 80],
       ['currypasta', 15], ['olie', 5]],
     steps: [
@@ -147,7 +148,7 @@ export const RECIPES = [
   },
   {
     id: 'balletjes-tomatensaus', name: 'Kipballetjes in tomatensaus met pasta', type: 'hoofd',
-    minutes: 35, mealprep: true, keeps: 4, freezes: true,
+    minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
     ingredients: [['kipgehakt', 150], ['pasta', 80], ['passata', 200], ['courgette', 100],
       ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
@@ -160,7 +161,7 @@ export const RECIPES = [
   },
   {
     id: 'hachis-parmentier', name: 'Hachis parmentier met bloemkoolpuree', type: 'hoofd',
-    minutes: 45, mealprep: true, keeps: 4, freezes: true,
+    minutes: 45, mealprep: true, phases: 'WBAAO', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 130], ['aardappel', 250], ['bloemkool', 150], ['wortel', 80],
       ['melk', 50], ['passata', 50], ['olie', 5], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
@@ -174,7 +175,7 @@ export const RECIPES = [
   },
   {
     id: 'wok-varken-noedels', name: 'Wok met varkensreepjes en noedels', type: 'hoofd',
-    minutes: 25, mealprep: true, keeps: 3,
+    minutes: 25, mealprep: true, phases: 'WSBPA', keeps: 3,
     ingredients: [['varkensreepjes', 150], ['mie', 70], ['courgette', 100], ['wortel', 80], ['champignons', 80],
       ['sojasaus', 20], ['olie', 7]],
     steps: [
@@ -187,7 +188,7 @@ export const RECIPES = [
   },
   {
     id: 'poke-bowl', name: 'Pokébowl met kip (zelfgemaakt)', type: 'hoofd',
-    minutes: 25, mealprep: true, keeps: 3, office: true,
+    minutes: 25, mealprep: true, phases: 'WBWSA', keeps: 3, office: true,
     ingredients: [['kipfilet', 150], ['rijst', 75], ['komkommer', 100], ['wortel', 60], ['erwten', 60],
       ['sojasaus', 15], ['honing', 5], ['rijstazijn', 10], ['sesam', 5], ['yoghurt', 40], ['sriracha', 5]],
     steps: [
@@ -201,7 +202,7 @@ export const RECIPES = [
   },
   {
     id: 'kip-traybake', name: 'Kip uit de oven met aardappeltjes en groenten', type: 'hoofd',
-    minutes: 15, totalMinutes: 50, mealprep: true, keeps: 4, office: true,
+    minutes: 15, totalMinutes: 50, mealprep: true, phases: 'OSSO', keeps: 4, office: true,
     ingredients: [['kippendij', 170], ['aardappel', 250], ['wortel', 100], ['courgette', 100], ['olie', 10],
       ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
@@ -214,21 +215,24 @@ export const RECIPES = [
   },
   {
     id: 'butternut-kip', name: 'Romige kip met butternut en champignons', type: 'hoofd',
-    minutes: 30, mealprep: true, keeps: 4,
+    minutes: 20, totalMinutes: 45, mealprep: true, phases: 'OOWBPPA', keeps: 4,
     optional: ['kookroom'],
     ingredients: [['kipfilet', 150], ['butternut', 250], ['champignons', 60], ['kookroom', 40], ['broccoli', 100],
       ['rijst', 60], ['olie', 5], ['peperzout', 0], ['nootmuskaat', 0]],
     steps: [
-      'Kook de rijst. Schil de butternut en snijd hem in blokjes van 2 cm.',
+      'Verwarm de oven op 200 °C. Halveer de butternut in de lengte, schep de pitten eruit en snijd hem met schil in schijven van 2–3 cm.',
+      'Leg de schijven op een bakplaat met een scheutje olie, peper en zout en bak 25–30 minuten tot ze zacht zijn.',
+      'Kook de rijst volgens de verpakking.',
       'Bak de kip in blokjes 5 minuten in de olie en haal uit de pan.',
-      'Bak de butternut en champignons 5 minuten, voeg een scheut water toe en laat 8 minuten garen met deksel.',
-      'Voeg de broccoli, de kip en de kookroom toe; laat nog 4 minuten zachtjes koken.',
-      'Kruid met peper, zout en nootmuskaat en serveer met de rijst.',
+      'Bak de champignons 5 minuten. Kook of stoom de broccoli 4 minuten.',
+      'Laat de butternut 5 minuten afkoelen, trek of snijd de schil eraf en snijd in blokjes.',
+      'Doe kip, butternut, broccoli en kookroom bij de champignons en laat 3–4 minuten zachtjes warm worden. Kruid met peper, zout en nootmuskaat en serveer met de rijst.',
     ],
+    tip: 'Te hard om te snijden? Prik er een paar gaatjes in en zet hem eerst 3–4 minuten in de microgolf. De gebakken schil mag je ook meeëten.',
   },
   {
     id: 'kip-wraps', name: 'Wraps met kip, komkommer en yoghurtsaus', type: 'hoofd',
-    minutes: 20, mealprep: true, keeps: 3, office: true,
+    minutes: 20, mealprep: true, phases: 'BSSA', keeps: 3, office: true,
     ingredients: [['wrap', 2], ['kipfilet', 130], ['komkommer', 60], ['wortel', 50], ['yoghurt', 50],
       ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
@@ -241,7 +245,7 @@ export const RECIPES = [
   },
   {
     id: 'pasta-kip-champignons', name: 'Pasta met kip in champignonroomsaus', type: 'hoofd',
-    minutes: 25, mealprep: true, keeps: 3,
+    minutes: 25, mealprep: true, phases: 'WBPPA', keeps: 3,
     optional: ['kookroom'],
     ingredients: [['kipfilet', 140], ['pasta', 80], ['champignons', 120], ['kookroom', 60], ['broccoli', 100],
       ['olie', 5], ['peperzout', 0]],
@@ -255,7 +259,7 @@ export const RECIPES = [
   },
   {
     id: 'chili-con-carne', name: 'Chili con carne met rijst', type: 'hoofd',
-    minutes: 30, mealprep: true, keeps: 4, freezes: true,
+    minutes: 30, mealprep: true, phases: 'WBPA', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 120], ['rijst', 65], ['kidneybonen', 80], ['mais', 50], ['passata', 150],
       ['wortel', 60], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
@@ -268,7 +272,7 @@ export const RECIPES = [
   },
   {
     id: 'frittata', name: 'Frittata met aardappel, courgette en ham', type: 'hoofd',
-    minutes: 30, mealprep: true, keeps: 3, office: true,
+    minutes: 30, mealprep: true, phases: 'WPSO', keeps: 3, office: true,
     ingredients: [['ei', 4], ['aardappel', 200], ['courgette', 100], ['hambeleg', 40], ['olie', 5],
       ['oregano', 0], ['peperzout', 0]],
     steps: [
@@ -367,7 +371,7 @@ export const RECIPES = [
   // =========================== AIRFRYER ===========================
   {
     id: 'airfryer-kip-krieltjes', name: 'Kippendij met krieltjes en broccoli uit de airfryer', type: 'hoofd',
-    minutes: 10, totalMinutes: 30, airfryer: true, mealprep: true, keeps: 4, office: true,
+    minutes: 10, totalMinutes: 30, airfryer: true, mealprep: true, phases: 'OSOO', keeps: 4, office: true,
     ingredients: [['kippendij', 170], ['krieltjes', 250], ['broccoli', 150], ['olie', 10], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       'Halveer de krieltjes, meng met de helft van de olie, peper en zout en bak 10 minuten op 200 °C.',
@@ -379,7 +383,7 @@ export const RECIPES = [
   },
   {
     id: 'airfryer-kipballetjes', name: 'Kipballetjes uit de airfryer met rijst en honing-soja', type: 'hoofd',
-    minutes: 15, totalMinutes: 25, airfryer: true, mealprep: true, keeps: 4, freezes: true, office: true,
+    minutes: 15, totalMinutes: 25, airfryer: true, mealprep: true, phases: 'WSOPA', keeps: 4, freezes: true, office: true,
     ingredients: [['kipgehakt', 150], ['rijst', 70], ['broccoli', 150], ['sojasaus', 15], ['honing', 10], ['olie', 3], ['sesam', 3]],
     steps: [
       'Kook de rijst volgens de verpakking.',

@@ -2,7 +2,8 @@ import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleI
 import * as store from '../store.js';
 import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
-import { recipeById, recipeMacros, scaledIngredients, displayAmount } from '../nutrition/planner.js';
+import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan } from '../nutrition/planner.js';
+import * as fs from '../nutrition/food-store.js';
 
 export function recipeLink(id, factor = 1, portions = 1) {
   const q = [factor !== 1 && `f=${factor}`, portions !== 1 && `n=${portions}`].filter(Boolean);
@@ -10,9 +11,10 @@ export function recipeLink(id, factor = 1, portions = 1) {
 }
 
 /** Lijnen "recept · aantal porties" voor een meal-prepbeurt (Vandaag en Week). */
-export const prepLines = (s) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
+export const prepLines = (s, monday) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
   h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted'))),
-  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} stuks`)) : null];
+  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} stuks`)) : null,
+  h('a', { class: 'btn ghost prep-go', href: `#/mealprep/${monday}/${s.when}` }, icon('play', 'accent'), 'Werkwijze in één keer')];
 
 const FILTERS = [
   ['alles', 'Alles', () => true],
@@ -97,4 +99,18 @@ export function renderRecipe(rerender, id, query) {
         rerender();
       },
     }, off ? 'Terug voorstellen in weekmenu' : 'Niet meer voorstellen'));
+}
+
+/** Werkwijze voor een meal-prepbeurt: alle gerechten in één keer (#/mealprep/<maandag>/<zondag|woensdag>). */
+export function renderPrep(monday, when) {
+  const session = prepSessions(fs.ensurePlan(monday)).find((s) => s.when === when);
+  if (!session) return h('div', { class: 'page' }, back(), h('p', {}, 'Geen meal prep gevonden.'));
+  const { shared, steps } = prepPlan(session);
+  return h('div', { class: 'page recipe' }, back(),
+    h('h1', {}, `Meal prep ${when}`),
+    h('p', { class: 'muted' }, `${session.items.map((i) => i.recipe.name).join(' + ')}${session.minutes ? ` · ± ${session.minutes} min` : ''}`),
+    shared.length ? h('div', { class: 'card' }, h('h2', {}, 'In één keer'), h('ul', { class: 'shared' }, shared.map((s) =>
+      h('li', {}, h('b', {}, s.name), ` ${s.parts.join(' + ')}. `, h('span', { class: 'muted' }, s.hint))))) : null,
+    h('div', { class: 'card' }, h('h2', {}, 'Werkwijze'), h('ol', { class: 'steps' }, steps.map((s) =>
+      h('li', {}, h('div', { class: 'small muted' }, s.recipe), s.text)))));
 }
