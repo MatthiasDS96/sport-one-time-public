@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion } from '../js/nutrition/free.js';
+import { treats, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -253,6 +253,21 @@ test('vrije modus: weekoverzicht en tekort', () => {
   eq(w.avg, 1800);
   eq(w.deficit, t.maintenance - 1800);
   ok(w.rows[1].logged === false, 'lege dag telt mee');
+});
+test('vrije modus: dagbudget schuift mee met de week (pizza op maandag → rest iets minder)', () => {
+  const rows = ['09', '10', '11', '12', '13', '14', '15'].map((d) => ({ date: `2026-11-${d}`, budget: 2000, eaten: 0, logged: false }));
+  rows[0] = { ...rows[0], eaten: 2600, logged: true };
+  eq(dayAllowance(rows, '2026-11-10'), { kcal: 1900, adj: -100 });
+  eq(dayAllowance(rows, '2026-11-09').adj, 0);
+  rows[1] = { ...rows[1], eaten: 5000, logged: true };
+  eq(dayAllowance(rows, '2026-11-11').adj, -400); // nooit meer dan 400 minder
+});
+test('vrije modus: voorstel uit het menu zonder wat al gegeten is, porties geschaald', () => {
+  const planned = [{ slot: 'ontbijt', kcal: 400 }, { slot: 'snack1', kcal: 150 }, { slot: 'middag', kcal: 600 }, { slot: 'snack2', kcal: 150 }, { slot: 'avond', kcal: 600 }];
+  const s = suggest(planned, [{ meal: 'ontbijt' }, { meal: 'ontbijt' }, { meal: 'tussendoor' }], 1215);
+  eq(s.slots, ['middag', 'snack2', 'avond']);
+  eq(s.factor, 0.9);
+  eq(suggest(planned, [], 100).factor, 0.6);
 });
 test('vrije modus: goede tussendoortjes tellen niet als snoepen', () => {
   eq(treats([{ meal: 'tussendoor', ok: true }, { meal: 'tussendoor' }, { meal: 'avond' }]), 1);

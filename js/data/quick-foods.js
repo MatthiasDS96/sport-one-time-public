@@ -14,6 +14,8 @@ const OWN = [
   { name: 'Granola met chocolade en melk (kom)', k: 310, p: 12, c: 42, f: 11 },
   { name: 'Cornflakes met melk (kom)', k: 240, p: 10, c: 42, f: 4 },
   { name: 'Yoghurt met fruit', k: 180, p: 8, c: 28, f: 4, ok: true },
+  { name: 'Skyr yoghurt natuur 0% vet (potje 150 g)', k: 95, p: 17, c: 6, f: 0, ok: true },
+  { name: 'Griekse yoghurt 0% vet (150 g)', k: 85, p: 15, c: 6, f: 0, ok: true },
   { name: 'Roerei (2 eieren)', k: 200, p: 14, c: 1, f: 15 },
   { name: 'Croissant', k: 230, p: 5, c: 26, f: 12 },
   { name: 'Pistolet met choco', k: 280, p: 7, c: 42, f: 9 },

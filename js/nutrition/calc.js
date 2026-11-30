@@ -1,10 +1,14 @@
 // Pure berekeningen rond energie en macro's (zelfde formules als de desktopversie: BodyCalc).
 
 export const GOALS = {
-  recomp: { label: 'Rustig afvallen + fitter worden', short: 'Rustig', adjust: -300, protein: 1.8, fat: 0.9 },
-  fatloss: { label: 'Sneller vet verliezen', short: 'Sneller', adjust: -500, protein: 2.2, fat: 0.8 },
-  maintain: { label: 'Op gewicht blijven', short: 'Op gewicht', adjust: 0, protein: 1.8, fat: 0.9 },
-  muscle: { label: 'Spiermassa opbouwen', short: 'Spieren', adjust: 250, protein: 2.0, fat: 0.9 },
+  recomp: { label: 'Rustig afvallen + fitter worden', short: 'Rustig', adjust: -300, protein: 1.8, fat: 0.9,
+    info: '± 300 kcal per dag minder dan je verbruikt: ± 0,25 kg per week. Goed vol te houden zonder honger, je spieren blijven en je wordt fitter. Aangeraden.' },
+  fatloss: { label: 'Sneller vet verliezen', short: 'Sneller', adjust: -500, protein: 2.2, fat: 0.8,
+    info: '± 500 kcal per dag minder: ± 0,45 kg per week. Sneller resultaat, maar meer honger en minder energie voor de training. Extra eiwit om je spieren te sparen.' },
+  maintain: { label: 'Op gewicht blijven', short: 'Op gewicht', adjust: 0, protein: 1.8, fat: 0.9,
+    info: 'Evenveel eten als je verbruikt: je gewicht blijft gelijk. Haal je je doelgewicht, dan schakelt de app hier vanzelf naar over.' },
+  muscle: { label: 'Spiermassa opbouwen', short: 'Spieren', adjust: 250, protein: 2.0, fat: 0.9,
+    info: '± 250 kcal per dag meer dan je verbruikt: je komt langzaam bij (± 0,25 kg per week), vooral spieren als je goed traint. Niet als je wil afvallen.' },
 };
 
 /** Leeftijd in jaren op een bepaalde datum (ISO-strings 'yyyy-mm-dd'). */
@@ -24,9 +28,9 @@ export function bmr(sex, weightKg, heightCm, age) {
 
 /** Stappen per dag buiten de trainingen (zittende job): basis van de activiteitsfactor. */
 export const STEPS = {
-  low: { short: 'Weinig', base: 1.2 },
-  mid: { short: 'Gemiddeld', base: 1.3 },
-  high: { short: 'Veel', base: 1.4 },
+  low: { short: 'Weinig', base: 1.2, info: 'Minder dan ± 5 000 stappen: thuiswerk, weinig wandelen.' },
+  mid: { short: 'Gemiddeld', base: 1.3, info: '± 5 000 tot 8 000 stappen: kantoor, boodschappen te voet.' },
+  high: { short: 'Veel', base: 1.4, info: 'Meer dan ± 8 000 stappen: veel te voet, rechtstaand werk.' },
 };
 
 /** Activiteitsfactor: stappen per dag + wat de trainingen er per week bij doen (± 350–400 kcal per training). */

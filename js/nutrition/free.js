@@ -18,6 +18,35 @@ export function freeBudget(t, activities = []) {
   return { kcal: t.kcal + Math.round(extra / 2), bonus: Math.round(extra / 2), burned: extra };
 }
 
+/**
+ * Dagbudget dat meeschuift met de week: wat je eerder deze week te veel (of te weinig) at, wordt verdeeld over
+ * vandaag en de resterende dagen. Hoogstens 400 kcal minder (niet uithongeren) en 200 meer per dag.
+ * @param rows freeWeek(...).rows; dagen zonder invoer tellen als "budget gehaald"
+ */
+export function dayAllowance(rows, date) {
+  const i = rows.findIndex((r) => r.date === date);
+  const over = rows.slice(0, i).reduce((s, r) => s + (r.logged ? r.eaten - r.budget : 0), 0);
+  const adj = Math.round(Math.max(-400, Math.min(200, -over / (rows.length - i))) / 10) * 10;
+  return { kcal: rows[i].budget + adj, adj };
+}
+
+/** Plan-slot → maaltijd in de vrije modus. */
+export const mealOfSlot = (slot) => (slot.startsWith('snack') ? 'tussendoor' : slot);
+
+/**
+ * Voorstel voor de rest van de dag uit het weekmenu: maaltijden die nog niet ingegeven zijn
+ * (per maaltijd vallen er evenveel voorstellen weg als er al dingen ingegeven zijn), porties geschaald naar wat er overblijft.
+ * @param planned [{ slot, kcal }] in menuvolgorde; @returns { slots, factor }
+ */
+export function suggest(planned, items, left) {
+  const count = {};
+  for (const x of items) count[x.meal || 'tussendoor'] = (count[x.meal || 'tussendoor'] || 0) + 1;
+  const rest = planned.filter((s) => { const m = mealOfSlot(s.slot); return !(count[m]-- > 0); });
+  const kcal = rest.reduce((s, x) => s + x.kcal, 0);
+  const factor = kcal ? Math.round(Math.max(0.6, Math.min(1.3, left / kcal)) * 20) / 20 : 1;
+  return { slots: rest.map((s) => s.slot), factor };
+}
+
 /** Totaal van wat ingegeven werd. */
 export const freeTotals = (items = []) => items.reduce((s, x) => ({ kcal: s.kcal + x.kcal, p: s.p + (x.p || 0), c: s.c + (x.c || 0), f: s.f + (x.f || 0) }),
   { kcal: 0, p: 0, c: 0, f: 0 });

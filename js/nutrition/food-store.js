@@ -142,12 +142,13 @@ function eatenItem(item) {
 }
 
 /** Iets anders gegeten; met `slot` hoort het bij een vrije maaltijd (die dan afgevinkt wordt). */
-export function addExtra(date, extra, slot) {
+export function addExtra(date, extra, slot, food) {
   const x = eatenItem(extra);
   withLog(date, (l) => {
     l.extras = [...(l.extras || []), slot ? { ...x, slot } : x];
     if (slot) l.eaten = { ...(l.eaten || {}), [slot]: true };
   });
+  remember(x, food);
 }
 
 export function removeExtra(date, index) {
@@ -202,6 +203,11 @@ export function setMode(mode) {
 export function addFood(date, item, meal, food) {
   const x = { ...eatenItem(item), meal, ...(food?.ok ? { ok: true } : {}) };
   withLog(date, (l) => { l.food = [...(l.food || []), x]; });
+  remember(x, food);
+}
+
+/** Onthouden voor "Recent" bij het zoeken (beide modi). */
+function remember(x, food) {
   const f = food || { name: x.name, k: x.kcal, p: x.p, c: x.c, f: x.f };
   store.update((s) => { s.myFoods = [f, ...(s.myFoods || []).filter((y) => y.name !== f.name)].slice(0, 40); });
 }

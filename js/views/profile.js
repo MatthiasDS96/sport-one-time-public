@@ -20,6 +20,8 @@ function profileForm(p, onSave, buttonText) {
   const target = h('input', { type: 'text', inputmode: 'decimal', value: p?.targetWeight != null ? String(p.targetWeight).replace('.', ',') : '', placeholder: 'optioneel' });
   const v = { sex: p?.sex || 'm', goal: p?.goal || 'recomp', steps: p?.steps || 'mid', days: [...(ts.training()?.days || ts.DEFAULT_TRAINING.days)] };
   const err = h('div', { class: 'error' });
+  const goalInfo = h('div', { class: 'small muted' }, GOALS[v.goal]?.info);
+  const stepInfo = h('div', { class: 'small muted' }, STEPS[v.steps]?.info);
 
   const save = () => {
     const b = fromBelgian(birth.value);
@@ -42,8 +44,9 @@ function profileForm(p, onSave, buttonText) {
     h('label', {}, 'Geboortedatum', birth),
     h('div', { class: 'two' }, h('label', {}, 'Lengte (cm)', height), h('label', {}, 'Gewicht (kg)', weight)),
     h('label', {}, 'Doelgewicht (kg)', target),
-    h('div', { class: 'label' }, 'Doel', segmented(Object.entries(GOALS).map(([k, g]) => [k, g.short]), (x) => v.goal === x, (x) => { v.goal = x; })),
-    h('div', { class: 'label' }, 'Stappen per dag (zonder training)', segmented(Object.entries(STEPS).map(([k, x]) => [k, x.short]), (x) => v.steps === x, (x) => { v.steps = x; })),
+    h('div', { class: 'label' }, 'Doel', segmented(Object.entries(GOALS).map(([k, g]) => [k, g.short]), (x) => v.goal === x, (x) => { v.goal = x; goalInfo.textContent = GOALS[x].info; }), goalInfo),
+    h('div', { class: 'label' }, 'Stappen per dag (zonder training)', segmented(Object.entries(STEPS).map(([k, x]) => [k, x.short]), (x) => v.steps === x, (x) => { v.steps = x; stepInfo.textContent = STEPS[x].info; }),
+      stepInfo, h('div', { class: 'small muted' }, 'Kies wat je op een gewone dag haalt. Een extra wandeling geef je apart in bij Vandaag ("Wandeling of sport gedaan").')),
     h('div', { class: 'label' }, 'Trainingsdagen', segmented(WEEKDAYS, (d) => v.days.includes(d), (d) => { v.days = toggleIn(v.days, d); })),
     err,
     h('button', { class: 'btn primary wide', onclick: save }, buttonText));

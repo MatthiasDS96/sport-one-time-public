@@ -1,8 +1,10 @@
-// Vrije modus: eten zelf ingeven t.o.v. een dagbudget (geen weekmenu, geen meal prep).
+// Vrije modus: eten zelf ingeven t.o.v. een dagbudget; het weekmenu blijft als voorstel.
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion } from '../nutrition/free.js';
+import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealOfSlot } from '../nutrition/free.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros } from '../nutrition/planner.js';
+import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
 import { mondayOf, dayName, today } from '../dates.js';
@@ -13,17 +15,19 @@ export function freeFood(date, rerender) {
   const t = fs.currentTargets();
   const items = fs.dayLog(date).food || [];
   const b = freeBudget(t, ts.activitiesOn(date));
+  const a = dayAllowance(fs.freeWeekOf(mondayOf(date)).rows, date);
   const tot = freeTotals(items);
-  const left = b.kcal - tot.kcal;
+  const left = a.kcal - tot.kcal;
   const snacks = treats(items);
   const out = [h('h2', { class: 'section' }, 'Voeding'),
     h('div', { class: 'card summary' },
-      ring(tot.kcal, b.kcal, { label: nl(tot.kcal), sub: `van ${nl(b.kcal)} kcal` }),
+      ring(tot.kcal, a.kcal, { label: nl(tot.kcal), sub: `van ${nl(a.kcal)} kcal` }),
       h('div', { class: 'summary-side' },
         h('div', { class: 'big-note' }, left >= 0 ? h('span', {}, h('b', {}, nl(left)), ' kcal over')
           : h('span', { class: 'warn' }, h('b', {}, nl(-left)), ' kcal te veel')),
         bar('Eiwit', tot.p, t.protein, 'var(--accent)'),
         h('div', { class: 'small muted' }, b.bonus ? `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).` : 'Extra beweging (wandelen, sport) geeft je wat meer budget.'),
+        a.adj ? h('div', { class: 'small muted' }, `${a.adj < 0 ? '−' : '+'}${nl(Math.abs(a.adj))} kcal omdat je eerder deze week ${a.adj < 0 ? 'meer' : 'minder'} at dan je budget.`) : null,
         snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null))];
   for (const [meal, label] of MEALS) {
     const mine = items.map((x, i) => [x, i]).filter(([x]) => (x.meal || 'tussendoor') === meal);
@@ -32,19 +36,53 @@ export function freeFood(date, rerender) {
       target: { remove: () => { fs.removeFood(date, i); rerender(); } } })));
   }
   out.push(h('button', { class: 'btn primary wide', onclick: () => foodSheet(date, rerender) }, icon('plus'), 'Eten toevoegen'),
-    h('p', { class: 'hint' }, items.length ? 'Een uitschieter is geen ramp: het weekgemiddelde telt (Eten).' : 'Geef in wat je eet: zoek in de lijst, online, of vul zelf in.'));
-  return out.flat();
+    suggestions(date, items, left, rerender),
+    h('p', { class: 'hint' }, items.length ? 'Een uitschieter is geen ramp: de rest van de week schuift je budget een beetje mee.' : 'Geef in wat je eet: zoek in de lijst, online, of vul zelf in.'));
+  return out.flat(Infinity).filter(Boolean);
 }
 
-/** Onderblad: zoeken (recent + lijst), online zoeken, portie kiezen of zelf invullen. */
-function foodSheet(date, rerender) {
+/** Voorstel uit het weekmenu voor wat nog niet gegeten is; afvinken = ingeven. */
+function suggestions(date, items, left, rerender) {
+  const plan = fs.ensurePlan(mondayOf(date));
+  const day = plan.days[date] || {};
+  const log = fs.dayLog(date);
+  const planned = SLOTS.filter((sl) => day[sl]).map((sl) => ({ slot: sl, kcal: entryMacros(plan, day[sl], log).kcal }));
+  const s = suggest(planned, items, left);
+  if (!s.slots.length) return null;
+  const x = String(s.factor).replace('.', ',');
+  return [h('h2', { class: 'section' }, 'Voorstel'),
+    h('p', { class: 'small muted' }, `Uit je weekmenu, enkel een idee: eet gerust iets anders. ${left <= 0 ? 'Je budget is op: neem enkel nog iets als je honger hebt, liefst een goed tussendoortje (skyr, fruit).'
+      : s.factor < 1 ? `Porties iets kleiner (× ${x}) zodat je binnen je budget blijft.` : s.factor > 1 ? `Porties iets groter (× ${x}): je hebt nog ruimte.` : ''}`),
+    s.slots.map((sl) => {
+      const e = day[sl];
+      const r = e.recipe && !e.free && recipeById(e.recipe);
+      const label = [e.post ? 'Na de training' : SLOT_LABELS[sl], e.batch ? h('span', { class: 'tag' }, 'meal prep') : null];
+      if (!r) return row({ slot: label, name: 'Vrij te kiezen', meta: `± ${nl(entryMacros(plan, e, log).kcal)} kcal`, target: () => foodSheet(date, rerender) });
+      const m = entryMacros(plan, e, log);
+      const k = (v) => Math.round(v * s.factor);
+      const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => {
+        fs.addFood(date, { name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) }, mealOfSlot(sl)); toast('Toegevoegd'); rerender();
+      } }, icon('check'));
+      return row({ check, slot: label, name: r.name, meta: `${nl(k(m.kcal))} kcal · ${k(m.p)} g eiwit`,
+        target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100) });
+    })];
+}
+
+/**
+ * Onderblad: zoeken (recent + lijst), online zoeken, portie kiezen of zelf invullen.
+ * Met `extra` ({ slot? }) voor het weekmenu: "Iets anders gegeten" of een vrije maaltijd invullen.
+ */
+export function foodSheet(date, rerender, extra) {
   const now = new Date();
-  const v = { meal: date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : 'avond' };
+  const v = { meal: extra ? (extra.slot ? null : 'tussendoor') : date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : 'avond' };
   const body = h('div');
-  const search = h('input', { type: 'search', placeholder: 'Zoek: choco, broodje, granola, ...', oninput: () => list() });
-  const close = sheet('Eten toevoegen', h('div', { class: 'form' },
-    h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; if (body.contains(search)) list(); })), body));
-  const add = (item, food) => { fs.addFood(date, item, v.meal, food); close(); toast('Toegevoegd'); rerender(); };
+  const search = h('input', { type: 'search', placeholder: 'Zoek: skyr, choco, pizza, ...', oninput: () => list() });
+  const close = sheet(extra ? (extra.slot ? 'Wat at je?' : 'Iets anders gegeten') : 'Eten toevoegen', h('div', { class: 'form' },
+    extra ? null : h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; if (body.contains(search)) list(); })), body));
+  const add = (item, food) => {
+    if (extra) fs.addExtra(date, item, extra.slot, food); else fs.addFood(date, item, v.meal, food);
+    close(); toast('Toegevoegd'); rerender();
+  };
   const sub = (x) => `${nl(x.k)} kcal${x.per ? ' per 100 g' : ''}${x.p ? ` · ${x.p} g eiwit` : ''}`;
   const option = (x) => ({ title: x.name, sub: sub(x), onClick: () => amount(x) });
   const backBtn = () => h('button', { class: 'btn ghost', onclick: () => list() }, icon('back'), 'Terug');
@@ -122,6 +160,7 @@ export function renderFreeWeek(rerender, mondayParam) {
         h('p', { class: 'small muted' }, w.deficit > 0
           ? `Tekort deze week: ± ${nl(w.deficit)} kcal, dat is ± ${nl(w.fatGrams)} g vet (op ${logged} ingevulde ${logged === 1 ? 'dag' : 'dagen'}).`
           : 'Deze week at je gemiddeld meer dan je verbrandt. Geen ramp: een paar dagen iets minder en het komt goed.'),
+        monday === thisMonday ? h('p', { class: 'small muted' }, `Om je weekdoel te halen: ± ${nl(dayAllowance(w.rows, today()).kcal)} kcal per dag vanaf vandaag (de voorstellen bij Vandaag passen zich aan).`) : null,
       ] : h('p', { class: 'muted' }, 'Nog niets ingegeven deze week. Dat doe je bij Vandaag.')),
     h('div', { class: 'card' }, w.rows.map((r, i) => h('a', { href: `#/vandaag/${r.date}`, style: { display: 'block' } },
       h('div', { class: 'bar' }, h('div', { class: 'bar-head' }, h('span', {}, dayName(i)),

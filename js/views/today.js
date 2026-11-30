@@ -1,13 +1,13 @@
-import { h, icon, ring, bar, nl, sheet, toast, pageHead, choices, segmented } from '../ui.js';
+import { h, icon, ring, bar, nl, sheet, toast, pageHead, choices } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
-import { OFFICE_OPTIONS, FAMILY_OPTIONS, EXTRA_FOODS } from '../data/recipes.js';
+import { OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
-import { freeFood } from './free.js';
+import { freeFood, foodSheet } from './free.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove } */
 export function row({ check, slot, name, meta, target, done }) {
@@ -32,7 +32,7 @@ export function renderToday(rerender, dateParam) {
   page.append(h('h2', { class: 'section first' }, 'Training'),
     tday ? dayCard(tday, true) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
       h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
-    ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
+    ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
     h('button', { class: 'btn ghost wide', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Wandeling of sport gedaan'));
@@ -75,7 +75,7 @@ export function renderToday(rerender, dateParam) {
     if (entry.free) {
       const ate = (log.extras || []).filter((x) => x.slot === slot);
       page.append(row({ check, done: eaten, slot: [SLOT_LABELS[slot], h('span', { class: 'tag' }, 'vrij')], name: ate.length ? ate.map((x) => x.name).join(', ') : 'Vrije maaltijd',
-        meta: ate.length ? `${nl(ate.reduce((s, x) => s + x.kcal, 0))} kcal` : 'Pizza, restaurant, ... Tik om in te vullen wat je at', target: () => addExtraSheet(date, rerender, slot) }));
+        meta: ate.length ? `${nl(ate.reduce((s, x) => s + x.kcal, 0))} kcal` : 'Pizza, restaurant, ... Tik om in te vullen wat je at', target: () => foodSheet(date, rerender, { slot }) }));
     } else if (entry.family) {
       const opt = familyOption(log.family);
       page.append(row({ check, done: eaten, slot: [icon('heart', 'tiny'), ' Avond · bij familie'], name: opt.name,
@@ -93,10 +93,10 @@ export function renderToday(rerender, dateParam) {
 
   const extras = log.extras || [];
   if (extras.length) {
-    page.append(h('h2', { class: 'section' }, 'Extra gegeten'), extras.map((x, i) => row({ name: x.name, done: true,
+    page.append(h('h2', { class: 'section' }, 'Extra gegeten'), ...extras.map((x, i) => row({ name: x.name, done: true,
       meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`, target: { remove: redo(() => fs.removeExtra(date, i)) } })));
   }
-  page.append(h('button', { class: 'btn ghost wide', onclick: () => addExtraSheet(date, rerender) }, icon('plus'), 'Iets anders gegeten'),
+  page.append(h('button', { class: 'btn ghost wide', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten'),
     h('p', { class: 'hint' }, 'Vink een maaltijd af als je ze gegeten hebt. Tik op de naam voor het recept.'));
   return page;
 }
@@ -127,38 +127,4 @@ function chooseFamily(date, rerender) {
     title: `${o.name} · ± ${nl(o.k)} kcal`, sub: o.tip, on: current === o.id,
     onClick: () => { fs.setFamily(date, o.id); close(); rerender(); toast('Genoteerd'); },
   }))));
-}
-
-function addExtraSheet(date, rerender, slot) {
-  const field = (placeholder) => h('input', { type: 'text', inputmode: 'decimal', placeholder });
-  const name = h('input', { type: 'text', placeholder: 'bv. pizza, pintje' });
-  const f = { kcal: field('kcal'), p: field('g'), c: field('g'), f: field('g') };
-  const err = h('div', { class: 'error' });
-  const v = { food: null, portion: 1 };
-  // gekozen gerecht × portie invullen (blijft daarna met de hand aan te passen)
-  const fill = () => {
-    if (!v.food) return;
-    const x = v.portion;
-    name.value = x === 1 ? v.food.name : `${v.food.name} × ${String(x).replace('.', ',')}`;
-    f.kcal.value = Math.round(v.food.k * x);
-    for (const k of ['p', 'c', 'f']) f[k].value = Math.round(v.food[k] * x);
-  };
-  const close = sheet(slot ? 'Wat at je?' : 'Iets anders gegeten', h('div', { class: 'form' },
-    h('div', { class: 'label' }, 'Kies een gerecht (schatting)',
-      segmented(EXTRA_FOODS.map((x) => [x, x.name]), (x) => v.food === x, (x) => { v.food = x; fill(); }, true)),
-    h('div', { class: 'label' }, 'Portie', segmented([[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2']], (x) => v.portion === x, (x) => { v.portion = x; fill(); })),
-    h('label', {}, 'Wat', name),
-    h('div', { class: 'two' }, h('label', {}, 'Kcal', f.kcal), h('label', {}, 'Eiwit (g)', f.p)),
-    h('div', { class: 'two' }, h('label', {}, 'Koolhydraten (g)', f.c), h('label', {}, 'Vet (g)', f.f)),
-    h('p', { class: 'small muted' }, 'Staat het er niet tussen? Typ zelf een naam en de kcal (op de verpakking of via een zoekopdracht). Eiwit, koolhydraten en vet mogen leeg blijven.'),
-    err,
-    h('button', {
-      class: 'btn primary wide',
-      onclick: () => {
-        try {
-          fs.addExtra(date, { name: name.value, kcal: f.kcal.value, p: f.p.value, c: f.c.value, f: f.f.value }, slot);
-          close(); rerender();
-        } catch (e) { err.textContent = e.message; }
-      },
-    }, 'Toevoegen')));
 }
