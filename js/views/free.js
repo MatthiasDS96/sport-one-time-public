@@ -76,14 +76,16 @@ export function foodSheet(date, rerender, extra) {
   const now = new Date();
   const v = { meal: extra ? (extra.slot ? null : 'tussendoor') : date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : 'avond' };
   const body = h('div');
-  const search = h('input', { type: 'search', placeholder: 'Zoek: skyr, choco, pizza, ...', oninput: () => list() });
+  // zoekveld blijft in de pagina staan (anders sluit iOS bij elke letter het toetsenbord), enkel de resultaten wisselen
+  const search = h('input', { type: 'search', placeholder: 'Zoek: skyr, choco, pizza, ...', enterkeyhint: 'search', oninput: () => list() });
+  const results = h('div', { class: 'food-results' });
   const close = sheet(extra ? (extra.slot ? 'Wat at je?' : 'Iets anders gegeten') : 'Eten toevoegen', h('div', { class: 'form' },
     extra ? null : h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; if (body.contains(search)) list(); })), body));
   const add = (item, food) => {
     if (extra) fs.addExtra(date, item, extra.slot, food); else fs.addFood(date, item, v.meal, food);
     close(); toast('Toegevoegd'); rerender();
   };
-  const sub = (x) => `${nl(x.k)} kcal${x.per ? ' per 100 g' : ''}${x.p ? ` · ${x.p} g eiwit` : ''}`;
+  const sub = (x) => `${nl(x.k)} kcal${x.per ? ' per 100 g' : ''}${x.p ? ` · ${String(x.p).replace('.', ',')} g eiwit` : ''}`;
   const option = (x) => ({ title: x.name, sub: sub(x), onClick: () => amount(x) });
   const backBtn = () => h('button', { class: 'btn ghost', onclick: () => list() }, icon('back'), 'Terug');
 
@@ -92,13 +94,14 @@ export function foodSheet(date, rerender, extra) {
     const recent = fs.recentFoods();
     const all = [...recent, ...QUICK_FOODS.filter((x) => !recent.some((r) => r.name === x.name))];
     const found = q ? matchFoods(q, all).slice(0, 30) : null;
-    body.replaceChildren(search,
+    if (!body.contains(search)) body.replaceChildren(search, results);
+    results.replaceChildren(...[
       q || v.meal !== 'tussendoor' ? null : h('div', { class: 'label' }, 'Goede tussendoortjes', choices(QUICK_FOODS.filter((x) => x.ok).map(option))),
       q ? null : recent.length ? h('div', { class: 'label' }, 'Recent', choices(recent.slice(0, 8).map(option))) : null,
       h('div', { class: 'label' }, q ? `${found.length ? '' : 'Niets gevonden in de lijst. '}` : 'Veel gegeten', choices((found || QUICK_FOODS).map(option))),
       h('div', { class: 'btn-row' },
         q.length >= 2 ? h('button', { class: 'btn ghost', onclick: () => online(q) }, icon('search'), 'Online zoeken') : null,
-        h('button', { class: 'btn ghost', onclick: () => manual(q) }, icon('plus'), 'Zelf invullen')));
+        h('button', { class: 'btn ghost', onclick: () => manual(q) }, icon('plus'), 'Zelf invullen'))].filter(Boolean));
   }
 
   async function online(q) {
