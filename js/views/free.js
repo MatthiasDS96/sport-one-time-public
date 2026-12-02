@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealOfSlot } from '../nutrition/free.js';
+import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -46,25 +46,28 @@ function suggestions(date, items, left, rerender) {
   const plan = fs.ensurePlan(mondayOf(date));
   const day = plan.days[date] || {};
   const log = fs.dayLog(date);
-  const planned = SLOTS.filter((sl) => day[sl]).map((sl) => ({ slot: sl, kcal: entryMacros(plan, day[sl], log).kcal }));
-  const s = suggest(planned, items, left);
+  const planned = SLOTS.filter((sl) => day[sl]).map((sl) => ({ slot: sl, name: !day[sl].free && recipeById(day[sl].recipe)?.name, kcal: entryMacros(plan, day[sl], log).kcal }));
+  const s = suggest(planned, items, left, log.skip);
+  const now = new Date();
+  const meal = (sl) => mealFor(sl, date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : null);
   if (!s.slots.length) return null;
   const x = String(s.factor).replace('.', ',');
   return [h('h2', { class: 'section' }, 'Voorstel'),
-    h('p', { class: 'small muted' }, `Uit je weekmenu, enkel een idee: eet gerust iets anders. ${left <= 0 ? 'Je budget is op: neem enkel nog iets als je honger hebt, liefst een goed tussendoortje (skyr, fruit).'
+    h('p', { class: 'small muted' }, `Uit je weekmenu, enkel een idee: eet gerust iets anders of op een ander moment. Vink af wat je at, het kruisje haalt een voorstel weg. ${left <= 0 ? 'Je budget is op: neem enkel nog iets als je honger hebt, liefst een goed tussendoortje (skyr, fruit).'
       : s.factor < 1 ? `Porties iets kleiner (× ${x}) zodat je binnen je budget blijft.` : s.factor > 1 ? `Porties iets groter (× ${x}): je hebt nog ruimte.` : ''}`),
     s.slots.map((sl) => {
       const e = day[sl];
       const r = e.recipe && !e.free && recipeById(e.recipe);
+      const remove = () => { fs.skipSuggestion(date, sl); rerender(); };
       const label = [e.post ? 'Na de training' : SLOT_LABELS[sl], e.batch ? h('span', { class: 'tag' }, 'meal prep') : null];
-      if (!r) return row({ slot: label, name: 'Vrij te kiezen', meta: `± ${nl(entryMacros(plan, e, log).kcal)} kcal`, target: () => foodSheet(date, rerender) });
+      if (!r) return row({ slot: label, name: 'Vrij te kiezen', meta: `± ${nl(entryMacros(plan, e, log).kcal)} kcal`, target: () => foodSheet(date, rerender), remove });
       const m = entryMacros(plan, e, log);
       const k = (v) => Math.round(v * s.factor);
       const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => {
-        fs.addFood(date, { name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) }, mealOfSlot(sl)); toast('Toegevoegd'); rerender();
+        fs.addFood(date, { name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) }, meal(sl), null, sl); toast('Toegevoegd'); rerender();
       } }, icon('check'));
       return row({ check, slot: label, name: r.name, meta: `${nl(k(m.kcal))} kcal · ${k(m.p)} g eiwit`,
-        target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100) });
+        target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100), remove });
     })];
 }
 

@@ -34,17 +34,21 @@ export function dayAllowance(rows, date) {
 export const mealOfSlot = (slot) => (slot.startsWith('snack') ? 'tussendoor' : slot);
 
 /**
- * Voorstel voor de rest van de dag uit het weekmenu: maaltijden die nog niet ingegeven zijn
- * (per maaltijd vallen er evenveel voorstellen weg als er al dingen ingegeven zijn), porties geschaald naar wat er overblijft.
- * @param planned [{ slot, kcal }] in menuvolgorde; @returns { slots, factor }
+ * Voorstel uit het weekmenu: blijft staan tot je het zelf afvinkt (item met `from` = slot; oude items: zelfde naam)
+ * of wegdoet (`skip`). Ander eten laat de voorstellen staan; porties geschaald naar wat er overblijft.
+ * @param planned [{ slot, name, kcal }] in menuvolgorde; @returns { slots, factor }
  */
-export function suggest(planned, items, left) {
-  const count = {};
-  for (const x of items) count[x.meal || 'tussendoor'] = (count[x.meal || 'tussendoor'] || 0) + 1;
-  const rest = planned.filter((s) => { const m = mealOfSlot(s.slot); return !(count[m]-- > 0); });
+export function suggest(planned, items, left, skip = []) {
+  const rest = planned.filter((s) => !skip.includes(s.slot) && !items.some((x) => (x.from ? x.from === s.slot : x.name === s.name)));
   const kcal = rest.reduce((s, x) => s + x.kcal, 0);
   const factor = kcal ? Math.round(Math.max(0.6, Math.min(1.3, left / kcal)) * 20) / 20 : 1;
   return { slots: rest.map((s) => s.slot), factor };
+}
+
+/** Maaltijd bij het afvinken van een voorstel: later op de dag gegeten (middagmaal 's avonds) = die latere maaltijd. */
+export function mealFor(slot, now) {
+  const m = mealOfSlot(slot), order = MEALS.map(([k]) => k);
+  return m !== 'tussendoor' && now !== 'tussendoor' && order.indexOf(now) > order.indexOf(m) ? now : m;
 }
 
 /** Totaal van wat ingegeven werd. */

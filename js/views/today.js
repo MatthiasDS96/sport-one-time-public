@@ -9,14 +9,14 @@ import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
 import { freeFood, foodSheet } from './free.js';
 
-/** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove } */
-export function row({ check, slot, name, meta, target, done }) {
+/** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
+export function row({ check, slot, name, meta, target, done, remove = target?.remove }) {
   const body = [slot ? h('div', { class: 'meal-slot' }, slot) : null, h('div', { class: 'meal-name' }, name), h('div', { class: 'meal-meta' }, meta)];
   return h('div', { class: `meal ${done ? 'done' : ''}` }, check,
     typeof target === 'string' ? h('a', { class: 'meal-body', href: target }, body)
       : typeof target === 'function' ? h('button', { class: 'meal-body', onclick: target }, body)
         : h('div', { class: 'meal-body' }, body),
-    target?.remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: target.remove }, icon('x')) : icon('chevronR', 'muted'));
+    remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: remove }, icon('x')) : icon('chevronR', 'muted'));
 }
 
 export function renderToday(rerender, dateParam) {

@@ -200,8 +200,8 @@ export function setMode(mode) {
 }
 
 /** Wat je at toevoegen (`item` = { name, kcal, p, c, f }); `food` (het voedingsmiddel zelf) komt bij Recent. */
-export function addFood(date, item, meal, food) {
-  const x = { ...eatenItem(item), meal, ...(food?.ok ? { ok: true } : {}) };
+export function addFood(date, item, meal, food, from) {
+  const x = { ...eatenItem(item), meal, ...(food?.ok ? { ok: true } : {}), ...(from ? { from } : {}) };
   withLog(date, (l) => { l.food = [...(l.food || []), x]; });
   remember(x, food);
 }
@@ -210,6 +210,11 @@ export function addFood(date, item, meal, food) {
 function remember(x, food) {
   const f = food || { name: x.name, k: x.kcal, p: x.p, c: x.c, f: x.f };
   store.update((s) => { s.myFoods = [f, ...(s.myFoods || []).filter((y) => y.name !== f.name)].slice(0, 40); });
+}
+
+/** Voorstel (slot uit het weekmenu) voor die dag wegdoen in de vrije modus. */
+export function skipSuggestion(date, slot) {
+  withLog(date, (l) => { l.skip = [...(l.skip || []), slot]; });
 }
 
 export function removeFood(date, index) {
