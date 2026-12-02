@@ -4,6 +4,7 @@ import {
   CHAINS, CATEGORIES, EQUIPMENT, EXERCISES, byCode, ladder, hasEquipment, videoUrl, steps, targetText, BAND_LABELS, BANDS,
 } from '../training/catalog.js';
 import { trainingTabs } from './training.js';
+import { bodyMap, bodyLegend } from './body.js';
 
 export function renderExercises() {
   const t = ts.training();
@@ -28,6 +29,7 @@ export function renderExercise(rerender, code) {
   if (!e) return h('div', { class: 'page' }, back(), h('p', {}, 'Oefening niet gevonden.'));
   const level = e.chain ? t.levels[e.chain] : null;
   const isCurrent = level?.code === e.code;
+  const map = bodyMap(e.muscles);
   const list = (title, items, cls) => (items.length ? h('div', { class: `card ${cls}` }, h('h2', {}, title), h('ul', { class: 'bullets' }, items.map((s) => h('li', {}, s)))) : null);
 
   const page = h('div', { class: 'page recipe' }, back(),
@@ -38,6 +40,7 @@ export function renderExercise(rerender, code) {
         chip(e.equipment.length ? e.equipment.map((q) => EQUIPMENT[q]).join(', ') : 'Geen materiaal nodig'),
         isCurrent ? chip('Jouw niveau', 'accent') : null),
       e.muscles ? h('p', { class: 'small' }, h('b', {}, 'Spieren: '), e.muscles) : null),
+    map ? h('div', { class: 'card' }, h('h2', {}, 'Welke spieren je voelt'), map, bodyLegend()) : null,
     h('a', { class: 'btn primary wide', href: videoUrl(e), target: '_blank', rel: 'noopener' }, icon('play'), 'Bekijk voorbeeldvideo'),
     h('div', { class: 'card' }, h('h2', {}, 'Zo doe je het'), h('ol', { class: 'steps' }, steps(e).map((s) => h('li', {}, s)))),
     list('Tips', e.tips, 'tip'),

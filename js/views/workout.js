@@ -2,6 +2,7 @@
 import { h, icon, ring, progress } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import { BLOCKS, itemTarget, bandText, previousSets } from '../training/library.js';
+import { bodyMap } from './body.js';
 
 const DRAFT_KEY = 'sport-web-draft';
 let run = null;          // lopende training
@@ -36,6 +37,8 @@ function buildSteps(w) {
 let audio = null;
 function beep(freq = 880, ms = 180) {
   try {
+    // 'ambient' = mengen met Spotify e.d. i.p.v. de muziek te pauzeren (iOS 16.4+)
+    if (!audio && navigator.audioSession) navigator.audioSession.type = 'ambient';
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator();
     const g = audio.createGain();
@@ -127,6 +130,7 @@ function workScreen(w, step, item, rerender) {
     h('div', { class: 'wo-target' }, isSet ? `Set ${step.set} van ${item.sets} · doel ${item.min === item.max ? item.min : `${item.min}–${item.max}`}${timed ? ' s' : ''}${ex.perSide ? ' per kant' : ''}` : itemTarget(item)),
     item.note ? h('div', { class: 'small muted center' }, item.note) : null,
     item.band ? h('div', { class: 'chip accent wo-band' }, bandText(item)) : null,
+    isSet ? bodyMap(ex.muscles, { small: true }) : null,
   ];
 
   if (isSet) {

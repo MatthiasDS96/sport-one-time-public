@@ -10,6 +10,7 @@ import {
   shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
+import { muscleZones } from '../js/training/muscles.js';
 
 const results = [];
 function test(name, fn) {
@@ -577,6 +578,12 @@ test('ander menu enkel do–zo: ma–wo, meal prep zondag en eerste boodschappen
   const first = new Set(Object.entries(p.days).flatMap(([d, day]) => ['middag', 'avond'].filter((sl) => day[sl]?.recipe && firstPart(p, d, day[sl])).map((sl) => day[sl].recipe)));
   for (const b of p.batches.filter((x) => x.when === 'woensdag')) ok(!first.has(b.recipe), `${b.recipe} al in ma–wo`);
   eq(freeCount(p), freeCount(old));
+});
+test('spierkaart: hoofdspier en meehelpers', () => {
+  const z = muscleZones('Borst, schouders, triceps');
+  eq(z.chest, 2); eq(z.delts, 1); eq(z.rearDelts, 1); eq(z.triceps, 1); eq(z.quads, undefined);
+  eq(muscleZones('Rug, biceps, achterste schouders').lats, 2);
+  for (const e of EXERCISES) if (e.muscles && !/^(conditie|evenwicht)/i.test(e.muscles)) ok(Object.keys(muscleZones(e.muscles)).length, `${e.code} zonder spierkaart`);
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =
