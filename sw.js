@@ -1,6 +1,6 @@
 // Service worker: bewaart de app op het toestel zodat ze zonder internet werkt.
 // Verhoog VERSION bij elke nieuwe versie, dan haalt de telefoon de nieuwe bestanden op.
-const VERSION = 'sport-v32';
+const VERSION = 'sport-v33';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/dates.js',
@@ -14,7 +14,9 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' → niet de HTTP-cache van de browser (GitHub Pages: 10 min), anders blijft een oude versie hangen
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -28,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   // enkel de app zelf (zelfde herkomst); online zoekresultaten e.d. niet bewaren
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // altijd bij de server nagaan of er een nieuwere versie is
       .then((res) => {
         // site even weg (bv. 404)? dan de bewaarde versie gebruiken
         if (!res.ok) return caches.match(e.request, { ignoreSearch: true }).then((c) => c || res);
