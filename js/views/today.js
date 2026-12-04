@@ -30,7 +30,7 @@ export function renderToday(rerender, dateParam) {
   const tday = ts.dayOn(date);
   const next = ts.training().plan.days.find((d) => d.date > date);
   page.append(h('h2', { class: 'section first' }, 'Training'),
-    tday ? dayCard(tday, true) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
+    tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
       h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,

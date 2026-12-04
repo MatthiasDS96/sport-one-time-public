@@ -14,6 +14,21 @@ const STATUS = {
 const statusChip = (st) => h('span', { class: `status ${STATUS[st][1]}` }, STATUS[st][0]);
 const startButton = (date) => h('a', { class: 'btn primary wide', href: `#/training/doe/${date}` }, icon('dumbbell'), 'START TRAINING');
 
+/** Knop om boven- en onderlichaam te wisselen (enkel geplande dagen vanaf vandaag). */
+function swapButton(day, rerender) {
+  if (day.date < today() || !SWAP[day.workout] || !ts.isOpen(ts.statusOn(day.date))) return null;
+  return h('button', {
+    class: 'btn ghost wide',
+    onclick: () => {
+      try {
+        const other = ts.swapDay(day.date);
+        toast(other ? `Gewisseld met ${dayName(dayIndex(other)).toLowerCase()} ${parse(other).getDate()}` : 'Gewisseld');
+        rerender();
+      } catch (e) { toast(e.message); }
+    },
+  }, icon('swap'), `Wissel naar ${workoutName(SWAP[day.workout]).toLowerCase()}`);
+}
+
 export const trainingTabs = (active) => tabs([['#/training', 'Schema'], ['#/oefeningen', 'Oefeningen']], active);
 
 export function renderTrainingWeek(rerender, mondayParam) {
@@ -38,13 +53,13 @@ export function renderTrainingWeek(rerender, mondayParam) {
       tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.length}`, 'deze week'),
       tile(ts.streak(), 'trainingen op rij'),
       tile(Object.values(t.sessions).filter((s) => s.status !== 'SKIPPED').length, 'in totaal')),
-    days.length ? days.map((d) => dayCard(d))
+    days.length ? days.map((d) => dayCard(d, false, rerender))
       : h('div', { class: 'card' }, h('p', { class: 'muted' }, first ? `Je schema start op ${longDate(first.date)}.` : 'Deze week valt buiten je schema.')),
     h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));
 }
 
 /** Kaart van één trainingsdag; big = met startknop (op Vandaag). */
-export function dayCard(day, big = false) {
+export function dayCard(day, big = false, rerender = () => {}) {
   const w = ts.resolveDay(day);
   const st = ts.statusOn(day.date);
   const isToday = day.date === today();
@@ -55,7 +70,7 @@ export function dayCard(day, big = false) {
         h('div', { class: 'tc-title' }, w.title),
         h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`)),
       statusChip(st)),
-    ts.isOpen(st) && (isToday || big) ? startButton(day.date) : null);
+    ts.isOpen(st) && (isToday || big) ? [startButton(day.date), swapButton(day, rerender)] : null);
 }
 
 export function renderTrainingDay(rerender, date) {
@@ -83,16 +98,7 @@ export function renderTrainingDay(rerender, date) {
       h('div', { class: 'btn-row' },
         st !== 'skipped' ? h('button', { class: 'btn ghost', onclick: () => skipSheet(date, rerender) }, 'Overslaan') : null,
         date >= today() && ts.freeDaysToMove(date).length ? h('button', { class: 'btn ghost', onclick: () => moveSheet(date) }, 'Verplaatsen') : null),
-      date >= today() && SWAP[day.workout] ? h('button', {
-        class: 'btn ghost wide',
-        onclick: () => {
-          try {
-            const other = ts.swapDay(date);
-            toast(other ? `Gewisseld met ${dayName(dayIndex(other)).toLowerCase()} ${parse(other).getDate()}` : 'Gewisseld');
-            rerender();
-          } catch (e) { toast(e.message); }
-        },
-      }, icon('swap'), `Wissel naar ${workoutName(SWAP[day.workout]).toLowerCase()}`) : null,
+      swapButton(day, rerender),
       h('p', { class: 'hint' }, '"Gedaan" vinkt de training af zonder sets in te geven.'));
   } else {
     const info = sub ? `Vervangen door ${ACTIVITIES[sub.type].label.toLowerCase()} (${sub.minutes} min, ± ${nl(sub.kcal)} kcal).`
