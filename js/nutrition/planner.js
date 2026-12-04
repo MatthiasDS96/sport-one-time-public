@@ -202,7 +202,7 @@ function inSeason(recipe, iso) {
   return (!recipe.months || recipe.months.includes(m)) && recipe.ingredients.every(([id]) => !FOODS[id].months || FOODS[id].months.includes(m));
 }
 
-function available(settings, iso) {
+export function available(settings, iso) {
   const excluded = new Set(settings.excluded || []);
   return RECIPES.filter((r) => !excluded.has(r.id) && inSeason(r, iso));
 }
@@ -451,7 +451,7 @@ export function swapMeal(plan, date, slot, settings, t, nextId) {
     batch.factor = factor;
     for (const sl of batch.slots) p.days[sl.date][sl.slot] = { recipe: next.id, factor, batch: batch.id };
   } else {
-    p.days[date][slot] = { recipe: next.id, factor };
+    p.days[date][slot] = { recipe: next.id, factor, ...(entry.post ? { post: true } : {}) };
   }
   return p;
 }

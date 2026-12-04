@@ -4,7 +4,7 @@ import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, f
 import { mondayOf, addDays, dayName, dayIndex, shortDate, parse, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
-import { renderFreeWeek } from './free.js';
+import { renderFreeWeek, recipeSheet } from './free.js';
 
 export function renderWeek(rerender, mondayParam) {
   if (fs.isFree()) return renderFreeWeek(rerender, mondayParam);
@@ -75,7 +75,7 @@ function line(plan, date, slot, log, rerender) {
       eaten ? icon('check', 'tiny accent') : null, r.name, e.batch ? h('span', { class: 'tag' }, 'prep') : null,
       h('span', { class: 'muted small' }, ` ${nl(entryMacros(plan, e, log).kcal)}`)),
     slot.startsWith('snack') || slot === 'ontbijt'
-      ? h('button', { class: 'icon-btn small-btn', 'aria-label': 'Wissel', onclick: () => { fs.swap(plan.monday, date, slot); toast('Gewisseld'); rerender(); } }, icon('swap'))
+      ? h('button', { class: 'icon-btn small-btn', 'aria-label': 'Wissel', onclick: () => recipeSheet(plan, date, slot, rerender) }, icon('swap'))
       : btn);
 }
 

@@ -3,7 +3,7 @@ import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segm
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor } from '../nutrition/free.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros } from '../nutrition/planner.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
@@ -67,8 +67,26 @@ function suggestions(date, items, left, rerender) {
         fs.addFood(date, { name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) }, meal(sl), null, sl); toast('Toegevoegd'); rerender();
       } }, icon('check'));
       return row({ check, slot: label, name: r.name, meta: `${nl(k(m.kcal))} kcal · ${k(m.p)} g eiwit`,
-        target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100), remove });
+        target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100), remove,
+        action: h('button', { class: 'icon-btn', 'aria-label': 'Iets anders kiezen', onclick: () => recipeSheet(plan, date, sl, rerender) }, icon('swap')) });
     })];
+}
+
+/**
+ * Ander voorstel kiezen voor een maaltijd uit het weekmenu (zelfde soort; favorieten zoals skyr of rijstwafels met
+ * fruit bovenaan). Bij meal prep wisselen alle porties mee. Ook gebruikt in het weekmenu.
+ */
+export function recipeSheet(plan, date, slot, rerender) {
+  const e = plan.days[date][slot];
+  const cur = recipeById(e.recipe);
+  const list = available(fs.foodSettings(), date).filter((r) => r.type === cur.type && r.id !== cur.id
+    && (e.post || !r.postWorkout) && (!e.batch || r.mealprep) && (cur.type !== 'ontbijt' || !!r.lunchbox === !!cur.lunchbox))
+    .sort((a, b) => !!b.prefer - !!a.prefer || !!b.postWorkout - !!a.postWorkout || a.name.localeCompare(b.name, 'nl'));
+  const pick = (id) => () => { fs.swap(plan.monday, date, slot, id); close(); toast(e.batch ? 'Meal prep aangepast (alle porties)' : 'Aangepast'); rerender(); };
+  const close = sheet(`Kies ${SLOT_LABELS[slot].toLowerCase()}`, h('div', {},
+    e.batch ? h('p', { class: 'small muted' }, 'Dit is meal prep: alle porties van dit gerecht wisselen mee.') : null,
+    choices([{ title: 'Verras me', sub: 'De app kiest iets anders.', onClick: pick(undefined) },
+      ...list.map((r) => ({ title: r.name, sub: [cur.type === 'snack' ? `± ${nl(recipeMacros(r).kcal)} kcal` : r.minutes ? `± ${r.minutes} min` : '', r.prefer ? 'favoriet' : ''].filter(Boolean).join(' · '), onClick: pick(r.id) }))])));
 }
 
 /** Ingegeven eten aanpassen: naam, kcal, eiwit en (vrije modus) de maaltijd. `list` = 'food' of 'extras'. */
