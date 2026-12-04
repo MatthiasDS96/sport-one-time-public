@@ -465,6 +465,17 @@ export const RECIPES = [
     ingredients: [['banaan', 1], ['pindakaas', 15]],
     steps: ['Snijd de banaan in schijfjes en doe er een lepel pindakaas op (of dip).'],
   },
+  // prefer: vaste favorieten, krijgen voorrang in het weekmenu
+  {
+    id: 'snack-skyr-fruit', name: 'Skyr 0% met fruit naar keuze', type: 'snack', protein: true, prefer: true, minutes: 2,
+    ingredients: [['skyr', 150], ['fruit', 1]],
+    steps: ['Schep de skyr in een kom en snijd het fruit erover: een banaan, een appel of 2 mandarijnen, wat je in huis hebt.'],
+  },
+  {
+    id: 'snack-rijstwafels-fruit', name: 'Rijstwafels met fruit naar keuze', type: 'snack', office: true, prefer: true, minutes: 0,
+    ingredients: [['rijstwafel', 2], ['fruit', 1]],
+    steps: ['2 rijstwafels en een stuk fruit: een banaan, een appel of 2 mandarijnen. Mag gemengd, naargelang wat je in huis hebt.'],
+  },
   {
     id: 'snack-rijstwafels', name: 'Rijstwafels met pindakaas', type: 'snack', office: true, minutes: 1,
     ingredients: [['rijstwafel', 3], ['pindakaas', 15]],

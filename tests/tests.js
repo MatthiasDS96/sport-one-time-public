@@ -251,6 +251,7 @@ test('vrije modus: zoeken, portie, product per 100 g', () => {
   eq(f.name, 'Granola chocolade (Delhaize)'); eq(f.g, 50);
   eq(portion(f, 50).kcal, 215);
   eq(portion(QUICK_FOODS[0], 2).kcal, QUICK_FOODS[0].k * 2);
+const mayo = QUICK_FOODS.find((x) => x.name === 'Mayonaise');  eq([portion(mayo, 2, 'soeplepel').kcal, portion(mayo, 2, 'soeplepel').name], [204, 'Mayonaise · 2 soeplepels']);  eq(portion(f, 1, 'sneetje').name, 'Granola chocolade (Delhaize) · 1 sneetje');
   eq(fromProduct({ product_name: 'x', nutriments: {} }), null);
 });
 test('vrije modus: weekoverzicht en tekort', () => {
@@ -419,6 +420,7 @@ test('voeding: herstelsnack op trainingsdagen', () => {
   ok(recipeById(p.days['2026-11-09'].snack2.recipe).postWorkout, 'na de training');
   ok(!p.days['2026-11-14'].snack2, 'niet op rustdag');
   ok(!p.days['2026-11-10'].snack2, 'kantoordag zonder tussendoortje');
+});test('voeding: tussendoortjes met fruit naar keuze krijgen voorrang', () => {  for (const seed of [1, 2, 3]) {    const p = generateWeek('2026-11-09', settings, t, { seed });    const ids = Object.values(p.days).flatMap((d) => [d.snack1, d.snack2]).filter((e) => e && !e.post).map((e) => e.recipe);    ok(ids.some((id) => recipeById(id).prefer), `seed ${seed}: ${[...new Set(ids)]}`);  }
 });
 
 test('alle oefeningen hebben uitleg', () => {

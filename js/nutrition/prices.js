@@ -24,7 +24,7 @@ export const PRICES = {
   broccoli: [500, 1.99], bloemkool: [800, 2.49], wortel: [1000, 1.49],
   witteasperges: [500, 5.99], butternut: [1000, 2.49], courgette: [300, 0.99], komkommer: [350, 0.99],
   champignons: [250, 1.69], aardappel: [2500, 3.49],
-  krieltjes: [1000, 2.99], citroen: [1, 0.49], banaan: [1, 0.3], appel: [1, 0.45],
+  krieltjes: [1000, 2.99], citroen: [1, 0.49], banaan: [1, 0.3], appel: [1, 0.45], mandarijn: [1, 0.2], fruit: [1, 0.35],
   aardbeien: [250, 2.99], erwten: [1000, 2.49], bessen: [500, 3.99], noten: [200, 3.49], eiwitreep: [1, 1.99],
   olie: [1000, 6.99],
 };

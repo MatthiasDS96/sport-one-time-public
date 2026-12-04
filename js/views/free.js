@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor } from '../nutrition/free.js';
+import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -33,7 +33,7 @@ export function freeFood(date, rerender) {
     const mine = items.map((x, i) => [x, i]).filter(([x]) => (x.meal || 'tussendoor') === meal);
     if (!mine.length) continue;
     out.push(mine.map(([x, i]) => row({ slot: label, name: x.name, done: true, meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`,
-      target: { remove: () => { fs.removeFood(date, i); rerender(); } } })));
+      target: () => editSheet(date, 'food', i, rerender), remove: () => { fs.removeFood(date, i); rerender(); } })));
   }
   out.push(h('button', { class: 'btn primary wide', onclick: () => foodSheet(date, rerender) }, icon('plus'), 'Eten toevoegen'),
     suggestions(date, items, left, rerender),
@@ -71,6 +71,24 @@ function suggestions(date, items, left, rerender) {
     })];
 }
 
+/** Ingegeven eten aanpassen: naam, kcal, eiwit en (vrije modus) de maaltijd. `list` = 'food' of 'extras'. */
+export function editSheet(date, list, index, rerender) {
+  const x = fs.dayLog(date)[list]?.[index];
+  if (!x) return;
+  let meal = x.meal || 'tussendoor';
+  const field = (value) => h('input', { type: 'text', inputmode: 'decimal', value: String(value ?? '') });
+  const name = h('input', { type: 'text', value: x.name });
+  const kcal = field(x.kcal), p = field(x.p || '');
+  const err = h('div', { class: 'error' });
+  const close = sheet('Aanpassen', h('div', { class: 'form' },
+    list === 'food' ? h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => meal === m, (m) => { meal = m; })) : null,
+    h('label', {}, 'Wat', name),
+    h('div', { class: 'two' }, h('label', {}, 'Kcal', kcal), h('label', {}, 'Eiwit (g)', p)), err,
+    h('button', { class: 'btn primary wide', onclick: () => {
+      try { fs.updateEaten(date, list, index, { name: name.value, kcal: kcal.value, p: p.value }, list === 'food' ? meal : null); close(); toast('Aangepast'); rerender(); } catch (e) { err.textContent = e.message; }
+    } }, 'Bewaren')));
+}
+
 /**
  * Onderblad: zoeken (recent + lijst), online zoeken, portie kiezen of zelf invullen.
  * Met `extra` ({ slot? }) voor het weekmenu: "Iets anders gegeten" of een vrije maaltijd invullen.
@@ -99,7 +117,7 @@ export function foodSheet(date, rerender, extra) {
     const found = q ? matchFoods(q, all).slice(0, 30) : null;
     if (!body.contains(search)) body.replaceChildren(search, results);
     results.replaceChildren(...[
-      q || v.meal !== 'tussendoor' ? null : h('div', { class: 'label' }, 'Goede tussendoortjes', choices(QUICK_FOODS.filter((x) => x.ok).map(option))),
+      q || v.meal !== 'tussendoor' ? null : h('div', { class: 'label' }, 'Goede tussendoortjes', choices(QUICK_FOODS.filter((x) => x.ok).sort((a, b) => !!b.top - !!a.top).map(option))),
       q ? null : recent.length ? h('div', { class: 'label' }, 'Recent', choices(recent.slice(0, 8).map(option))) : null,
       h('div', { class: 'label' }, q ? `${found.length ? '' : 'Niets gevonden in de lijst. '}` : 'Veel gegeten', choices((found || QUICK_FOODS).map(option))),
       h('div', { class: 'btn-row' },
@@ -121,17 +139,26 @@ export function foodSheet(date, rerender, extra) {
   function amount(food) {
     const preview = h('div', { class: 'big-note' });
     const err = h('div', { class: 'error' });
-    let n = food.per ? food.g : 1;
-    const show = () => { const p = portion(food, n); preview.replaceChildren(h('b', {}, nl(p.kcal)), ` kcal · ${p.p} g eiwit`); };
-    const grams = h('input', { type: 'text', inputmode: 'numeric', value: String(n), oninput: () => { n = Number(grams.value) || 0; show(); } });
+    let unit = food.u || 'g';
+    let n = food.per ? (unit === 'g' ? food.g : 1) : 1;
+    const show = () => { const p = portion(food, n, unit); preview.replaceChildren(h('b', {}, nl(p.kcal)), ` kcal · ${p.p} g eiwit`); };
+    const num = h('input', { type: 'text', inputmode: 'decimal', value: String(n), oninput: () => { n = Number(num.value.replace(',', '.')) || 0; show(); } });
+    // porties: − en + per halve portie (bv. 4 boterhammen of ½ pizza)
+    const count = h('b', {});
+    const step = (d) => { n = Math.max(0.5, n + d); count.textContent = `${String(n).replace('.', ',')} ${n > 1 ? 'porties' : 'portie'}`; show(); };
+    step(0);
     show();
     body.replaceChildren(backBtn(), h('h3', {}, food.name),
-      food.per ? h('label', {}, 'Hoeveel gram', grams)
-        : h('div', { class: 'label' }, 'Portie', segmented([[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [3, '3']], (x) => n === x, (x) => { n = x; show(); })),
+      food.per ? [h('div', { class: 'label' }, 'Eenheid', segmented(UNITS.map(([id, one]) => [id, id === 'g' ? 'gram' : one]), (x) => unit === x,
+        (x) => { unit = x; n = x === 'g' ? food.g : 1; num.value = String(n); show(); })),
+      h('label', {}, 'Hoeveel', num),
+      h('p', { class: 'small muted' }, 'Sneetje ± 35 g, soeplepel ± 15 g, koffielepel ± 5 g.')]
+        : h('div', { class: 'stepper' }, h('button', { class: 'icon-btn', onclick: () => step(-0.5) }, '−'), count,
+          h('button', { class: 'icon-btn', onclick: () => step(0.5) }, '+')),
       preview, err,
       h('button', { class: 'btn primary wide', onclick: () => {
         if (!(n > 0)) { err.textContent = 'Geef een hoeveelheid in.'; return; }
-        try { add(portion(food, n), food); } catch (e) { err.textContent = e.message; }
+        try { add(portion(food, n, unit), food); } catch (e) { err.textContent = e.message; }
       } }, 'Toevoegen'));
   }
 

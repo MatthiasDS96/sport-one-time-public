@@ -217,6 +217,20 @@ export function skipSuggestion(date, slot) {
   withLog(date, (l) => { l.skip = [...(l.skip || []), slot]; });
 }
 
+/**
+ * Ingegeven eten aanpassen (naam, kcal, eiwit; in de vrije modus ook de maaltijd). `list` = 'food' of 'extras'.
+ * Koolhydraten en vet schalen mee met de kcal.
+ */
+export function updateEaten(date, list, index, item, meal) {
+  withLog(date, (l) => {
+    const old = l[list]?.[index];
+    if (!old) return;
+    const x = eatenItem({ ...old, ...item });
+    const r = old.kcal ? x.kcal / old.kcal : 0;
+    l[list][index] = { ...old, ...x, c: Math.round((old.c || 0) * r), f: Math.round((old.f || 0) * r), ...(meal ? { meal } : {}) };
+  });
+}
+
 export function removeFood(date, index) {
   withLog(date, (l) => { l.food = (l.food || []).filter((_, i) => i !== index); });
 }

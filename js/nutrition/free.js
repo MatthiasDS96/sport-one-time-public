@@ -84,10 +84,19 @@ export function fromProduct(hit) {
     k: Math.round(k), p: r(p), c: r(c), f: r(f), per: 100, g: g >= 5 ? g : 100 };
 }
 
-/** Wat je at: portie × voedingsmiddel. Met `per` (100 g) is `amount` het aantal gram, anders het aantal porties. */
-export function portion(food, amount) {
-  const x = food.per ? amount / food.per : amount;
-  const label = food.per ? `${food.name} · ${amount} g` : amount === 1 ? food.name : `${food.name} × ${String(amount).replace('.', ',')}`;
+/** Eenheden voor voedingsmiddelen per 100 g: [id, enkelvoud, meervoud, gram]. */
+export const UNITS = [['g', 'gram', 'gram', 1], ['sneetje', 'sneetje', 'sneetjes', 35], ['soeplepel', 'soeplepel', 'soeplepels', 15],
+  ['koffielepel', 'koffielepel', 'koffielepels', 5]];
+
+/**
+ * Wat je at: portie × voedingsmiddel. Met `per` (100 g) is `amount` het aantal gram (of eenheden van `unit`:
+ * sneetje, soeplepel, ...), anders het aantal porties.
+ */
+export function portion(food, amount, unit = 'g') {
+  const u = UNITS.find((x) => x[0] === unit) || UNITS[0];
+  const n = String(amount).replace('.', ',');
+  const x = food.per ? (amount * u[3]) / food.per : amount;
+  const label = food.per ? `${food.name} · ${n} ${u[0] === 'g' ? 'g' : amount === 1 ? u[1] : u[2]}` : amount === 1 ? food.name : `${food.name} × ${n}`;
   return { name: label, kcal: Math.round(food.k * x), p: Math.round(food.p * x), c: Math.round(food.c * x), f: Math.round(food.f * x) };
 }
 

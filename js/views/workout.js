@@ -35,10 +35,19 @@ function buildSteps(w) {
 
 // ---------------------------------------------------------------- geluid
 let audio = null;
+// 'ambient' = mengen met Spotify e.d. i.p.v. de muziek te pauzeren (iOS 16.4+). Telkens opnieuw zetten: na een video
+// (YouTube) of terug uit de achtergrond kan iOS het terugzetten. Op de achtergrond de geluidscontext sluiten, zodat
+// de app bij terugkeren de muziek niet onderbreekt; de volgende piep maakt een nieuwe.
+const ambient = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* */ } };
+ambient();
+document.addEventListener('visibilitychange', () => {
+  ambient();
+  if (document.hidden) { try { audio?.close(); } catch { /* */ } audio = null; } else if (run) keepAwake();
+});
 function beep(freq = 880, ms = 180) {
   try {
-    // 'ambient' = mengen met Spotify e.d. i.p.v. de muziek te pauzeren (iOS 16.4+)
-    if (!audio && navigator.audioSession) navigator.audioSession.type = 'ambient';
+    ambient();
+    if (audio && audio.state !== 'running') { try { audio.close(); } catch { /* */ } audio = null; }
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator();
     const g = audio.createGain();
@@ -141,7 +150,7 @@ function workScreen(w, step, item, rerender) {
         h('button', { class: 'round-btn', onclick: () => setValue(value + (timed ? 5 : 1)) }, '+')),
       h('div', { class: 'center muted small' }, timed ? 'seconden volgehouden' : 'herhalingen gedaan'),
       prev.length ? h('div', { class: 'center small prev' }, `Vorige keer: ${prev.map((s) => s.value).join(' · ')}`) : null,
-      timed ? timedHelper(item.max, setValue) : null,
+      timed ? timedHelper(item.max, setValue, ex.perSide ? 2 : 1) : null,
       h('button', {
         class: 'btn primary wide big-btn',
         onclick: () => {
@@ -154,30 +163,35 @@ function workScreen(w, step, item, rerender) {
       }, icon('check'), 'SET KLAAR'));
   } else {
     content.push(
-      timed ? timedHelper(item.max * (ex.perSide ? 2 : 1), null, true) : h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
+      timed ? timedHelper(item.max, null, ex.perSide ? 2 : 1) :h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
       h('button', { class: 'btn primary wide big-btn', onclick: () => next(rerender, item.rest) }, icon('check'), 'KLAAR'));
   }
   content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'));
   return shell(w, content, rerender);
 }
 
-/** Aftelklok voor tijdsoefeningen (plank, opwarming, stretches). */
-function timedHelper(seconds, onDone, autoStart = false) {
+/** Aftelklok voor tijdsoefeningen (plank, opwarming, stretches); start altijd zelf. Per kant: de klok per kant. */
+function timedHelper(seconds, onDone, sides = 1) {
   let left = seconds;
+  let side = 1;
   let running = false;
+  const start = () => (sides > 1 ? `Start kant ${side}` : 'Start klok');
   const label = h('div', { class: 'ring-value' }, `${left}`);
-  const btn = h('button', { class: 'btn ghost wide' }, 'Start klok');
-  const wrap = h('div', { class: 'timed' }, h('div', { class: 'timed-clock' }, label, h('span', { class: 'muted small' }, 'seconden')), btn);
+  const sideEl = h('span', { class: 'muted small' }, sides > 1 ? `seconden · kant 1 van ${sides}` : 'seconden');
+  const btn = h('button', { class: 'btn ghost wide' }, start());
+  const wrap = h('div', { class: 'timed' }, h('div', { class: 'timed-clock' }, label, sideEl), btn);
   const tick = () => {
     left--;
     label.textContent = `${Math.max(0, left)}`;
     if (left === 3 || left === 2 || left === 1) beep(520, 80);
-    if (left <= 0) {
-      stopTimer(); running = false; beep(990, 400);
-      btn.textContent = 'Opnieuw';
-      onDone?.(seconds);
-      left = seconds;
-    }
+    if (left > 0) return;
+    stopTimer(); running = false; beep(990, 400);
+    left = seconds;
+    if (side < sides) side++;
+    else { side = 1; onDone?.(seconds); }
+    label.textContent = `${left}`;
+    if (sides > 1) sideEl.textContent = `seconden · kant ${side} van ${sides}`;
+    btn.textContent = side > 1 ? start() : 'Opnieuw';
   };
   btn.addEventListener('click', () => {
     if (running) { stopTimer(); running = false; btn.textContent = 'Verder'; return; }
@@ -186,7 +200,6 @@ function timedHelper(seconds, onDone, autoStart = false) {
     btn.textContent = 'Pauze';
     timer = setInterval(tick, 1000);
   });
-  if (autoStart) setTimeout(() => btn.click(), 0);
   return wrap;
 }
 
@@ -221,12 +234,24 @@ function intervalScreen(w, item, rerender) {
   const ringWrap = h('div', { class: 'center-box' });
   const info = h('div', { class: 'center wo-target' });
   const btn = h('button', { class: 'btn primary wide big-btn' });
+  const stop = h('button', { class: 'btn ghost wide' });
 
   const finishIntervals = () => {
     stopTimer();
     run.sets.push({ code: ex.code, block: item.block, set: 1, value: st.done, targetMax: item.sets, band: null, steps: null });
     run.interval = null;
     next(rerender, 0);
+  };
+  // ronde gedaan (klok op 0 of zelf "Ronde klaar"): laatste → bewaren, anders rust; daarna start je zelf de volgende
+  const roundDone = () => {
+    st.done++;
+    if (st.round >= item.sets) { beep(990, 600); finishIntervals(); return true; }
+    st.phase = 'rest'; st.until = Date.now() + item.rest * 1000; beep(440, 300);
+    saveDraft(); return false;
+  };
+  const startRound = () => {
+    if (st.phase === 'rest') st.round++;
+    st.phase = 'work'; st.until = Date.now() + item.work * 1000; beep(990, 300); saveDraft();
   };
   const draw = () => {
     const left = st.until ? Math.max(0, Math.ceil((st.until - Date.now()) / 1000)) : item.work;
@@ -235,25 +260,23 @@ function intervalScreen(w, item, rerender) {
       size: 220, stroke: 16, label: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
       sub: st.phase === 'rest' ? 'rust' : st.phase === 'work' ? 'werk!' : 'klaar?', color: st.phase === 'rest' ? 'var(--blue)' : 'var(--accent)',
     }));
-    info.textContent = `Ronde ${st.round} van ${item.sets}`;
-    btn.replaceChildren(st.phase === 'ready' ? 'START' : 'Stop en bewaar rondes');
+    info.textContent = `Ronde ${st.round} van ${item.sets}${st.done ? ` · ${st.done} gedaan` : ''}`;
+    btn.replaceChildren(st.phase === 'work' ? 'RONDE KLAAR' : st.phase === 'rest' ? `START RONDE ${st.round + 1}` : `START RONDE ${st.round}`);
+    stop.replaceChildren(st.done ? `Stoppen en ${st.done} ${st.done === 1 ? 'ronde' : 'rondes'} bewaren` : 'Overslaan');
     if (st.until && left <= 3 && left > 0) beep(520, 80);
     if (st.until && left <= 0) {
-      if (st.phase === 'work') {
-        st.done++;
-        if (st.round >= item.sets) { beep(990, 600); finishIntervals(); return; }
-        st.phase = 'rest'; st.until = Date.now() + item.rest * 1000; beep(440, 300);
-      } else {
-        st.round++; st.phase = 'work'; st.until = Date.now() + item.work * 1000; beep(990, 300);
+      if (st.phase === 'work') { if (roundDone()) return; } else {
+        // rust voorbij: wachten tot je zelf start
+        st.round++; st.phase = 'ready'; st.until = null; beep(990, 300); stopTimer(); saveDraft(); draw();
       }
-      saveDraft();
     }
   };
   btn.addEventListener('click', () => {
-    if (st.phase === 'ready') {
-      st.phase = 'work'; st.until = Date.now() + item.work * 1000; beep(990, 300);
-      stopTimer(); timer = setInterval(draw, 250); draw();
-    } else finishIntervals();
+    if (st.phase === 'work') { if (roundDone()) return; } else startRound();
+    stopTimer(); timer = setInterval(draw, 250); draw();
+  });
+  stop.addEventListener('click', () => {
+    if (st.done ? confirm(`Stoppen met ${ex.name}? Je ${st.done === 1 ? 'ronde wordt' : `${st.done} rondes worden`} bewaard.`) : confirm(`${ex.name} overslaan?`)) finishIntervals();
   });
   draw();
   if (st.phase !== 'ready') timer = setInterval(draw, 250);
@@ -261,7 +284,7 @@ function intervalScreen(w, item, rerender) {
     h('div', { class: 'eyebrow wo-block' }, BLOCKS[item.block]),
     h('a', { class: 'wo-name', href: `#/oefening/${ex.code}` }, ex.name, icon('chevronR', 'muted')),
     h('div', { class: 'wo-target' }, itemTarget(item)),
-    ringWrap, info, btn,
+    ringWrap, info, btn, stop,
     h('p', { class: 'hint' }, ex.code.startsWith('BAG') ? 'Combinaties: 1-2, 1-2-3, 1-2-3-2. Handen terug naar je gezicht, blijf bewegen.' : ''),
   ], rerender);
 }

@@ -7,7 +7,7 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
-import { freeFood, foodSheet } from './free.js';
+import { freeFood, foodSheet, editSheet } from './free.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
 export function row({ check, slot, name, meta, target, done, remove = target?.remove }) {
@@ -94,7 +94,7 @@ export function renderToday(rerender, dateParam) {
   const extras = log.extras || [];
   if (extras.length) {
     page.append(h('h2', { class: 'section' }, 'Extra gegeten'), ...extras.map((x, i) => row({ name: x.name, done: true,
-      meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`, target: { remove: redo(() => fs.removeExtra(date, i)) } })));
+      meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`, target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
   }
   page.append(h('button', { class: 'btn ghost wide', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten'),
     h('p', { class: 'hint' }, 'Vink een maaltijd af als je ze gegeten hebt. Tik op de naam voor het recept.'));

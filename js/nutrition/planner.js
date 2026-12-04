@@ -32,7 +32,7 @@ export const DEFAULT_FOOD_SETTINGS = {
 
 const PLURAL = {
   ei: 'eieren', banaan: 'bananen', appel: 'appels', wrap: 'wraps', rijstwafel: 'rijstwafels',
-  citroen: 'citroenen', bouillon: 'bouillonblokjes', pudding: 'proteïnepuddings', eiwitreep: 'proteïnerepen',
+  citroen: 'citroenen', bouillon: 'bouillonblokjes', pudding: 'proteïnepuddings', eiwitreep: 'proteïnerepen', mandarijn: 'mandarijnen',
 };
 
 export const recipeById = (id) => RECIPES.find((r) => r.id === id);
@@ -290,8 +290,9 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const portable = (r) => !s.officeSnacks || !s.officeDays.length || r.office;
   const post = cheapest(pool.filter((r) => r.postWorkout));
   if (post && trainingDates.size) take(post);
-  const s1 = s.snacks ? take(cheapest(snacks.filter((r) => r.protein && portable(r))) || cheapest(snacks)) : null;
-  const s2 = s.snacks ? take(cheapest(snacks.filter((r) => !r.protein && portable(r))) || s1) : null;
+  const fav = (r) => (r.prefer ? -6 : 0); // favorieten (skyr/rijstwafels met fruit) voorrang
+  const s1 = s.snacks ? take(cheapest(snacks.filter((r) => r.protein && portable(r)), fav) || cheapest(snacks, fav)) : null;
+  const s2 = s.snacks ? take(cheapest(snacks.filter((r) => !r.protein && portable(r)), fav) || s1) : null;
 
   // vrije maaltijden: standaard avonden (za, vr, zo, wo, ...); de andere maaltijden worden iets kleiner (ook bij familie)
   if (!keep) [5, 4, 6, 2, 0, 1, 3].filter((day) => !days[dates[day]].avond).slice(0, Math.min(7, s.freeMeals || 0))

@@ -95,6 +95,9 @@ export const FOODS = {
   lenteui:         { n: 'lente-ui', k: 32, p: 1.8, c: 7, f: 0.2, unit: 'g', cat: 'groenten' },
   banaan:          { n: 'banaan', k: 89, p: 1.1, c: 23, f: 0.3, unit: 'stuk', pieceG: 120, half: true, cat: 'groenten' },
   appel:           { n: 'appel', k: 52, p: 0.3, c: 14, f: 0.2, unit: 'stuk', pieceG: 150, cat: 'groenten' },
+  mandarijn:       { n: 'mandarijn', k: 53, p: 0.8, c: 13, f: 0.3, unit: 'stuk', pieceG: 70, cat: 'groenten', months: [10, 11, 12, 1, 2, 3] },
+  fruit:           { n: 'fruit naar keuze (banaan, appel, mandarijnen)', k: 65, p: 0.8, c: 16, f: 0.2, unit: 'stuk', pieceG: 130, piece: 'stuk', pieces: 'stuks', cat: 'groenten',
+    tip: 'Wat je in huis hebt of in promo is, mag gemengd: 1 stuk = 1 banaan, 1 appel of 2 mandarijnen.' },
   aardbeien:       { n: 'aardbeien', k: 32, p: 0.7, c: 7.7, f: 0.3, unit: 'g', cat: 'groenten' },
 
   // ---------- diepvries ----------
