@@ -10,7 +10,7 @@
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, planEnd, resolve, plannedMainSets, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, planEnd, LAYOUT, resolve, plannedMainSets, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
 
@@ -32,7 +32,10 @@ export function ensureTraining() {
   if (!s.profile) return null;
   const t = s.training;
   const todayIso = today();
-  if (t?.plan && planEnd(t.plan) >= todayIso) return t;
+  if (t?.plan && planEnd(t.plan) >= todayIso) {
+    if (t.plan.layout !== LAYOUT) store.update((st) => { st.training.plan = replanFrom(st.training.plan, todayIso, st.training.days); });
+    return store.get().training;
+  }
   store.update((st) => {
     const base = st.training || {
       ...DEFAULT_TRAINING,

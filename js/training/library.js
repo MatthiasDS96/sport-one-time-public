@@ -6,6 +6,8 @@ import { addDays, dayIndex, mondayOf } from '../dates.js';
 
 export const WEEKS = 13;
 export const DELOAD_PHASE = 4;
+/** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
+export const LAYOUT = 2;
 
 export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
@@ -56,7 +58,7 @@ function pattern(n, phase) {
   switch (n) {
     case 1: return ['AB'];
     case 2: return ['AB', 'AB'];
-    case 3: return p3 ? ['AB', 'AB', 'FULL_C'] : ['AB', 'AB', 'AB'];
+    case 3: return ['UL', 'UL', 'UL']; // boven/onder afwisselen: elke spiergroep 4-5 dagen rust
     case 4: return p3 ? ['UPPER', 'LOWER', 'UPPER', 'LOWER'] : ['AB', 'BAG', 'AB', 'AB'];
     case 5: return { 1: ['AB', 'BAG', 'AB', 'RECOVERY', 'AB'], 2: ['AB', 'BAG', 'AB', 'BAG_HIIT', 'AB'],
       3: ['UPPER', 'LOWER', 'BAG', 'UPPER', 'LOWER'] }[phase] || ['AB', 'BAG', 'AB', 'RECOVERY', 'AB'];
@@ -70,7 +72,8 @@ function finisherFor(workout, phase, n, lastDay) {
   if (n >= 4) return phase === 3 ? hiit(6) : NONE;
   if (phase === 1) return rounds(4, 2);
   if (phase === 2) return lastDay ? hiit(8) : rounds(5, 3);
-  return workout === 'FULL_A' ? hiit(8) : rounds(6, 3);
+  if (workout === 'UPPER') return rounds(4, 3);
+  return workout === 'FULL_A' || workout === 'LOWER' ? hiit(8) : rounds(6, 3);
 }
 
 /**
@@ -84,12 +87,14 @@ export function generatePlan(start, days) {
   const n = sorted.length;
   const out = [];
   let ab = 0;
+  let ul = 0;
   for (let week = 1; week <= WEEKS; week++) {
     const phase = phaseOfWeek(week);
     const monday = addDays(start, (week - 1) * 7);
     const pat = pattern(n, phase);
     sorted.forEach((d, i) => {
-      let workout = pat[i] === 'AB' ? (ab++ % 2 === 0 ? 'FULL_A' : 'FULL_B') : pat[i];
+      let workout = pat[i] === 'AB' ? (ab++ % 2 === 0 ? 'FULL_A' : 'FULL_B')
+        : pat[i] === 'UL' ? (ul++ % 2 === 0 ? 'UPPER' : 'LOWER') : pat[i];
       if (phase === DELOAD_PHASE) {
         if (i === 0) workout = 'TEST';
         else if (workout.startsWith('BAG')) workout = 'RECOVERY';
@@ -113,14 +118,14 @@ export function startMonday(today, days) {
 /** Nieuw plan vanaf vandaag (geen dagen in het verleden). */
 export function createPlan(today, days) {
   const start = startMonday(today, days);
-  return { start, created: today, days: generatePlan(start, days).filter((d) => d.date >= today) };
+  return { start, created: today, layout: LAYOUT, days: generatePlan(start, days).filter((d) => d.date >= today) };
 }
 
 /** Trainingsdagen gewijzigd: voorbije dagen blijven, vanaf vandaag opnieuw (zelfde weeknummers). */
 export function replanFrom(plan, today, days) {
   const past = plan.days.filter((d) => d.date < today);
   const future = generatePlan(plan.start, days).filter((d) => d.date >= today);
-  return { ...plan, days: [...past, ...future] };
+  return { ...plan, layout: LAYOUT, days: [...past, ...future] };
 }
 
 export function planEnd(plan) {
@@ -152,6 +157,10 @@ function heavierInPhase3(list, phase) {
   list.forEach((s) => { if (s.chain && s.chain !== 'CORE') s.sets += 1; });
 }
 
+function basicInPhase1(list, phase) {
+  if (phase === 1) list.forEach((s) => { if (s.block === 'MAIN') s.sets = Math.min(s.sets, 3); });
+}
+
 export function buildWorkout(code, phase, finisher) {
   const s = [];
   let description;
@@ -181,18 +190,20 @@ export function buildWorkout(code, phase, finisher) {
       addFinisher(s, finisher); cooldown(s);
       break;
     case 'UPPER':
-      description = 'Bovenlichaam: duwen, trekken, schouders en armen.';
+      description = 'Bovenlichaam: duwen, trekken, schouders en armen. Je benen rusten vandaag.';
       warmup(s);
-      s.push(S.chain('PUSH_H', 4, 90), S.chain('PULL_H', 4, 90), S.chain('PUSH_V', 3, 90), S.ex('MAIN', 'BAND_FACE_PULL', 3, 60),
-        S.chain('TRICEPS', 3, 60), S.ex('MAIN', 'BAND_CURL', 2, 45), S.ex('MAIN', 'BAND_TRICEPS_EXTENSION', 2, 45));
-      addFinisher(s, finisher); cooldown(s);
+      s.push(S.chain('PUSH_H', 4, 90), S.chain('PULL_H', 4, 90), S.chain('PUSH_V', 3, 90), S.chain('PULL_V', 3, 90),
+        S.ex('MAIN', 'BAND_FACE_PULL', 3, 60), S.chain('TRICEPS', 3, 60), S.ex('MAIN', 'BAND_CURL', 2, 45),
+        S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'LOWER':
-      description = 'Onderlichaam en core.';
+      description = 'Onderlichaam en core. Je armen rusten vandaag.';
       warmup(s);
-      s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', 'BULGARIAN_SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'), S.chain('HINGE', 3, 90),
-        S.ex('MAIN', 'NORDIC_NEGATIVE', 3, 120), S.chain('CALF', 3, 45), S.chain('CORE', 3, 45));
-      addFinisher(s, finisher); cooldown(s);
+      s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', phase >= 2 ? 'BULGARIAN_SPLIT_SQUAT' : 'SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'),
+        S.chain('HINGE', 3, 90), S.ex('MAIN', 'BAND_GOOD_MORNING', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('CALF', 3, 45),
+        S.chain('CORE', 3, 45), S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'BAG':
     case 'BAG_HIIT': {

@@ -322,11 +322,12 @@ const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
 test('schema: 13 weken, 3 dagen, fases en afsluiters zoals desktop', () => {
   const days = generatePlan('2026-11-09', [0, 2, 4]);
   eq(days.length, 39);
-  eq(days.slice(0, 3).map((d) => d.workout), ['FULL_A', 'FULL_B', 'FULL_A']);
+  eq(days.slice(0, 6).map((d) => d.workout), ['UPPER', 'LOWER', 'UPPER', 'LOWER', 'UPPER', 'LOWER']);
   eq(days[0].finisher, { rounds: 4, workSec: 120, restSec: 60 });
   eq(days[3 * 4].phase, 2);
   eq(days[3 * 4 + 2].finisher, { rounds: 8, workSec: 30, restSec: 30 }); // fase 2 laatste dag HIIT
-  eq(days[3 * 8 + 2].workout, 'FULL_C');
+  eq(days[3 * 8 + 2].workout, 'UPPER');
+  eq(days[3 * 8 + 1].finisher, { rounds: 8, workSec: 30, restSec: 30 }); // fase 3 HIIT op onderlichaamdag
   eq(days[36].workout, 'TEST');
   eq(days[36].phase, 4);
 });
@@ -356,10 +357,13 @@ test('niveaus met eigen materiaal: geen rekstok of tafel', () => {
 test('training omzetten + duur', () => {
   const levels = initialLevels('BEGINNER', EQ);
   const w = resolve(generatePlan('2026-11-09', [0, 2, 4])[0], levels, EQ);
-  eq(w.items.filter((i) => i.block === 'MAIN').length, 6);
+  eq(w.items.filter((i) => i.block === 'MAIN').length, 8);
+  ok(w.items.every((i) => i.block !== 'MAIN' || i.sets <= 3), 'fase 1: max. 3 sets');
   ok(w.items.some((i) => i.block === 'FINISHER' && i.exercise.code === 'BAG_ROUNDS'), 'bokszak-afsluiter');
   const min = estimatedMinutes(w);
-  ok(min >= 30 && min <= 75, `duur `);
+  ok(min >= 30 && min <= 75, `duur ${min}`);
+  const plan = generatePlan('2026-11-09', [0, 2, 4]);
+  for (const d of [plan[1], plan[25], plan[26]]) { const m = estimatedMinutes(resolve(d, levels, EQ)); ok(m >= 30 && m <= 75, `duur ${d.workout} ${m}`); }
 });
 
 test('progressie: elastiek eerst stap verder, dan zwaarder', () => {
