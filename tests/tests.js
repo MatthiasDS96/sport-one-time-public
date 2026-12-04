@@ -24,6 +24,10 @@ function test(name, fn) {
 function eq(a, b, msg = '') {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg} verwacht ${JSON.stringify(b)}, kreeg ${JSON.stringify(a)}`);
 }
+function throws(fn) {
+  try { fn(); } catch { return; }
+  throw new Error('verwacht een fout');
+}
 function ok(cond, msg) {
   if (!cond) throw new Error(msg);
 }
@@ -314,7 +318,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom } from '../js/training/library.js';
+import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -330,6 +334,17 @@ test('schema: 13 weken, 3 dagen, fases en afsluiters zoals desktop', () => {
   eq(days[3 * 8 + 1].finisher, { rounds: 8, workSec: 30, restSec: 30 }); // fase 3 HIIT op onderlichaamdag
   eq(days[36].workout, 'TEST');
   eq(days[36].phase, 4);
+});
+
+test('boven/onder wisselen: deze dag en de volgende, afwisseling blijft', () => {
+  const plan = { days: generatePlan('2026-11-09', [0, 2, 4]) };
+  const r = swapUpperLower(plan, '2026-11-13', 3); // vr bovenlichaam ↔ ma onderlichaam
+  eq(r.other, '2026-11-16');
+  eq(r.plan.days.slice(0, 6).map((d) => d.workout), ['UPPER', 'LOWER', 'LOWER', 'UPPER', 'UPPER', 'LOWER']);
+  eq(plan.days[2].workout, 'UPPER'); // origineel ongewijzigd
+  const p3 = swapUpperLower(plan, plan.days[25].date, 3).plan.days[25]; // fase 3: onderlichaam → bovenlichaam
+  eq([p3.workout, p3.finisher.rounds], ['UPPER', 4]);
+  throws(() => swapUpperLower(plan, plan.days[36].date, 3));
 });
 
 test('schema start: zondag → volgende maandag, geen dagen in het verleden', () => {

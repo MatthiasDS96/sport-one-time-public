@@ -132,6 +132,26 @@ export function planEnd(plan) {
   return addDays(plan.start, WEEKS * 7 - 1);
 }
 
+export const SWAP = { UPPER: 'LOWER', LOWER: 'UPPER' };
+
+/**
+ * Wisselt boven- en onderlichaam: deze dag en de eerstvolgende dag met het omgekeerde (afwisseling blijft).
+ * @param n trainingsdagen per week
+ */
+export function swapUpperLower(plan, date, n) {
+  const days = plan.days.map((d) => ({ ...d }));
+  const i = days.findIndex((d) => d.date === date);
+  const a = days[i];
+  if (!a || !SWAP[a.workout]) throw new Error('Deze training kan je niet wisselen.');
+  const b = days.slice(i + 1).find((d) => d.workout === SWAP[a.workout]);
+  for (const d of [a, b].filter(Boolean)) {
+    d.workout = SWAP[d.workout];
+    const week = days.filter((x) => x.week === d.week);
+    d.finisher = finisherFor(d.workout, d.phase, n, week[week.length - 1].date === d.date);
+  }
+  return { plan: { ...plan, days }, other: b?.date ?? null };
+}
+
 // ---------------------------------------------------------------- sjablonen
 const S = {
   chain: (chain, sets, rest) => ({ block: 'MAIN', chain, sets, rest }),

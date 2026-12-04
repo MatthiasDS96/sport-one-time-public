@@ -3,7 +3,7 @@ import {
 } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import {
-  BLOCKS, DAY_TYPES, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS,
+  BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS,
 } from '../training/library.js';
 import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse } from '../dates.js';
 
@@ -83,6 +83,16 @@ export function renderTrainingDay(rerender, date) {
       h('div', { class: 'btn-row' },
         st !== 'skipped' ? h('button', { class: 'btn ghost', onclick: () => skipSheet(date, rerender) }, 'Overslaan') : null,
         date >= today() && ts.freeDaysToMove(date).length ? h('button', { class: 'btn ghost', onclick: () => moveSheet(date) }, 'Verplaatsen') : null),
+      date >= today() && SWAP[day.workout] ? h('button', {
+        class: 'btn ghost wide',
+        onclick: () => {
+          try {
+            const other = ts.swapDay(date);
+            toast(other ? `Gewisseld met ${dayName(dayIndex(other)).toLowerCase()} ${parse(other).getDate()}` : 'Gewisseld');
+            rerender();
+          } catch (e) { toast(e.message); }
+        },
+      }, icon('swap'), `Wissel naar ${workoutName(SWAP[day.workout]).toLowerCase()}`) : null,
       h('p', { class: 'hint' }, '"Gedaan" vinkt de training af zonder sets in te geven.'));
   } else {
     const info = sub ? `Vervangen door ${ACTIVITIES[sub.type].label.toLowerCase()} (${sub.minutes} min, ± ${nl(sub.kcal)} kcal).`

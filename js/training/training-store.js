@@ -10,7 +10,7 @@
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, planEnd, LAYOUT, resolve, plannedMainSets, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
 
@@ -169,6 +169,19 @@ export function moveDay(date, target) {
     d.date = target;
     st.training.plan.days.sort((a, b) => (a.date < b.date ? -1 : 1));
   });
+}
+
+/** Boven- en onderlichaam wisselen (vandaag of later, nog niet gedaan). Geeft de datum van de andere gewisselde dag. */
+export function swapDay(date) {
+  if (date < today() || !isOpen(statusOn(date))) throw new Error('Enkel een geplande training van vandaag of later kan je wisselen.');
+  let other = null;
+  store.update((st) => {
+    const r = swapUpperLower(st.training.plan, date, st.training.days.length);
+    if (r.other && sessionOn(r.other)) throw new Error('De volgende training is al gedaan, wisselen kan niet meer.');
+    st.training.plan = r.plan;
+    other = r.other;
+  });
+  return other;
 }
 
 export function applyProgress(suggestion) {
