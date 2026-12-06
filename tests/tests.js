@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -11,6 +11,7 @@ import {
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
+import { weekReview, proteinIdea } from '../js/review.js';
 
 const results = [];
 function test(name, fn) {
@@ -277,8 +278,11 @@ test('vrije modus: voorstel blijft tot je het afvinkt of wegdoet, porties gescha
   eq([mealFor('middag', 'avond'), mealFor('avond', 'middag'), mealFor('snack1', 'avond'), mealFor('middag', null)], ['avond', 'avond', 'tussendoor', 'middag']);
 });
 test('vrije modus: goede tussendoortjes tellen niet als snoepen', () => {
-  eq(treats([{ meal: 'tussendoor', ok: true }, { meal: 'tussendoor' }, { meal: 'avond' }]), 1);
+  eq(treats([{ meal: 'tussendoor', ok: true }, { meal: 'tussendoor' }, { meal: 'tussendoor', from: 'snack1', name: 'Skyr' }, { meal: 'avond' }]), 1);
   ok(QUICK_FOODS.find((x) => x.name === 'Chocomelk (25 cl)').ok, 'chocomelk');
+  // zelf ingevuld of online gezocht: herkend aan de naam, snoepwoorden gaan voor
+  for (const name of ['Appel', 'banaan', '2 Kiwi\'s', 'Griekse yoghurt', 'Hardgekookt ei', 'Handje noten']) ok(isGoodSnack({ name }), name);
+  for (const name of ['Fruitgum', 'Appeltaart', 'Fruitsap', 'Eierkoek', 'Melkchocolade', 'Chips paprika']) ok(!isGoodSnack({ name }), name);
 });
 test('online product: rare of onvolledige gegevens worden overgeslagen', () => {
   eq(fromProduct({ product_name: 'Олія', nutriments: { 'energy-kcal_100g': 800 } }), null);
@@ -606,6 +610,24 @@ test('spierkaart: hoofdspier en meehelpers', () => {
   eq(z.chest, 2); eq(z.delts, 1); eq(z.rearDelts, 1); eq(z.triceps, 1); eq(z.quads, undefined);
   eq(muscleZones('Rug, biceps, achterste schouders').lats, 2);
   for (const e of EXERCISES) if (e.muscles && !/^(conditie|evenwicht)/i.test(e.muscles)) ok(Object.keys(muscleZones(e.muscles)).length, `${e.code} zonder spierkaart`);
+});
+test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingegeven telt niet', () => {
+  const day = (date, kcal, p, logged = true) => ({ date, logged, kcal, p, budget: 2000, burn: 2300, treats: null });
+  const target = { protein: 130, proteinMin: 115 };
+  const good = weekReview({ today: '2026-12-06', target, activities: [{ minutes: 90, kcal: 300, replaces: null }],
+    trainings: [{ date: '2026-11-30', status: 'done', rpe: 7, records: 1 }, { date: '2026-12-02', status: 'partial', rpe: 8,
+      skipped: [{ code: 'WALL_PUSHUP', reason: 'pain' }] }, { date: '2026-12-04', status: 'substituted' }],
+    food: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].map((d) => day(d, 2050, 120)).concat(day('2026-12-06', 600, 30)) });
+  eq([good.verdict, good.stats.done, good.stats.logged, good.stats.onTarget, good.stats.fatGrams], ['goed', 3, 6, 6, 195]);
+  ok(good.tips.some((t) => t.includes('Muur-opdrukken') && t.includes('last')), 'tip bij pijn');
+  eq(good.skipped[0], { code: 'WALL_PUSHUP', reason: 'pain', date: '2026-12-02' });
+  const bad = weekReview({ today: '2026-12-06', target, activities: [],
+    trainings: [{ date: '2026-11-30', status: 'missed' }, { date: '2026-12-02', status: 'skipped' }, { date: '2026-12-07', status: 'planned' }],
+    food: [day('2026-11-30', 2600, 80), day('2026-12-01', 2500, 90), day('2026-12-02', 0, 0, false)] });
+  eq([bad.verdict, bad.stats.planned, bad.stats.upcoming, bad.stats.over], ['beter', 2, 1, 2]);
+  ok(bad.tips.some((t) => t.startsWith('Eiwit') && t.includes('30 g extra')), 'eiwittip met tekort');
+  eq(weekReview({ today: '2026-12-06', target, activities: [], trainings: [], food: [] }).verdict, 'leeg');
+  ok(!/kip|skyr/i.test(proteinIdea(10) + proteinIdea(25) + proteinIdea(50)), 'geen kip of skyr als eiwittip');
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

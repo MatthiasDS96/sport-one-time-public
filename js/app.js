@@ -10,6 +10,7 @@ import { renderTrainingWeek, renderTrainingDay } from './views/training.js';
 import { renderExercises, renderExercise } from './views/exercises.js';
 import { renderWorkout, renderResult, leavingWorkout } from './views/workout.js';
 import { renderCalm, renderCalmSession, leavingCalm } from './views/calm.js';
+import { renderReview } from './views/review.js';
 import { ensureTraining } from './training/training-store.js';
 import { isFree } from './nutrition/food-store.js';
 
@@ -23,7 +24,7 @@ const TABS = [
 ];
 
 // routes die onder een tab horen
-const TAB_OF = { recepten: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training' };
+const TAB_OF = { recepten: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag' };
 
 const main = document.getElementById('main');
 const nav = document.getElementById('tabs');
@@ -37,7 +38,7 @@ function parseHash() {
 
 let lastHash = null;
 
-export function render() {
+function render() {
   const { parts, query } = parseHash();
   const [route = 'vandaag', arg, arg2] = parts;
   if (!(route === 'training' && arg === 'doe')) leavingWorkout();
@@ -60,6 +61,7 @@ export function render() {
     else if (route === 'boodschappen') view = renderShopping(render, arg);
     else if (route === 'rust') view = arg ? renderCalmSession(render, arg) : renderCalm();
     else if (route === 'profiel') view = renderProfile(render);
+    else if (route === 'evaluatie') view = renderReview(render, arg);
     else view = renderToday(render, arg);
   } catch (e) {
     console.error(e);

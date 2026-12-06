@@ -51,6 +51,7 @@ const PATHS = {
   dumbbell: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',
   leaf: 'M5 21c0-9 5-15 15-16 0 10-5 15-14 15M5 21l8-8',
   wind: 'M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7',
+  chart: 'M4 20h16M7 16v-4M12 16V7M17 16v-6',
 };
 
 export function icon(name, cls = '') {
@@ -184,6 +185,11 @@ export const listRow = (href, title, sub, lead = null, cls = '') => h('a', { cla
 export function choices(items) {
   return h('div', { class: 'options' }, items.filter(Boolean).map((c) => h('button', { class: `option ${c.on ? 'on' : ''}`, onclick: c.onClick },
     h('b', {}, c.title), c.sub ? h('div', { class: 'small muted' }, c.sub) : null)));
+}
+
+/** Onderblad met keuzeknoppen dat sluit zodra je kiest: choiceSheet(titel, [{ title, sub, on, onClick }]) */
+export function choiceSheet(title, items) {
+  const close = sheet(title, choices(items.filter(Boolean).map((c) => ({ ...c, onClick: () => { close(); c.onClick(); } }))));
 }
 
 /** Nieuwe lijst met `v` erbij of eruit (gesorteerd). */

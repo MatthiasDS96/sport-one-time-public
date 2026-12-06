@@ -364,3 +364,6 @@ h2.section.first { margin-top: 4px; }
 .bodymap-legend { display: flex; justify-content: center; gap: 16px; }
 .bodymap-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .dot.main { background: var(--accent); } .dot.help { background: rgba(198,255,61,.42); }
+.review-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 14px; line-height: 1.4; }
+.review-item + .review-item { border-top: 1px solid var(--border); }
+.review-item .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }

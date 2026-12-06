@@ -3,8 +3,13 @@
 export const MEALS = [['ontbijt', 'Ontbijt'], ['middag', 'Middag'], ['avond', 'Avond'], ['tussendoor', 'Tussendoor']];
 export const SNACK_MAX = 1; // richtlijn: hoogstens 1 snoepje (snoep, chips, koek) per dag; goede tussendoortjes (ok) tellen niet
 
-/** Aantal tussendoortjes die geen goed tussendoortje zijn (snoep, chips, koeken, zelf ingevuld, ...). */
-export const treats = (items = []) => items.filter((x) => x.meal === 'tussendoor' && !x.ok).length;
+// goed tussendoortje: uit de lijst (ok), voorstel uit het weekmenu (from) of herkend aan de naam (zelf ingevuld of online gezocht); snoepwoorden gaan voor (fruitsap, appeltaart, eierkoek)
+const GOOD = /\b(fruit|appel|peer|peren|banaan|bananen|mandarijn|clementine|sinaas|kiwi|druif|druiven|aardbei|framboz|bessen|ananas|mango|meloen|perzik|nectarine|pruim|kers|wortel|komkommer|paprika|yoghurt|skyr|kwark|noten|amandel|ei\b|eieren|melk|rijstwafel)/;
+const BAD = /(snoep|gum|koek|taart|gebak|chips|sap\b|siroop|ijs\b|chocolade)/;
+export const isGoodSnack = (x) => { const n = norm(x.name || ''); return !!(x.ok || x.from) || (GOOD.test(n) && !BAD.test(n)); };
+
+/** Aantal tussendoortjes die geen goed tussendoortje zijn (snoep, chips, koeken, ...). */
+export const treats = (items = []) => items.filter((x) => x.meal === 'tussendoor' && !isGoodSnack(x)).length;
 
 /** Maaltijd die past bij het uur (voorkeuze bij het ingeven). */
 export const mealAt = (hour) => (hour < 10.5 ? 'ontbijt' : hour < 14.5 ? 'middag' : hour < 17.5 ? 'tussendoor' : 'avond');
@@ -31,7 +36,7 @@ export function dayAllowance(rows, date) {
 }
 
 /** Plan-slot → maaltijd in de vrije modus. */
-export const mealOfSlot = (slot) => (slot.startsWith('snack') ? 'tussendoor' : slot);
+const mealOfSlot = (slot) => (slot.startsWith('snack') ? 'tussendoor' : slot);
 
 /**
  * Voorstel uit het weekmenu: blijft staan tot je het zelf afvinkt (item met `from` = slot; oude items: zelfde naam)
@@ -100,20 +105,30 @@ export function portion(food, amount, unit = 'g') {
   return { name: label, kcal: Math.round(food.k * x), p: Math.round(food.p * x), c: Math.round(food.c * x), f: Math.round(food.f * x) };
 }
 
+/** Tekort in kcal → gram vet (7 700 kcal ≈ 1 kg vet). */
+export const fatGrams = (deficit) => Math.round((deficit / 7700) * 1000);
+
 /**
- * Weekoverzicht: per dag gegeten en budget; tekort t.o.v. wat je echt verbrandt (onderhoud + alle extra beweging)
- * voor de dagen waarop je iets ingaf. 7 700 kcal ≈ 1 kg vet.
+ * Eén dag in de vrije modus: { logged, kcal, p, budget, burn, treats }; burn = wat je echt verbrandt
+ * (onderhoud + alle extra beweging).
+ */
+export function freeDay(t, items = [], activities = []) {
+  const m = freeTotals(items), b = freeBudget(t, activities);
+  return { logged: items.length > 0, kcal: m.kcal, p: m.p, budget: b.kcal, burn: t.maintenance + b.burned, treats: treats(items) };
+}
+
+/**
+ * Weekoverzicht: per dag gegeten en budget; tekort t.o.v. wat je echt verbrandt voor de dagen waarop je iets ingaf.
  * @param days [{ date, items, activities }]
  */
 export function freeWeek(t, days) {
   const rows = days.map((d) => {
-    const eaten = freeTotals(d.items).kcal;
-    const b = freeBudget(t, d.activities);
-    return { date: d.date, eaten, budget: b.kcal, logged: d.items.length > 0, deficit: t.maintenance + b.burned - eaten };
+    const x = freeDay(t, d.items, d.activities);
+    return { date: d.date, eaten: x.kcal, budget: x.budget, logged: x.logged, deficit: x.burn - x.kcal };
   });
   const logged = rows.filter((r) => r.logged);
   const deficit = logged.reduce((s, r) => s + r.deficit, 0);
   return { rows, avg: logged.length ? Math.round(logged.reduce((s, r) => s + r.eaten, 0) / logged.length) : 0,
     avgBudget: logged.length ? Math.round(logged.reduce((s, r) => s + r.budget, 0) / logged.length) : t.kcal,
-    deficit, fatGrams: Math.round((deficit / 7700) * 1000) };
+    deficit, fatGrams: fatGrams(deficit) };
 }

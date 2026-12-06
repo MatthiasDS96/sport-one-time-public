@@ -54,6 +54,8 @@ export const EXERCISES = DATA.exercises.map((j) => ({
 const BY_CODE = new Map(EXERCISES.map((e) => [e.code, e]));
 
 export const byCode = (code) => BY_CODE.get(code) || null;
+/** Naam van een oefening (of de code als ze niet meer bestaat, bv. in oude trainingen). */
+export const exName = (code) => byCode(code)?.name || code;
 
 export function ladder(chain) {
   return EXERCISES.filter((e) => e.chain === chain).sort((a, b) => a.level - b.level);
@@ -69,12 +71,12 @@ export function availableLadder(chain, equipment) {
   return ladder(chain).filter((e) => hasEquipment(e, equipment));
 }
 
-export function startCode(level, chain) {
+function startCode(level, chain) {
   return DATA.startLevels[level]?.[chain] || null;
 }
 
 /** Dichtstbijzijnde haalbare oefening: eerst makkelijker, anders moeilijker. */
-export function nearestAvailable(chain, wanted, equipment) {
+function nearestAvailable(chain, wanted, equipment) {
   if (hasEquipment(wanted, equipment)) return wanted;
   const l = ladder(chain);
   const easier = l.filter((e) => e.level < wanted.level && hasEquipment(e, equipment)).pop();

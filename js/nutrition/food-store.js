@@ -1,10 +1,10 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION } from './planner.js';
+import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween, activitiesOn } from '../training/training-store.js';
-import { freeWeek } from './free.js';
+import { freeWeek, freeTotals, freeDay } from './free.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -19,7 +19,7 @@ export function currentTargets() {
   return p ? targets(p, today()) : null;
 }
 
-export function planFor(monday) {
+function planFor(monday) {
   return store.get().plans[monday] || null;
 }
 
@@ -242,4 +242,18 @@ export function freeWeekOf(monday) {
     const date = addDays(monday, i);
     return { date, items: dayLog(date).food || [], activities: activitiesOn(date) };
   }));
+}
+
+/**
+ * Wat je die dag at (voor de weekevaluatie): { date, logged, kcal, p, budget, burn, treats }.
+ * burn = onderhoud + extra beweging; treats enkel in de vrije modus (anders null).
+ */
+export function intake(date) {
+  const t = currentTargets(), log = dayLog(date);
+  const free = freeDay(t, log.food, activitiesOn(date));
+  if (isFree()) return { date, ...free };
+  const plan = planFor(mondayOf(date));
+  const m = plan ? dayTotals(plan, date, log).eaten : freeTotals(log.extras);
+  return { date, logged: !!(Object.keys(log.eaten || {}).length || log.extras?.length), kcal: m.kcal, p: m.p,
+    budget: t.kcal, burn: free.burn, treats: null };
 }

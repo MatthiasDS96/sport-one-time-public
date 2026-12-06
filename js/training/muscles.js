@@ -21,7 +21,7 @@ const MAP = [
   [/kuiten/, ['calves']],
   [/grip/, ['forearms']],
 ];
-export const ZONES = ['chest', 'delts', 'rearDelts', 'biceps', 'triceps', 'forearms', 'lats', 'traps', 'lowerBack',
+const ZONES = ['chest', 'delts', 'rearDelts', 'biceps', 'triceps', 'forearms', 'lats', 'traps', 'lowerBack',
   'abs', 'obliques', 'hipFlexors', 'glutes', 'quads', 'hamstrings', 'calves'];
 
 /** { zone: 2 (hoofdspier) | 1 (helpt mee) } */

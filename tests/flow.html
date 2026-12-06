@@ -19,9 +19,11 @@ f.onload = async () => {
       await sleep(30);
       const buttons = [...doc.querySelectorAll('button')];
       const by = (t) => buttons.find((b) => b.textContent.trim() === t);
+      const opt = doc.querySelector('.sheet-wrap:not(.gone) .option'); // keuzeblad (oefening overslaan): eerste reden
+      if (opt) { log.push('reden'); opt.closest('.sheet-wrap').classList.add('gone'); opt.click(); continue; }
       const save = by('OPSLAAN');
       if (save) { save.click(); break; }
-      const b = by('SET KLAAR') || by('KLAAR') || by('Overslaan') || by('START') || by('Stop en bewaar rondes');
+      const b = by('SET KLAAR') || by('KLAAR') || by('Overslaan') || by('Oefening overslaan') || by('START') || by('Stop en bewaar rondes');
       if (!b) throw new Error('Geen knop op stap ' + i + ': ' + doc.body.innerText.slice(0, 200));
       log.push(b.textContent.trim());
       b.click();

@@ -34,7 +34,7 @@ export const STEPS = {
 };
 
 /** Activiteitsfactor: stappen per dag + wat de trainingen er per week bij doen (± 350–400 kcal per training). */
-export function activityFactor(trainingDays, steps = 'mid') {
+function activityFactor(trainingDays, steps = 'mid') {
   const extra = trainingDays <= 1 ? 0 : trainingDays === 2 ? 0.05 : trainingDays === 3 ? 0.1 : trainingDays === 4 ? 0.15 : 0.25;
   return (STEPS[steps] ?? STEPS.mid).base + extra;
 }

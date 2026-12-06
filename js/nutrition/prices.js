@@ -30,7 +30,7 @@ export const PRICES = {
 };
 
 /** Producten die een winkel (meestal) niet heeft. */
-export const NOT_IN = { aldi: ['rijstazijn', 'sriracha'] };
+const NOT_IN = { aldi: ['rijstazijn', 'sriracha'] };
 
 const round2 = (x) => Math.round(x * 100) / 100;
 

@@ -1,7 +1,8 @@
 // Uitvoermodus: stap voor stap door de training, sets loggen, rusttimer en intervaltimer.
-import { h, icon, ring, progress } from '../ui.js';
+import { h, icon, ring, progress, choiceSheet } from '../ui.js';
 import * as ts from '../training/training-store.js';
-import { BLOCKS, itemTarget, bandText, previousSets } from '../training/library.js';
+import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS } from '../training/library.js';
+import { skippedCard } from './training.js';
 import { bodyMap } from './body.js';
 
 const DRAFT_KEY = 'sport-web-draft';
@@ -97,8 +98,9 @@ function shell(w, content, rerender) {
       h('button', {
         class: 'icon-btn', 'aria-label': 'Stoppen',
         onclick: () => {
-          if (run.sets.length && confirm('Training stoppen en opslaan wat je al deed?')) { run.finished = true; rerender(); return; }
-          if (!run.sets.length && confirm('Training stoppen zonder op te slaan?')) {
+          const any = run.sets.length || run.skipped?.length;
+          if (any && confirm('Training stoppen en opslaan wat je al deed?')) { run.finished = true; rerender(); return; }
+          if (!any && confirm('Training stoppen zonder op te slaan?')) {
             stopTimer(); clearDraft(); const d = run.date; run = null; location.hash = `#/training/dag/${d}`;
           }
         },
@@ -107,6 +109,25 @@ function shell(w, content, rerender) {
       h('span')),
     progress(run.pos / run.steps.length),
     content);
+}
+
+/** Keuzeblad: de rest van deze oefening overslaan met een reden (komt mee in de resultaten). */
+function skipSheet(item, rerender) {
+  choiceSheet(`${item.exercise.name} overslaan`, Object.entries(SKIP_REASONS).map(([reason, title]) => ({
+    title, onClick: () => skipItem(item, reason, rerender),
+  })));
+}
+
+function skipItem(item, reason, rerender) {
+  const { idx } = run.steps[run.pos];
+  let sets = 0;
+  while (run.pos < run.steps.length && run.steps[run.pos].idx === idx) { run.pos++; sets++; }
+  run.skipped = [...(run.skipped || []), { code: item.exercise.code, block: item.block, reason, sets }];
+  stopTimer();
+  run.interval = null;
+  run.phase = 'work';
+  saveDraft();
+  rerender();
 }
 
 function next(rerender, restSec = 0) {
@@ -166,7 +187,8 @@ function workScreen(w, step, item, rerender) {
       timed ? timedHelper(item.max, null, ex.perSide ? 2 : 1) :h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
       h('button', { class: 'btn primary wide big-btn', onclick: () => next(rerender, item.rest) }, icon('check'), 'KLAAR'));
   }
-  content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'));
+  content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'),
+    h('button', { class: 'btn ghost wide', onclick: () => skipSheet(item, rerender) }, 'Oefening overslaan'));
   return shell(w, content, rerender);
 }
 
@@ -262,7 +284,7 @@ function intervalScreen(w, item, rerender) {
     }));
     info.textContent = `Ronde ${st.round} van ${item.sets}${st.done ? ` · ${st.done} gedaan` : ''}`;
     btn.replaceChildren(st.phase === 'work' ? 'RONDE KLAAR' : st.phase === 'rest' ? `START RONDE ${st.round + 1}` : `START RONDE ${st.round}`);
-    stop.replaceChildren(st.done ? `Stoppen en ${st.done} ${st.done === 1 ? 'ronde' : 'rondes'} bewaren` : 'Overslaan');
+    stop.replaceChildren(st.done ? `Stoppen en ${st.done} ${st.done === 1 ? 'ronde' : 'rondes'} bewaren` : 'Oefening overslaan');
     if (st.until && left <= 3 && left > 0) beep(520, 80);
     if (st.until && left <= 0) {
       if (st.phase === 'work') { if (roundDone()) return; } else {
@@ -276,7 +298,8 @@ function intervalScreen(w, item, rerender) {
     stopTimer(); timer = setInterval(draw, 250); draw();
   });
   stop.addEventListener('click', () => {
-    if (st.done ? confirm(`Stoppen met ${ex.name}? Je ${st.done === 1 ? 'ronde wordt' : `${st.done} rondes worden`} bewaard.`) : confirm(`${ex.name} overslaan?`)) finishIntervals();
+    if (!st.done) skipSheet(item, rerender);
+    else if (confirm(`Stoppen met ${ex.name}? Je ${st.done === 1 ? 'ronde wordt' : `${st.done} rondes worden`} bewaard.`)) finishIntervals();
   });
   draw();
   if (st.phase !== 'ready') timer = setInterval(draw, 250);
@@ -305,13 +328,14 @@ function finishScreen(w, rerender) {
       h('p', { class: 'muted' }, `${w.title} · ${minutes} min · ${mainSets} krachtsets`)),
     h('div', { class: 'card' }, h('h2', {}, 'Hoe zwaar was het?'), rpeWrap,
       h('div', { class: 'small muted', style: { marginTop: '8px' } }, '1 = heel licht · 7 = stevig, nog 2–3 herhalingen over · 10 = alles gegeven')),
+    skippedCard(run.skipped),
     h('div', { class: 'card' }, notes),
     h('button', {
       class: 'btn primary wide big-btn',
       onclick: () => {
         try {
           const result = ts.saveSession({ date: run.date, workout: run.workout, started: run.started,
-            ended: new Date().toISOString(), rpe, notes: notes.value, sets: run.sets });
+            ended: new Date().toISOString(), rpe, notes: notes.value, sets: run.sets, skipped: run.skipped });
           const date = run.date;
           clearDraft(); run = null;
           try { wakeLock?.release(); } catch { /* */ }

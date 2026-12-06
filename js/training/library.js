@@ -5,7 +5,7 @@ import { byCode, hasEquipment, availableLadder, BANDS, BAND_LABELS } from './cat
 import { addDays, dayIndex, mondayOf } from '../dates.js';
 
 export const WEEKS = 13;
-export const DELOAD_PHASE = 4;
+const DELOAD_PHASE = 4;
 /** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
 export const LAYOUT = 2;
 
@@ -26,7 +26,7 @@ export function phaseName(phase) {
   return { 1: 'Basis', 2: 'Opbouw', 3: 'Kracht & power' }[phase] || 'Testweek';
 }
 
-export function phaseOfWeek(week) {
+function phaseOfWeek(week) {
   if (week <= 4) return 1;
   if (week <= 8) return 2;
   if (week <= 12) return 3;
@@ -37,7 +37,7 @@ export function phaseOfWeek(week) {
 const NONE = { rounds: 0, workSec: 0, restSec: 0 };
 const rounds = (r, min) => ({ rounds: r, workSec: min * 60, restSec: 60 });
 const hiit = (r) => ({ rounds: r, workSec: 30, restSec: 30 });
-export const isHiit = (f) => f.rounds > 0 && f.workSec <= 30;
+const isHiit = (f) => f.rounds > 0 && f.workSec <= 30;
 
 export function finisherText(f) {
   if (!f || !f.rounds) return '';
@@ -181,7 +181,7 @@ function basicInPhase1(list, phase) {
   if (phase === 1) list.forEach((s) => { if (s.block === 'MAIN') s.sets = Math.min(s.sets, 3); });
 }
 
-export function buildWorkout(code, phase, finisher) {
+function buildWorkout(code, phase, finisher) {
   const s = [];
   let description;
   switch (code) {
@@ -329,10 +329,10 @@ export function plannedMainSets(w) {
 }
 
 // ---------------------------------------------------------------- progressie
-export const MAX_BAND_STEPS = 3;
+const MAX_BAND_STEPS = 3;
 
 /** Alle MAIN-sets van een oefening uit vorige sessies, nieuwste sessie eerst: [{ date, sets }] */
-export function historyOf(code, sessions, exceptDate = null) {
+function historyOf(code, sessions, exceptDate = null) {
   return Object.entries(sessions)
     .filter(([d, s]) => d !== exceptDate && s.sets?.some((x) => x.code === code && x.block === 'MAIN'))
     .sort(([a], [b]) => (a < b ? 1 : -1))
@@ -426,6 +426,9 @@ export function applySuggestion(levels, s) {
   }
   return out;
 }
+
+/** Redenen om een oefening tijdens de training over te slaan (bewaard in session.skipped). */
+export const SKIP_REASONS = { pain: 'Last of pijn', hard: 'Te moeilijk', mood: 'Zie ik niet zitten', other: 'Andere reden' };
 
 // ---------------------------------------------------------------- andere sporten
 export const ACTIVITIES = {

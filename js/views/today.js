@@ -1,4 +1,4 @@
-import { h, icon, ring, bar, nl, sheet, toast, pageHead, choices } from '../ui.js';
+import { h, icon, ring, bar, nl, toast, pageHead, choiceSheet, listRow } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
@@ -8,6 +8,7 @@ import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
 import { freeFood, foodSheet, editSheet } from './free.js';
+import { reviewMonday } from './review.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
 export function row({ check, slot, name, meta, target, done, remove = target?.remove, action }) {
@@ -25,6 +26,11 @@ export function renderToday(rerender, dateParam) {
 
   const page = h('div', { class: 'page' },
     pageHead(date === today() ? 'Vandaag' : 'Dag', longDate(date), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
+  // zondag en maandag: weekevaluatie in de kijker
+  if (date === today() && [6, 0].includes(dayIndex(date))) {
+    page.append(h('div', { class: 'card list-card' }, listRow(`#/evaluatie/${reviewMonday(date)}`, 'Weekevaluatie',
+      dayIndex(date) === 0 ? 'Hoe ging vorige week? Wat kan beter?' : 'Hoe ging deze week? Wat kan beter?', icon('chart', 'accent'))));
+  }
 
   // --- training ---
   const tday = ts.dayOn(date);
@@ -115,16 +121,16 @@ function prepToday(date) {
 
 function chooseOffice(date, rerender) {
   const current = fs.dayLog(date).office;
-  const close = sheet('Wat at je op kantoor?', choices(OFFICE_OPTIONS.map((o) => ({
+  choiceSheet('Wat at je op kantoor?', OFFICE_OPTIONS.map((o) => ({
     title: o.k ? `${o.name} · ± ${nl(o.k)} kcal` : o.name, sub: o.tip, on: current === o.id,
-    onClick: () => { fs.setOffice(date, o.id); close(); rerender(); toast('Kantoorlunch genoteerd'); },
-  }))));
+    onClick: () => { fs.setOffice(date, o.id); rerender(); toast('Kantoorlunch genoteerd'); },
+  })));
 }
 
 function chooseFamily(date, rerender) {
   const current = familyOption(fs.dayLog(date).family).id;
-  const close = sheet('Wat at je bij familie?', choices(FAMILY_OPTIONS.map((o) => ({
+  choiceSheet('Wat at je bij familie?', FAMILY_OPTIONS.map((o) => ({
     title: `${o.name} · ± ${nl(o.k)} kcal`, sub: o.tip, on: current === o.id,
-    onClick: () => { fs.setFamily(date, o.id); close(); rerender(); toast('Genoteerd'); },
-  }))));
+    onClick: () => { fs.setFamily(date, o.id); rerender(); toast('Genoteerd'); },
+  })));
 }

@@ -4,7 +4,7 @@
 //   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...], days: [0, 2, 4],
 //   plan: { start, created, days: [{ date, week, phase, type, workout, finisher }] },
 //   levels: { CHAIN: { code, band?, steps? } },
-//   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...] } },
+//   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...] } },
 //   activities: [{ id, date, type, intensity, minutes, kcal, replaces }]
 // }
 import * as store from '../store.js';
@@ -114,7 +114,8 @@ export const isDone = (status) => status === 'done' || status === 'partial' || s
 
 /**
  * Bewaart een uitgevoerde training.
- * @param r { date, workout, started, ended, rpe, notes, sets: [{ code, block, set, value, targetMax, band, steps }] }
+ * @param r { date, workout, started, ended, rpe, notes, sets: [{ code, block, set, value, targetMax, band, steps }],
+ *   skipped?: [{ code, block, reason, sets }] }  (reason = sleutel uit SKIP_REASONS)
  */
 export function saveSession(r) {
   if (r.rpe != null && (r.rpe < 1 || r.rpe > 10)) throw new Error('Zwaarte moet tussen 1 en 10 liggen.');
@@ -127,10 +128,19 @@ export function saveSession(r) {
     st.training.sessions[r.date] = {
       workout: r.workout, title: workoutName(r.workout), status: main >= planned ? 'COMPLETED' : 'PARTIAL',
       started: r.started, ended: r.ended, durationMin, rpe: r.rpe ?? null, notes: r.notes?.trim() || null, sets: r.sets,
+      ...(r.skipped?.length ? { skipped: r.skipped } : {}),
     };
   });
   const t = training();
   return evaluate(r.date, t.sessions, t.levels, t.equipment);
+}
+
+/** Records van die training (vergeleken met de trainingen ervoor). */
+export function recordsOn(date) {
+  const t = training();
+  if (!t.sessions[date]?.sets?.length) return [];
+  const before = Object.fromEntries(Object.entries(t.sessions).filter(([d]) => d <= date));
+  return evaluate(date, before, t.levels, t.equipment).records;
 }
 
 /** Training afsluiten zonder sets: afgevinkt of overgeslagen. */

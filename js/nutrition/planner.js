@@ -72,7 +72,7 @@ function addMacros(sum, food, amount) {
 
 const emptyMacros = () => ({ kcal: 0, p: 0, c: 0, f: 0 });
 
-export function roundMacros(m) {
+function roundMacros(m) {
   return { kcal: Math.round(m.kcal), p: Math.round(m.p), c: Math.round(m.c), f: Math.round(m.f) };
 }
 
@@ -140,7 +140,7 @@ function fraction(x) {
  * Doel voor ontbijt en elke hoofdmaaltijd op een dag; zonder tussendoortjes worden ze groter.
  * Bij een lunch buiten de deur (± lunchOut kcal) vangen ontbijt en avondmaal de rest op.
  */
-export function mealTargets(t, snackKcal, lunchOut = 0) {
+function mealTargets(t, snackKcal, lunchOut = 0) {
   const rest = t.kcal - snackKcal - lunchOut;
   if (lunchOut) return { breakfast: Math.round(rest * 0.41), main: Math.round(rest * 0.59) };
   return { breakfast: Math.round(rest * 0.26), main: Math.round(rest * 0.37) };
@@ -156,7 +156,7 @@ export const FREE_KCAL = 1000;
 /** Eiwitbronnen die niet te vaak mogen terugkomen in één week. */
 const GROUPS = { kipfilet: 'kip', kippendij: 'kip', kipgehakt: 'kip', skyr: 'skyr' };
 const groupsOf = (r) => [...new Set(r.ingredients.map(([id]) => GROUPS[id]).filter(Boolean))];
-export const prepMinutes = (recipes) =>
+const prepMinutes = (recipes) =>
   Math.max(recipes.reduce((s, r) => s + r.minutes, 0), ...recipes.map((r) => r.totalMinutes ?? r.minutes));
 
 /** Te kopen ingrediënten (geen voorraadkast, niet 'naar smaak'). */
@@ -173,7 +173,7 @@ const portionCost = (r) => r.ingredients.reduce((s, [id, a]) => {
 // ---------------------------------------------------------------------------
 
 /** Kleine, voorspelbare random-generator (zelfde seed → zelfde plan). */
-export function rng(seedText) {
+function rng(seedText) {
   let h = 1779033703 ^ seedText.length;
   for (let i = 0; i < seedText.length; i++) {
     h = Math.imul(h ^ seedText.charCodeAt(i), 3432918353);
@@ -386,7 +386,7 @@ export function familyDinner(plan, settings) {
 export const recipeIds = (plan) => [...new Set(Object.values(plan.days).flatMap((d) => Object.values(d).map((e) => e.recipe)).filter(Boolean))];
 
 /** Alle hoofdgerecht-id's uit een plan (om volgende week te vermijden). */
-export function mainRecipeIds(plan) {
+function mainRecipeIds(plan) {
   const ids = new Set();
   for (const day of Object.values(plan.days)) {
     for (const slot of ['middag', 'avond']) if (day[slot]?.recipe) ids.add(day[slot].recipe);
@@ -498,7 +498,7 @@ export const freeCount = (plan) => Object.values(plan.days).reduce((n, d) => n +
 // ---------------------------------------------------------------------------
 
 /** Schatting van een kantoorlunch (gekozen optie of een gemiddelde). */
-export function officeMacros(plan, optionId) {
+function officeMacros(plan, optionId) {
   const opt = officeOption(optionId);
   if (opt && opt.k != null) return { kcal: opt.k, p: opt.p, c: 0, f: 0, estimate: true };
   const b = plan.batches[0];

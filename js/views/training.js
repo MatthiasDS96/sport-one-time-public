@@ -1,10 +1,11 @@
 import {
-  h, icon, chip, nl, sheet, toast, back, pageHead, tile, tabs, listRow, segmented, choices,
+  h, icon, chip, nl, sheet, toast, back, pageHead, tile, tabs, listRow, segmented, choiceSheet, fact,
 } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import {
-  BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS,
+  BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS, SKIP_REASONS,
 } from '../training/library.js';
+import { exName } from '../training/catalog.js';
 import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse } from '../dates.js';
 
 const STATUS = {
@@ -28,6 +29,10 @@ function swapButton(day, rerender) {
     },
   }, icon('swap'), `Wissel naar ${workoutName(SWAP[day.workout]).toLowerCase()}`);
 }
+
+/** Overgeslagen oefeningen met reden (einde training, dagpagina, weekevaluatie met `s.date` = dag ervoor). */
+export const skippedCard = (skipped = []) => (skipped.length ? h('div', { class: 'card warn-card' }, h('h2', {}, 'Overgeslagen oefeningen'),
+  skipped.map((s) => fact(`${s.date ? `${dayShort(dayIndex(s.date))} · ` : ''}${exName(s.code)}`, SKIP_REASONS[s.reason] || s.reason))) : null);
 
 export const trainingTabs = (active) => tabs([['#/training', 'Schema'], ['#/oefeningen', 'Oefeningen']], active);
 
@@ -53,6 +58,7 @@ export function renderTrainingWeek(rerender, mondayParam) {
       tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.length}`, 'deze week'),
       tile(ts.streak(), 'trainingen op rij'),
       tile(Object.values(t.sessions).filter((s) => s.status !== 'SKIPPED').length, 'in totaal')),
+    h('a', { class: 'btn ghost wide', href: `#/evaluatie/${monday}` }, icon('chart'), 'Weekevaluatie'),
     days.length ? days.map((d) => dayCard(d, false, rerender))
       : h('div', { class: 'card' }, h('p', { class: 'muted' }, first ? `Je schema start op ${longDate(first.date)}.` : 'Deze week valt buiten je schema.')),
     h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));
@@ -105,6 +111,7 @@ export function renderTrainingDay(rerender, date) {
       : session.sets.length ? `${session.sets.filter((s) => s.block === 'MAIN').length} krachtsets gelogd${session.durationMin ? ` in ${session.durationMin} min` : ''}${session.rpe ? `, zwaarte ${session.rpe}/10` : ''}.`
         : session.notes || '';
     page.append(h('div', { class: 'card done-card' }, icon('check', 'accent'), h('div', {}, h('b', {}, STATUS[st][0]), h('div', { class: 'small muted' }, info))),
+      skippedCard(session?.skipped),
       h('button', { class: 'btn ghost wide', onclick: act(() => { if (sub) ts.removeActivity(sub.id); ts.undo(date); }, 'Teruggezet naar gepland') }, 'Ongedaan maken'));
   }
 
@@ -121,14 +128,14 @@ export function renderTrainingDay(rerender, date) {
 }
 
 function skipSheet(date, rerender) {
-  const close = sheet('Training overslaan', choices(['Ziek', 'Geen tijd', 'Spierpijn / blessure', 'Op reis', 'Andere reden']
-    .map((r) => ({ title: r, onClick: () => { ts.skip(date, r); close(); rerender(); } }))));
+  choiceSheet('Training overslaan', ['Ziek', 'Geen tijd', 'Spierpijn / blessure', 'Op reis', 'Andere reden']
+    .map((r) => ({ title: r, onClick: () => { ts.skip(date, r); rerender(); } })));
 }
 
 function moveSheet(date) {
-  const close = sheet('Verplaatsen naar', choices(ts.freeDaysToMove(date).map((d) => ({
-    title: longDate(d), onClick: () => { ts.moveDay(date, d); close(); location.hash = `#/training/dag/${d}`; toast('Verplaatst'); },
-  }))));
+  choiceSheet('Verplaatsen naar', ts.freeDaysToMove(date).map((d) => ({
+    title: longDate(d), onClick: () => { ts.moveDay(date, d); location.hash = `#/training/dag/${d}`; toast('Verplaatst'); },
+  })));
 }
 
 /** Andere sport registreren (ook bereikbaar vanuit Vandaag). */
