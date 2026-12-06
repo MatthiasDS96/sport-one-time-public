@@ -1,0 +1,18 @@
+
+/** Tijd voor een back-up? 14 dagen na de vorige, of na 7 dagen gebruik zonder back-up. */
+export function backupDue(s, date) {
+  const since = s.lastBackup || s.training?.plan?.created;
+  return !!(s.profile && since) && addDays(since, s.lastBackup ? 14 : 7) <= date;
+}
+
+export const markBackup = () => update((s) => { s.lastBackup = today(); });
+
+/** Grootte van de opgeslagen gegevens in kB. */
+export const sizeKb = () => Math.round(JSON.stringify(state).length / 1024);
+
+/** Weekmenu's, boodschappen en undo van meer dan 8 weken geleden weg; dagboek, trainingen en metingen blijven. */
+export function prune(s, date) {
+  const from = addDays(mondayOf(date), -56);
+  const keep = (o) => Object.fromEntries(Object.entries(o || {}).filter(([monday]) => monday >= from));
+  return { ...s, plans: keep(s.plans), shopping: keep(s.shopping), ...(s.undo ? { undo: keep(s.undo) } : {}) };
+}

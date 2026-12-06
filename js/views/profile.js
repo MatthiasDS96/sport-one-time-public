@@ -154,8 +154,9 @@ export function renderProfile(rerender) {
     h('div', { class: 'card' },
       h('h2', {}, 'Back-up'),
       h('p', { class: 'small muted' }, 'Je gegevens staan enkel op dit toestel. Maak af en toe een back-up (bv. naar iCloud Drive) en zet die terug op je iPad of nieuwe telefoon.'),
+      h('p', { class: 'small muted' }, `${s.lastBackup ? `Laatste back-up: ${toBelgian(s.lastBackup)}. ` : ''}Opslag: ± ${store.sizeKb()} kB. Weekmenu's van meer dan 8 weken geleden worden vanzelf opgeruimd, je dagboek, trainingen en metingen blijven.`),
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn ghost', onclick: exportBackup }, icon('download'), 'Exporteren'),
+        h('button', { class: 'btn ghost', onclick: () => exportBackup(rerender) }, icon('download'), 'Exporteren'),
         h('button', { class: 'btn ghost', onclick: () => fileInput.click() }, icon('upload'), 'Terugzetten')),
       fileInput),
 
@@ -201,15 +202,18 @@ function trainingSettings(rerender, done) {
     }, 'Nieuw schema starten'));
 }
 
-function exportBackup() {
+/** Back-up delen (iOS: bewaren in Bestanden, mailen, ...) of downloaden; daarna is de herinnering weg. */
+function exportBackup(rerender) {
   const blob = new Blob([store.exportJson()], { type: 'application/json' });
   const file = new File([blob], `sport-backup-${today()}.json`, { type: 'application/json' });
+  const done = () => { store.markBackup(); rerender(); };
   if (navigator.canShare?.({ files: [file] })) {
-    navigator.share({ files: [file], title: 'Sport back-up' }).catch(() => {});
+    navigator.share({ files: [file], title: 'Sport back-up' }).then(done, () => {});
     return;
   }
   const a = h('a', { href: URL.createObjectURL(blob), download: file.name });
   document.body.append(a);
   a.click();
   a.remove();
+  done();
 }

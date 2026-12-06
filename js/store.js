@@ -1,5 +1,6 @@
 // Opslag op het toestel zelf (localStorage). Op een iPhone blijft dit bewaard zolang de app op het
 // beginscherm staat. Gebruik Exporteren in Profiel als back-up.
+import { addDays, mondayOf, today } from './dates.js';
 
 const KEY = 'sport-web-v1';
 
@@ -14,9 +15,10 @@ const EMPTY = () => ({
   calm: [],            // rustmomenten [{ date, id, min }]
   measurements: [],    // wekelijkse metingen [{ date, weight, waist?, neck?, hip? }], 1 per week
   weighDay: 0,         // weegdag (0 = maandag)
+  lastBackup: null,    // datum van de laatste export
 });
 
-let state = load();
+let state = prune(load(), today());
 let demoMode = false;
 let saveError = () => {};
 
@@ -95,4 +97,22 @@ export function reset() {
 export function replaceForDemo(s) {
   demoMode = true;
   state = { ...EMPTY(), ...s };
+}
+
+/** Tijd voor een back-up? 14 dagen na de vorige, of na 7 dagen gebruik zonder back-up. */
+export function backupDue(s, date) {
+  const since = s.lastBackup || s.training?.plan?.created;
+  return !!(s.profile && since) && addDays(since, s.lastBackup ? 14 : 7) <= date;
+}
+
+export const markBackup = () => update((s) => { s.lastBackup = today(); });
+
+/** Grootte van de opgeslagen gegevens in kB. */
+export const sizeKb = () => Math.round(JSON.stringify(state).length / 1024);
+
+/** Weekmenu's, boodschappen en undo van meer dan 8 weken geleden weg; dagboek, trainingen en metingen blijven. */
+export function prune(s, date) {
+  const from = addDays(mondayOf(date), -56);
+  const keep = (o) => Object.fromEntries(Object.entries(o || {}).filter(([monday]) => monday >= from));
+  return { ...s, plans: keep(s.plans), shopping: keep(s.shopping), ...(s.undo ? { undo: keep(s.undo) } : {}) };
 }

@@ -13,7 +13,7 @@ import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
 import { weekReview, proteinIdea } from '../js/review.js';
 import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
-import { parseBackup } from '../js/store.js';
+import { parseBackup, backupDue, prune } from '../js/store.js';
 
 const results = [];
 function test(name, fn) {
@@ -277,6 +277,14 @@ test('back-up: structuur controleren vóór terugzetten', () => {
   throws(() => parseBackup(b({ measurements: {} })));
   throws(() => parseBackup(b({ profile: 'x' })));
   throws(() => parseBackup(b({ weighDay: 'ma' })));
+});
+test('back-up: herinnering en oude weekmenu\'s opruimen', () => {
+  const s = { profile: {}, training: { plan: { created: '2026-11-01' } } };
+  eq([backupDue(s, '2026-11-07'), backupDue(s, '2026-11-08')], [false, true]);
+  eq([backupDue({ ...s, lastBackup: '2026-11-08' }, '2026-11-21'), backupDue({ ...s, lastBackup: '2026-11-08' }, '2026-11-22')], [false, true]);
+  eq(backupDue({ profile: null }, '2026-12-01'), false);
+  const p = prune({ plans: { '2026-10-12': 1, '2026-10-19': 2 }, shopping: { '2026-10-12': {} }, log: { '2026-01-01': {} } }, '2026-12-16');
+  eq([Object.keys(p.plans), Object.keys(p.shopping), Object.keys(p.log), 'undo' in p], [['2026-10-19'], [], ['2026-01-01'], false]);
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);

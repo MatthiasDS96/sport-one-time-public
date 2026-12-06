@@ -10,6 +10,7 @@ import { dayCard, activitySheet } from './training.js';
 import { freeFood, foodSheet, editSheet, proteinParts } from './free.js';
 import { reviewMonday } from './review.js';
 import * as ms from '../measure-store.js';
+import * as store from '../store.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
 export function row({ check, slot, name, meta, target, done, remove = target?.remove, action }) {
@@ -27,8 +28,9 @@ export function renderToday(rerender, dateParam) {
 
   const page = h('div', { class: 'page' },
     pageHead(date === today() ? 'Vandaag' : 'Dag', longDate(date), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
-  // in de kijker: weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
+  // in de kijker: back-up nodig, weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
   const spot = date === today() && [
+    store.backupDue(store.get(), date) && listRow('#/profiel', 'Tijd voor een back-up', 'Je gegevens staan enkel op dit toestel. Profiel → Exporteren', icon('download', 'accent')),
     dayIndex(date) === ms.weighDay() && !ms.weekWeight(mondayOf(date)).measured
       && listRow('#/metingen', 'Weegdag', '\'s Ochtends na het toilet, vóór je eet of drinkt', icon('chart', 'accent')),
     [6, 0].includes(dayIndex(date)) && listRow(`#/evaluatie/${reviewMonday(date)}`, 'Weekevaluatie',
