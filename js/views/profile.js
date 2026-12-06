@@ -109,7 +109,8 @@ export function renderProfile(rerender) {
         eta ? fact('Doelgewicht', `${String(s.profile.targetWeight).replace('.', ',')} kg · ± ${eta.weeks} weken (${nl(eta.perWeek, 2)} kg/week)`) : null,
         fact('Eiwit (bereik)', `${t.proteinMin}–${t.proteinMax} g`),
         fact('Water', `± ${nl(t.water, 1)} liter`))),
-    h('div', { class: 'card list-card' }, listRow('#/metingen', 'Metingen', 'Gewicht en buikomtrek per week, je trend en hoe je meet', icon('chart', 'accent'))),
+    h('div', { class: 'card list-card' }, listRow('#/metingen', 'Metingen', 'Gewicht en buikomtrek per week, je trend en hoe je meet', icon('chart', 'accent')),
+      listRow('#/producten', 'Mijn producten', 'Eigen producten aanpassen, verwijderen of toevoegen', icon('box', 'accent'))),
 
     h('div', { class: 'card' },
       h('h2', {}, 'Eetschema'),

@@ -66,6 +66,26 @@ f.onload = async () => {
     const err = s.querySelector('.error')?.textContent || '';
     check('H1: "[object …]" als naam wordt geweigerd', !names().some((n) => BAD.test(n)), err || 'werd bewaard');
     check('nergens "[object" op Vandaag', !BAD.test(doc.getElementById('main').innerText));
+    // 6. snel toevoegen, dag afsluiten en weer openen
+    sheet().querySelector('[aria-label=Sluiten]').click(); await sleep(350);
+    await click('Banaan', doc.getElementById('main'));
+    check('snel toevoegen', names().includes('Banaan'), names().at(-1));
+    await click('Dag volledig ingegeven');
+    check('dag afgesloten', doc.getElementById('main').innerText.includes('Dag afgesloten') && !btn('Dag volledig ingegeven'));
+    await click('Dag weer openen');
+    check('dag weer open', !!btn('Dag volledig ingegeven'));
+    // 7. mijn producten: aanpassen en verwijderen
+    w.location.hash = '#/producten'; await sleep(350);
+    doc.querySelector('#main .meal-body').click(); await sleep(350);
+    s = sheet();
+    type(s.querySelector('input[type=text]'), 'Banaan groot');
+    type(s.querySelectorAll('input[inputmode=decimal]')[0], '130');
+    await click('Bewaren', s);
+    const prod = () => [...doc.querySelectorAll('#main .meal-name')].map((x) => x.textContent);
+    check('product aangepast', prod()[0] === 'Banaan groot' && doc.querySelector('#main .meal-meta').textContent.startsWith('130 kcal'), prod()[0]);
+    w.confirm = () => true;
+    doc.querySelector('#main .meal .icon-btn').click(); await sleep(350);
+    check('product verwijderd', !prod().includes('Banaan groot'), prod().join(', '));
   } catch (e) { res.push('FOUT ' + e.message); }
   const fails = res.filter((r) => r.startsWith('FOUT')).length;
   out.textContent = `${fails ? `ETEN: ${fails} FOUT` : 'ETEN OK'}\n${res.join('\n')}`;

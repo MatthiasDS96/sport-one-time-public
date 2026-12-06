@@ -230,6 +230,26 @@ export function removeFood(date, index) {
 
 export const recentFoods = () => store.get().myFoods || [];
 
+/**
+ * Eigen product bewaren (Profiel → Mijn producten): nieuw (`index` null, bovenaan) of aangepast (zelfde plaats).
+ * `per` = kcal en eiwit per 100 g; koolhydraten en vet schalen mee met de kcal.
+ */
+export function saveMyFood(index, { name, k, p, per }) {
+  const x = eatenItem({ name, kcal: k, p });
+  store.update((s) => {
+    const list = s.myFoods || [];
+    const { per: _, g, u, ...old } = list[index] || {};
+    const r = old.k ? x.kcal / old.k : 0;
+    const f = { ...old, name: x.name, k: x.kcal, p: x.p, c: Math.round((old.c || 0) * r), f: Math.round((old.f || 0) * r),
+      ...(per ? { per: 100, g: g || 100, ...(u ? { u } : {}) } : {}) };
+    const rest = list.filter((y, i) => i !== index && y.name !== f.name);
+    rest.splice(Math.min(index ?? 0, rest.length), 0, f);
+    s.myFoods = rest;
+  });
+}
+
+export const removeMyFood = (index) => store.update((s) => { s.myFoods = (s.myFoods || []).filter((_, i) => i !== index); });
+
 export function freeWeekOf(monday) {
   return freeWeek(currentTargets(), [...Array(7)].map((_, i) => {
     const date = addDays(monday, i);
