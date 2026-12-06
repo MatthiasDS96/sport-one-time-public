@@ -121,6 +121,18 @@ export function portion(food, amount, unit = 'g') {
   return { name: label, kcal: Math.round(food.k * x), p: Math.round(food.p * x), c: Math.round(food.c * x), f: Math.round(food.f * x) };
 }
 
+/** Ingegeven eten controleren (komma mag): { name, kcal, p, c, f } als afgeronde getallen. */
+export function eatenItem(item) {
+  const raw = String(item.kcal ?? '').trim().replace(',', '.');
+  const kcal = Number(raw);
+  const name = typeof item.name === 'string' ? item.name.trim() : '';
+  if (!name) throw new Error('Geef een naam in.');
+  if (/\[object \w+\]/.test(name)) throw new Error('Deze naam klopt niet. Typ zelf wat je at.');
+  if (!raw || !(kcal >= 0 && kcal < 5000)) throw new Error('Geef een geldig aantal kcal in.');
+  const num = (v) => Math.max(0, Math.round(Number(String(v || 0).replace(',', '.')) || 0));
+  return { name: name.slice(0, 120), kcal: Math.round(kcal), p: num(item.p), c: num(item.c), f: num(item.f) };
+}
+
 /** Tekort in kcal → gram vet (7 700 kcal ≈ 1 kg vet). */
 export const fatGrams = (deficit) => Math.round((deficit / 7700) * 1000);
 

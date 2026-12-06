@@ -141,7 +141,7 @@ export function foodSheet(date, rerender, extra) {
   const v = { meal: extra ? (extra.slot ? null : 'tussendoor') : date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : 'avond' };
   const body = h('div');
   // zoekveld blijft in de pagina staan (anders sluit iOS bij elke letter het toetsenbord), enkel de resultaten wisselen
-  const search = h('input', { type: 'search', placeholder: 'Zoek: skyr, choco, pizza, ...', enterkeyhint: 'search', oninput: () => list() });
+  const search = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: skyr, choco, pizza, ...', enterkeyhint: 'search', oninput: () => list() });
   const results = h('div', { class: 'food-results' });
   const close = sheet(extra ? (extra.slot ? 'Wat at je?' : 'Iets anders gegeten') : 'Eten toevoegen', h('div', { class: 'form' },
     extra ? null : h('div', { class: 'label' }, 'Maaltijd', segmented(MEALS, (m) => v.meal === m, (m) => { v.meal = m; if (body.contains(search)) list(); })), body));
@@ -207,7 +207,7 @@ export function foodSheet(date, rerender, extra) {
   }
 
   function manual(q) {
-    const name = h('input', { type: 'text', placeholder: 'bv. broodje smos', value: q || '' });
+    const name = h('input', { type: 'text', placeholder: 'bv. broodje smos', value: typeof q === 'string' ? q : '' });
     const kcal = numInput('', 'kcal'), p = numInput('', 'optioneel');
     const err = h('div', { class: 'error' });
     body.replaceChildren(backBtn(), h('label', {}, 'Wat', name),

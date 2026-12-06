@@ -4,7 +4,7 @@ import { targets } from './calc.js';
 import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween, activitiesOn } from '../training/training-store.js';
-import { freeWeek, freeTotals, freeDay, proteinAllowance } from './free.js';
+import { freeWeek, freeTotals, freeDay, proteinAllowance, eatenItem } from './free.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -129,16 +129,6 @@ export function setOffice(date, optionId) {
     l.office = optionId;
     l.eaten = { ...(l.eaten || {}), middag: true };
   });
-}
-
-/** Ingegeven eten controleren (komma mag): { name, kcal, p, c, f } als afgeronde getallen. */
-function eatenItem(item) {
-  const raw = String(item.kcal ?? '').trim().replace(',', '.');
-  const kcal = Number(raw);
-  if (!item.name?.trim()) throw new Error('Geef een naam in.');
-  if (!raw || !(kcal >= 0 && kcal < 5000)) throw new Error('Geef een geldig aantal kcal in.');
-  const num = (v) => Math.max(0, Math.round(Number(String(v || 0).replace(',', '.')) || 0));
-  return { name: item.name.trim().slice(0, 120), kcal: Math.round(kcal), p: num(item.p), c: num(item.c), f: num(item.f) };
 }
 
 /** Iets anders gegeten; met `slot` hoort het bij een vrije maaltijd (die dan afgevinkt wordt). */

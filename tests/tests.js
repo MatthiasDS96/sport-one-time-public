@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor, eatenItem } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -253,8 +253,17 @@ test('vrije modus: zoeken, portie, product per 100 g', () => {
   eq(f.name, 'Granola chocolade (Delhaize)'); eq(f.g, 50);
   eq(portion(f, 50).kcal, 215);
   eq(portion(QUICK_FOODS[0], 2).kcal, QUICK_FOODS[0].k * 2);
-const mayo = QUICK_FOODS.find((x) => x.name === 'Mayonaise');  eq([portion(mayo, 2, 'soeplepel').kcal, portion(mayo, 2, 'soeplepel').name], [204, 'Mayonaise · 2 soeplepels']);  eq(portion(f, 1, 'sneetje').name, 'Granola chocolade (Delhaize) · 1 sneetje');
+  const mayo = QUICK_FOODS.find((x) => x.name === 'Mayonaise');
+  eq([portion(mayo, 2, 'soeplepel').kcal, portion(mayo, 2, 'soeplepel').name], [204, 'Mayonaise · 2 soeplepels']);
+  eq(portion(f, 1, 'sneetje').name, 'Granola chocolade (Delhaize) · 1 sneetje');
   eq(fromProduct({ product_name: 'x', nutriments: {} }), null);
+});
+test('vrije modus: ingegeven eten controleren', () => {
+  eq(eatenItem({ name: ' Pizza ', kcal: '850,4', p: '30' }), { name: 'Pizza', kcal: 850, p: 30, c: 0, f: 0 });
+  throws(() => eatenItem({ name: '[object HTMLInputElement]', kcal: 100 }));
+  throws(() => eatenItem({ name: { value: 'x' }, kcal: 100 }));
+  throws(() => eatenItem({ name: '', kcal: 100 }));
+  throws(() => eatenItem({ name: 'Choco', kcal: '' }));
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);
