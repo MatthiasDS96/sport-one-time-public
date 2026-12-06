@@ -30,9 +30,25 @@ export function freeBudget(t, activities = []) {
  */
 export function dayAllowance(rows, date) {
   const i = rows.findIndex((r) => r.date === date);
-  const over = rows.slice(0, i).reduce((s, r) => s + (r.logged ? r.eaten - r.budget : 0), 0);
-  const adj = Math.round(Math.max(-400, Math.min(200, -over / (rows.length - i))) / 10) * 10;
+  const adj = spread(rows, i, (r) => r.budget - r.eaten, -400, 200, 10);
   return { kcal: rows[i].budget + adj, adj };
+}
+
+/**
+ * Eiwitdoel dat meeschuift met de week: wat je eerder deze week tekortkwam (netto, een dag met meer telt mee)
+ * wordt verdeeld over vandaag en de resterende dagen, hoogstens 30 g extra per dag.
+ * @param rows [{ date, logged, p }] voor de hele week (maandag–zondag)
+ */
+export function proteinAllowance(rows, date, goal) {
+  const i = rows.findIndex((r) => r.date === date);
+  const adj = spread(rows, i, (r) => goal - r.p, 0, 30, 5);
+  return { p: goal + adj, adj };
+}
+
+/** Verschil van de ingevulde dagen vóór dag i, verdeeld over de dagen die overblijven (begrensd, afgerond op `step`). */
+function spread(rows, i, diff, lo, hi, step) {
+  const total = rows.slice(0, i).reduce((s, r) => s + (r.logged ? diff(r) : 0), 0);
+  return Math.round(Math.max(lo, Math.min(hi, total / (rows.length - i))) / step) * step || 0;
 }
 
 /** Plan-slot → maaltijd in de vrije modus. */

@@ -58,6 +58,13 @@ const OWN = [
   { name: 'Ijsje', k: 250, p: 4, c: 30, f: 13 },
   { name: 'Zakje snoep (100 g)', k: 350, p: 5, c: 80, f: 0 },
   { name: 'Proteïnereep', k: 200, p: 20, c: 20, f: 7, ok: true },
+  // veel eiwit, weinig volume (handig bij weinig honger)
+  { name: 'Eiwitshake (30 g wei-eiwit met water)', k: 120, p: 24, c: 3, f: 2, ok: true },
+  { name: 'Eiwitshake met melk (30 g wei-eiwit, 25 cl melk)', k: 235, p: 32, c: 15, f: 6, ok: true },
+  { name: 'Proteïnepudding (potje 200 g)', k: 160, p: 20, c: 14, f: 3, ok: true },
+  { name: 'Proteïnedrink (flesje 250 ml)', k: 150, p: 25, c: 10, f: 2, ok: true },
+  { name: 'Kalkoenfilet (3 sneetjes, 60 g)', k: 65, p: 13, c: 1, f: 1, ok: true },
+  { name: 'Grijze garnalen (100 g)', k: 95, p: 20, c: 0, f: 1, ok: true },
   // drank
   { name: 'Cola (33 cl)', k: 140, p: 0, c: 35, f: 0 },
   { name: 'Cola zero (33 cl)', k: 1, p: 0, c: 0, f: 0 },

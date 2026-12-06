@@ -32,5 +32,6 @@ blijven op het toestel (localStorage). Back-up via Profiel → Exporteren.
 - `js/training/library.js` – schema (13 weken), sjablonen, omzetten, progressie, andere sporten (pure logica)
 - `js/training/training-store.js` – koppeling schema ↔ opslag
 - `js/review.js` – weekevaluatie (oordeel, wat goed ging, aandachtspunten; pure logica); scherm `js/views/review.js`
+- `js/measure.js` – metingen (vetpercentage, trend, advies; pure logica); opslag `js/measure-store.js`, scherm `js/views/measure.js`
 - `js/calm/calm.js` – rust: adem- en begeleide oefeningen, tijdlijn, statistiek (pure logica)
 - `js/views/*` – schermen; `js/app.js` – router en tabbalk

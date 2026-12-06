@@ -1,5 +1,5 @@
 // Kleine DOM-hulpjes, iconen en herbruikbare componenten.
-import { addDays, shortDate } from './dates.js';
+import { addDays, shortDate, dayShort } from './dates.js';
 
 /** h('div', { class: 'card', onclick: fn }, 'tekst', kindElement, [lijst]) */
 export function h(tag, attrs = {}, ...children) {
@@ -206,3 +206,13 @@ export const progress = (fraction, color = 'var(--accent)') => h('div', { class:
 /** Kop van een weekscherm (Eten): "Deze week" + datums, pijltjes naar vorige/volgende week. */
 export const weekHead = (monday, thisMonday) => pageHead(monday === thisMonday ? 'Deze week' : monday > thisMonday ? 'Volgende week' : 'Vorige week',
   `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, `#/week/${addDays(monday, -7)}`, `#/week/${addDays(monday, 7)}`);
+
+/** Weekdagen voor `segmented`: [[0, 'ma'], ...]. */
+export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map((d) => [d, dayShort(d)]);
+
+/** Getal uit een tekstveld ('75,4' → 75.4); leeg → null, onleesbaar → NaN. */
+export const decimal = (text) => (String(text ?? '').trim() ? Number(String(text).trim().replace(',', '.')) : null);
+
+/** Tekstveld voor getallen (numeriek toetsenbord, komma als decimaalteken). */
+export const numInput = (value = '', placeholder = '') => h('input', { type: 'text', inputmode: 'decimal', placeholder,
+  value: value == null ? '' : String(value).replace('.', ',') });

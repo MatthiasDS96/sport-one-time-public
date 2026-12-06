@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -12,6 +12,7 @@ import {
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
 import { weekReview, proteinIdea } from '../js/review.js';
+import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
 
 const results = [];
 function test(name, fn) {
@@ -628,6 +629,30 @@ test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingeg
   ok(bad.tips.some((t) => t.startsWith('Eiwit') && t.includes('30 g extra')), 'eiwittip met tekort');
   eq(weekReview({ today: '2026-12-06', target, activities: [], trainings: [], food: [] }).verdict, 'leeg');
   ok(!/kip|skyr/i.test(proteinIdea(10) + proteinIdea(25) + proteinIdea(50)), 'geen kip of skyr als eiwittip');
+});
+test('eiwit inhalen: tekort van eerder deze week verdeeld, hoogstens 30 g per dag, meer eten telt mee', () => {
+  eq(proteinAllowance([100, 100, 0].map((p, i) => ({ date: String(i), logged: i < 2, p })), '2', 130), { p: 160, adj: 30 }); // 60 g tekort, 1 dag over → max 30
+  const rows = [80, 130, 130, 130, 130, 130, 130].map((p, i) => ({ date: String(i), logged: i < 2, p }));
+  eq(proteinAllowance(rows, '2', 130), { p: 140, adj: 10 }); // 50 g over 5 dagen
+  eq(proteinAllowance([{ date: '0', logged: true, p: 200 }, { date: '1', logged: false, p: 0 }], '1', 130).adj, 0);
+});
+
+test('metingen: vetpercentage, trend en advies', () => {
+  eq(bodyFat('m', 178, { waist: 90, neck: 38 }), 20.1);
+  eq(bodyFat('m', 178, { waist: 90 }), null);
+  eq(bodyFat('v', 165, { waist: 75, neck: 32 }), null); // vrouw: heup nodig
+  const list = [['2026-11-02', 76], ['2026-11-09', 75.6], ['2026-11-16', 75.5], ['2026-11-23', 75], ['2026-11-30', 74.8]].map(([date, weight]) => ({ date, weight }));
+  const tr = weightTrend(list, { goal: 'recomp' });
+  eq([tr.change, tr.total, tr.perWeek], [-0.2, -1.2, -0.3]);
+  ok(tr.advice.includes('op schema'), tr.advice);
+  ok(weightTrend(list.slice(0, 2), { goal: 'recomp' }).advice.includes('twee weken'), 'te weinig metingen');
+  ok(weightTrend([{ date: '2026-11-02', weight: 80 }, { date: '2026-11-23', weight: 76 }], { goal: 'recomp' }).advice.includes('snel'), 'te snel');
+  eq(weightTrend([], {}), null);
+  eq([signedKg(-0.4), signedKg(1.25), signedKg(0), signedKg(null)], ['−0,4 kg', '+1,3 kg', '±0 kg', '–']);
+  const r = (weight) => weekReview({ today: '2026-12-06', target: { protein: 130, proteinMin: 115 }, activities: [], trainings: [], food: [], weight });
+  ok(r({ measured: true, change: -0.4, sign: -1 }).wins.some((x) => x.startsWith('−0,4 kg')), 'afgevallen = goed');
+  ok(r({ measured: true, change: 0.6, sign: -1 }).tips.some((x) => x.startsWith('+0,6 kg')), 'bijgekomen = aandachtspunt');
+  ok(r({ measured: false, change: null }).tips.some((x) => x.startsWith('Geen meting')), 'meting vergeten');
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

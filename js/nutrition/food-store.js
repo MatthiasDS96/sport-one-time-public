@@ -4,7 +4,7 @@ import { targets } from './calc.js';
 import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween, activitiesOn } from '../training/training-store.js';
-import { freeWeek, freeTotals, freeDay } from './free.js';
+import { freeWeek, freeTotals, freeDay, proteinAllowance } from './free.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -256,4 +256,10 @@ export function intake(date) {
   const m = plan ? dayTotals(plan, date, log).eaten : freeTotals(log.extras);
   return { date, logged: !!(Object.keys(log.eaten || {}).length || log.extras?.length), kcal: m.kcal, p: m.p,
     budget: t.kcal, burn: free.burn, treats: null };
+}
+
+/** Eiwitdoel van die dag: dagdoel + wat je eerder die week tekortkwam ({ p, adj }). */
+export function proteinGoal(date) {
+  const monday = mondayOf(date);
+  return proteinAllowance([...Array(7)].map((_, i) => intake(addDays(monday, i))), date, currentTargets().protein);
 }

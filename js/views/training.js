@@ -1,5 +1,5 @@
 import {
-  h, icon, chip, nl, sheet, toast, back, pageHead, tile, tabs, listRow, segmented, choiceSheet, fact,
+  h, icon, chip, nl, sheet, toast, back, pageHead, tile, tabs, listRow, segmented, choiceSheet, fact, numInput,
 } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import {
@@ -141,7 +141,7 @@ function moveSheet(date) {
 /** Andere sport registreren (ook bereikbaar vanuit Vandaag). */
 export function activitySheet(date, rerender) {
   const v = { type: 'WALK', intensity: 1 };
-  const minutes = h('input', { type: 'text', inputmode: 'numeric', value: '60' });
+  const minutes = numInput(60);
   const err = h('div', { class: 'error' });
   const close = sheet('Andere sport', h('div', { class: 'form' },
     h('div', { class: 'label' }, 'Sport', segmented(Object.entries(ACTIVITIES).map(([k, a]) => [k, a.label]), (k) => v.type === k, (k) => { v.type = k; }, true)),

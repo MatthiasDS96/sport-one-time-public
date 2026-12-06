@@ -4,6 +4,9 @@ import * as ts from '../training/training-store.js';
 import * as fs from '../nutrition/food-store.js';
 import { skippedCard } from './training.js';
 import { weekReview, OVER, UNDER } from '../review.js';
+import { goalSign } from '../measure.js';
+import * as ms from '../measure-store.js';
+import * as store from '../store.js';
 import { mondayOf, addDays, dayIndex, dayShort, shortDate, today } from '../dates.js';
 
 /** Standaard: op maandag de week die net voorbij is, anders deze week. */
@@ -19,7 +22,9 @@ export function renderReview(rerender, mondayParam) {
       skipped: s?.skipped };
   });
   const food = dates.map(fs.intake);
-  const r = weekReview({ today: now, trainings, activities: dates.flatMap(ts.activitiesOn), food, target: fs.currentTargets() });
+  // gewicht: pas na de weegdag van die week (een week die nog loopt kan nog gemeten worden)
+  const wt = addDays(monday, ms.weighDay()) <= now ? { ...ms.weekWeight(monday), sign: goalSign(store.get().profile) } : null;
+  const r = weekReview({ today: now, trainings, activities: dates.flatMap(ts.activitiesOn), food, target: fs.currentTargets(), weight: wt });
   const st = r.stats;
   const list = (items, ic, cls) => h('div', { class: 'card' }, items.map((t) => h('div', { class: 'review-item' }, icon(ic, cls), h('span', {}, t))));
 

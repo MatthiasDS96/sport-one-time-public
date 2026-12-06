@@ -1,4 +1,4 @@
-import { h, icon, pageHead, progress, segmented, tile, infoBtn } from '../ui.js';
+import { h, icon, pageHead, progress, segmented, tile, infoBtn, decimal } from '../ui.js';
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
 import { shoppingList, shoppingTrips } from '../nutrition/planner.js';
@@ -37,7 +37,7 @@ export function renderShopping(rerender, mondayParam) {
     const line = cost[item.id];
     const text = prompt(`Prijs per verpakking voor ${item.name} bij ${STORES[shop].label} (leeg = richtprijs)`, line ? String(line.price).replace('.', ',') : '');
     if (text == null) return;
-    const value = Number(text.replace(',', '.'));
+    const value = decimal(text);
     if (text.trim() && !(value >= 0 && value < 1000)) { alert('Geef een geldige prijs in, bv. 3,49.'); return; }
     store.update((st) => {
       st.prices = st.prices || {};

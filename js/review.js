@@ -1,6 +1,7 @@
 // Weekevaluatie: wat ging goed en wat kan beter (pure logica, zonder DOM of opslag).
 import { SNACK_MAX, fatGrams } from './nutrition/free.js';
 import { exName } from './training/catalog.js';
+import { signedKg } from './measure.js';
 
 export const OVER = 1.1;   // tot 10 % boven het doel telt nog als "rond je doel" (kcal zijn schattingen)
 export const UNDER = 0.8;  // meer dan 20 % eronder = te weinig (of iets vergeten in te geven)
@@ -25,7 +26,8 @@ export function proteinIdea(gap) {
  *   trainings: [{ date, status (statusOn), rpe, skipped: session.skipped, records }],
  *   activities: [{ minutes, kcal, replaces }],
  *   food: [{ date, logged, kcal, p, budget, burn, treats }]  (dagen van de week t.e.m. vandaag),
- *   target: { protein, proteinMin } }
+ *   target: { protein, proteinMin },
+ *   weight: { change (t.o.v. vorige meting of null), measured, sign (−1 afvallen, 0, +1 bijkomen) } }
  * Vandaag telt voor eten enkel mee als je al ± genoeg ingaf (anders lijkt de dag te weinig).
  * @returns { verdict, title, sub, score, stats, wins: [tekst], tips: [tekst], skipped: [{ code, reason, date }] }
  */
@@ -51,6 +53,15 @@ export function weekReview(w) {
   if (names(['hard', 'mood', 'other'])) tips.push(`Overgeslagen: ${names(['hard', 'mood', 'other'])}. Kies een makkelijkere variant of doe minder herhalingen: een beetje is beter dan niets.`);
   if (rpe >= 9) tips.push(`Gemiddelde zwaarte ${rpe}/10: pittig. Neem wat langer rust tussen de sets en blijf nog even op dit niveau.`);
   else if (rpe && rpe <= 5 && rpes.length >= 2) tips.push(`Gemiddelde zwaarte ${rpe}/10: dat mag steviger. Ga tot 2 à 3 herhalingen voor je limiet, dan stelt de app sneller een zwaardere variant voor.`);
+
+  // ---- gewicht (één meting per week; één week zegt weinig, de trend wel)
+  const wt = w.weight;
+  if (wt && !wt.measured) tips.push('Geen meting deze week. Weeg je op je weegdag \'s ochtends na het toilet, vóór je eet of drinkt (Profiel → Metingen).');
+  else if (wt?.change != null) {
+    const txt = `${signedKg(wt.change)} t.o.v. je vorige meting`;
+    if (wt.sign * wt.change > 0 || (!wt.sign && Math.abs(wt.change) <= 0.5)) wins.push(`${txt}.`);
+    else if (wt.sign && wt.change * wt.sign < 0) tips.push(`${txt}. Eén week zegt weinig (water, zout, koolhydraten); gaat het twee weken de verkeerde kant op, kijk dan naar je eten.`);
+  }
 
   // ---- eten
   const days = w.food.filter((d) => d.date < w.today || (d.date === w.today && d.logged && d.kcal >= d.budget * 0.7));

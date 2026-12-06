@@ -7,8 +7,9 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
-import { freeFood, foodSheet, editSheet } from './free.js';
+import { freeFood, foodSheet, editSheet, proteinParts } from './free.js';
 import { reviewMonday } from './review.js';
+import * as ms from '../measure-store.js';
 
 /** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
 export function row({ check, slot, name, meta, target, done, remove = target?.remove, action }) {
@@ -26,11 +27,14 @@ export function renderToday(rerender, dateParam) {
 
   const page = h('div', { class: 'page' },
     pageHead(date === today() ? 'Vandaag' : 'Dag', longDate(date), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
-  // zondag en maandag: weekevaluatie in de kijker
-  if (date === today() && [6, 0].includes(dayIndex(date))) {
-    page.append(h('div', { class: 'card list-card' }, listRow(`#/evaluatie/${reviewMonday(date)}`, 'Weekevaluatie',
-      dayIndex(date) === 0 ? 'Hoe ging vorige week? Wat kan beter?' : 'Hoe ging deze week? Wat kan beter?', icon('chart', 'accent'))));
-  }
+  // in de kijker: weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
+  const spot = date === today() && [
+    dayIndex(date) === ms.weighDay() && !ms.weekWeight(mondayOf(date)).measured
+      && listRow('#/metingen', 'Weegdag', '\'s Ochtends na het toilet, vóór je eet of drinkt', icon('chart', 'accent')),
+    [6, 0].includes(dayIndex(date)) && listRow(`#/evaluatie/${reviewMonday(date)}`, 'Weekevaluatie',
+      dayIndex(date) === 0 ? 'Hoe ging vorige week? Wat kan beter?' : 'Hoe ging deze week? Wat kan beter?', icon('chart', 'accent')),
+  ].filter(Boolean);
+  if (spot?.length) page.append(h('div', { class: 'card list-card' }, spot));
 
   // --- training ---
   const tday = ts.dayOn(date);
@@ -48,6 +52,7 @@ export function renderToday(rerender, dateParam) {
   const log = fs.dayLog(date);
   const tot = dayTotals(plan, date, log);
   const left = t.kcal - tot.eaten.kcal;
+  const [proteinBar, proteinCard] = proteinParts(date, tot.eaten.p, rerender);
 
   // --- voeding ---
   page.append(h('h2', { class: 'section' }, 'Voeding'),
@@ -56,9 +61,10 @@ export function renderToday(rerender, dateParam) {
       h('div', { class: 'summary-side' },
         h('div', { class: 'big-note' }, left >= 0 ? h('span', {}, h('b', {}, nl(left)), ' kcal te gaan')
           : h('span', { class: 'warn' }, h('b', {}, nl(-left)), ' kcal boven je doel')),
-        bar('Eiwit', tot.eaten.p, t.protein, 'var(--accent)'),
+        proteinBar,
         bar('Koolhydraten', tot.eaten.c, t.carbs, 'var(--blue)'),
         bar('Vet', tot.eaten.f, t.fat, 'var(--orange)'))));
+  if (proteinCard) page.append(proteinCard);
 
   const prep = prepToday(date);
   if (prep) {

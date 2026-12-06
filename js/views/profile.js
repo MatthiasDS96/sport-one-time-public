@@ -1,5 +1,5 @@
 import {
-  h, icon, nl, toast, dateInput, pageHead, macroTiles, fact, segmented, choices, toggleIn,
+  h, icon, nl, toast, dateInput, pageHead, macroTiles, fact, segmented, choices, toggleIn, WEEKDAYS, decimal, numInput, listRow,
 } from '../ui.js';
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
@@ -7,17 +7,18 @@ import * as ts from '../training/training-store.js';
 import { GOALS, STEPS, goalEta } from '../nutrition/calc.js';
 import { PREP_PRESETS } from '../nutrition/planner.js';
 import { EQUIPMENT } from '../training/catalog.js';
-import { fromBelgian, toBelgian, mondayOf, dayShort, today } from '../dates.js';
+import { fromBelgian, toBelgian, mondayOf, today } from '../dates.js';
+import { rangeError } from '../measure-store.js';
+import { round1 } from '../measure.js';
 
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map((d) => [d, dayShort(d)]);
 
 /** Formulier voor het profiel; gebruikt in Profiel en bij de eerste start. onSave(profiel, trainingsdagen) */
 function profileForm(p, onSave, buttonText) {
   const name = h('input', { type: 'text', value: p?.name || '', placeholder: 'Je voornaam' });
   const birth = dateInput(p?.birth ? toBelgian(p.birth) : '');
-  const height = h('input', { type: 'text', inputmode: 'numeric', value: p?.height ?? '', placeholder: 'cm' });
-  const weight = h('input', { type: 'text', inputmode: 'decimal', value: p?.weight != null ? String(p.weight).replace('.', ',') : '', placeholder: 'kg' });
-  const target = h('input', { type: 'text', inputmode: 'decimal', value: p?.targetWeight != null ? String(p.targetWeight).replace('.', ',') : '', placeholder: 'optioneel' });
+  const height = numInput(p?.height, 'cm');
+  const weight = numInput(p?.weight, 'kg');
+  const target = numInput(p?.targetWeight, 'optioneel');
   const v = { sex: p?.sex || 'm', goal: p?.goal || 'recomp', steps: p?.steps || 'mid', days: [...(ts.training()?.days || ts.DEFAULT_TRAINING.days)] };
   const err = h('div', { class: 'error' });
   const goalInfo = h('div', { class: 'small muted' }, GOALS[v.goal]?.info);
@@ -26,16 +27,15 @@ function profileForm(p, onSave, buttonText) {
   const save = () => {
     const b = fromBelgian(birth.value);
     const hgt = Number(height.value);
-    const wgt = Number(String(weight.value).replace(',', '.'));
-    const tgt = target.value.trim() ? Number(target.value.replace(',', '.')) : null;
+    const wgt = decimal(weight.value);
+    const tgt = decimal(target.value);
     err.textContent = !b ? 'Geef je geboortedatum in als dd/mm/jjjj.'
       : !(hgt >= 120 && hgt <= 230) ? 'Geef een lengte tussen 120 en 230 cm in.'
-        : !(wgt >= 35 && wgt <= 250) ? 'Geef een gewicht tussen 35 en 250 kg in.'
-          : tgt != null && !(tgt >= 35 && tgt <= 250) ? 'Geef een doelgewicht tussen 35 en 250 kg in (of laat leeg).'
-            : !v.days.length || v.days.length > 6 ? 'Kies 1 tot 6 trainingsdagen.' : '';
+        : rangeError('weight', wgt) || (tgt != null && rangeError('weight', tgt).replace('een gewicht', 'een doelgewicht'))
+          || (!v.days.length || v.days.length > 6 ? 'Kies 1 tot 6 trainingsdagen.' : '');
     if (err.textContent) return;
-    onSave({ name: name.value.trim(), sex: v.sex, birth: b, height: hgt, weight: Math.round(wgt * 10) / 10,
-      targetWeight: tgt != null ? Math.round(tgt * 10) / 10 : undefined, goal: v.goal, steps: v.steps, trainingDays: v.days.length }, v.days);
+    onSave({ name: name.value.trim(), sex: v.sex, birth: b, height: hgt, weight: round1(wgt),
+      targetWeight: tgt != null ? round1(tgt) : undefined, goal: v.goal, steps: v.steps, trainingDays: v.days.length }, v.days);
   };
 
   return h('div', { class: 'form' },
@@ -104,6 +104,7 @@ export function renderProfile(rerender) {
         eta ? fact('Doelgewicht', `${String(s.profile.targetWeight).replace('.', ',')} kg · ± ${eta.weeks} weken (${nl(eta.perWeek, 2)} kg/week)`) : null,
         fact('Eiwit (bereik)', `${t.proteinMin}–${t.proteinMax} g`),
         fact('Water', `± ${nl(t.water, 1)} liter`))),
+    h('div', { class: 'card list-card' }, listRow('#/metingen', 'Metingen', 'Gewicht en buikomtrek per week, je trend en hoe je meet', icon('chart', 'accent'))),
 
     h('div', { class: 'card' },
       h('h2', {}, 'Eetschema'),
