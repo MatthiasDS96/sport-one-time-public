@@ -649,7 +649,7 @@ test('spierkaart: hoofdspier en meehelpers', () => {
   eq(muscleZones('Rug, biceps, achterste schouders').lats, 2);
   for (const e of EXERCISES) if (e.muscles && !/^(conditie|evenwicht)/i.test(e.muscles)) ok(Object.keys(muscleZones(e.muscles)).length, `${e.code} zonder spierkaart`);
 });
-test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingegeven telt niet', () => {
+test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingegeven telt niet (tenzij afgesloten)', () => {
   const day = (date, kcal, p, logged = true) => ({ date, logged, kcal, p, budget: 2000, burn: 2300, treats: null });
   const target = { protein: 130, proteinMin: 115 };
   const good = weekReview({ today: '2026-12-06', target, activities: [{ minutes: 90, kcal: 300, replaces: null }],
@@ -659,6 +659,7 @@ test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingeg
   eq([good.verdict, good.stats.done, good.stats.logged, good.stats.onTarget, good.stats.fatGrams], ['goed', 3, 6, 6, 195]);
   ok(good.tips.some((t) => t.includes('Muur-opdrukken') && t.includes('last')), 'tip bij pijn');
   eq(good.skipped[0], { code: 'WALL_PUSHUP', reason: 'pain', date: '2026-12-02' });
+  eq(weekReview({ today: '2026-12-06', target, activities: [], trainings: [], food: [{ ...day('2026-12-06', 600, 30), done: true }] }).stats.logged, 1, 'afgesloten dag telt mee');
   const bad = weekReview({ today: '2026-12-06', target, activities: [],
     trainings: [{ date: '2026-11-30', status: 'missed' }, { date: '2026-12-02', status: 'skipped' }, { date: '2026-12-07', status: 'planned' }],
     food: [day('2026-11-30', 2600, 80), day('2026-12-01', 2500, 90), day('2026-12-02', 0, 0, false)] });

@@ -25,10 +25,10 @@ export function proteinIdea(gap) {
  * @param w { today,
  *   trainings: [{ date, status (statusOn), rpe, skipped: session.skipped, records }],
  *   activities: [{ minutes, kcal, replaces }],
- *   food: [{ date, logged, kcal, p, budget, burn, treats }]  (dagen van de week t.e.m. vandaag),
+ *   food: [{ date, done, logged, kcal, p, budget, burn, treats }]  (dagen van de week t.e.m. vandaag),
  *   target: { protein, proteinMin },
  *   weight: { change (t.o.v. vorige meting of null), measured, sign (−1 afvallen, 0, +1 bijkomen) } }
- * Vandaag telt voor eten enkel mee als je al ± genoeg ingaf (anders lijkt de dag te weinig).
+ * Vandaag telt voor eten enkel mee als de dag afgesloten is of je al ± genoeg ingaf (anders lijkt de dag te weinig).
  * @returns { verdict, title, sub, score, stats, wins: [tekst], tips: [tekst], skipped: [{ code, reason, date }] }
  */
 export function weekReview(w) {
@@ -64,7 +64,7 @@ export function weekReview(w) {
   }
 
   // ---- eten
-  const days = w.food.filter((d) => d.date < w.today || (d.date === w.today && d.logged && d.kcal >= d.budget * 0.7));
+  const days = w.food.filter((d) => d.date < w.today || (d.date === w.today && d.logged && (d.done || d.kcal >= d.budget * 0.7)));
   const logged = days.filter((d) => d.logged);
   const k = logged.length;
   const kcal = Math.round(avg(logged.map((d) => d.kcal)));

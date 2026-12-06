@@ -203,6 +203,9 @@ function remember(x, food) {
 }
 
 /** Voorstel (slot uit het weekmenu) voor die dag wegdoen in de vrije modus. */
+/** Dag afsluiten (alles ingegeven): telt dan mee in de weekevaluatie, ook al is het vandaag. */
+export const setDayDone = (date, done) => withLog(date, (l) => { if (done) l.done = true; else delete l.done; });
+
 export function skipSuggestion(date, slot) {
   withLog(date, (l) => { l.skip = [...(l.skip || []), slot]; });
 }
@@ -241,10 +244,10 @@ export function freeWeekOf(monday) {
 export function intake(date) {
   const t = currentTargets(), log = dayLog(date);
   const free = freeDay(t, log.food, activitiesOn(date));
-  if (isFree()) return { date, ...free };
+  if (isFree()) return { date, done: !!log.done, ...free };
   const plan = planFor(mondayOf(date));
   const m = plan ? dayTotals(plan, date, log).eaten : freeTotals(log.extras);
-  return { date, logged: !!(Object.keys(log.eaten || {}).length || log.extras?.length), kcal: m.kcal, p: m.p,
+  return { date, done: !!log.done, logged: !!(Object.keys(log.eaten || {}).length || log.extras?.length), kcal: m.kcal, p: m.p,
     budget: t.kcal, burn: free.burn, treats: null };
 }
 

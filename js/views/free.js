@@ -20,6 +20,8 @@ export function freeFood(date, rerender) {
   const left = a.kcal - tot.kcal;
   const snacks = treats(items);
   const [proteinBar, proteinCard] = proteinParts(date, tot.p, rerender);
+  const done = !!fs.dayLog(date).done;
+  const meal = date === today() ? mealNow() : 'avond';
   const out = [h('h2', { class: 'section' }, 'Voeding'),
     h('div', { class: 'card summary' },
       ring(tot.kcal, a.kcal, { label: nl(tot.kcal), sub: `van ${nl(a.kcal)} kcal` }),
@@ -29,7 +31,8 @@ export function freeFood(date, rerender) {
         proteinBar,
         h('div', { class: 'small muted' }, b.bonus ? `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).` : 'Extra beweging (wandelen, sport) geeft je wat meer budget.'),
         a.adj ? h('div', { class: 'small muted' }, `${a.adj < 0 ? '−' : '+'}${nl(Math.abs(a.adj))} kcal omdat je eerder deze week ${a.adj < 0 ? 'meer' : 'minder'} at dan je budget.`) : null,
-        snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null)), proteinCard];
+        snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null)),
+    done ? dayDone(date, tot, left, rerender) : [proteinCard, quickCard(date, meal, rerender)]];
   for (const [meal, label] of MEALS) {
     const mine = items.map((x, i) => [x, i]).filter(([x]) => (x.meal || 'tussendoor') === meal);
     if (!mine.length) continue;
@@ -37,9 +40,41 @@ export function freeFood(date, rerender) {
       target: () => editSheet(date, 'food', i, rerender), remove: () => { fs.removeFood(date, i); rerender(); } })));
   }
   out.push(h('button', { class: 'btn primary wide', onclick: () => foodSheet(date, rerender) }, icon('plus'), 'Eten toevoegen'),
-    suggestions(date, items, left, rerender),
+    items.length && !done ? h('button', { class: 'btn ghost wide', onclick: () => { fs.setDayDone(date, true); toast('Dag afgesloten'); rerender(); } },
+      icon('check'), 'Dag volledig ingegeven') : null,
+    done ? null : suggestions(date, items, left, rerender),
     h('p', { class: 'hint' }, items.length ? 'Een uitschieter is geen ramp: de rest van de week schuift je budget een beetje mee.' : 'Geef in wat je eet: zoek in de lijst, online, of vul zelf in.'));
   return out.flat(Infinity).filter(Boolean);
+}
+
+/** Maaltijd die past bij het huidige uur. */
+const mealNow = () => { const n = new Date(); return mealAt(n.getHours() + n.getMinutes() / 60); };
+
+/** Voedingsmiddel met één tik toevoegen (standaardportie, zoals in het zoekblad); beide modi. */
+function quickAdd(date, x, meal, rerender) {
+  const unit = x.u || 'g';
+  const item = portion(x, x.per && unit === 'g' ? x.g || 100 : 1, unit);
+  if (fs.isFree()) fs.addFood(date, item, meal, x); else fs.addExtra(date, item, null, x);
+  toast(`Toegevoegd: ${item.name}`); rerender();
+}
+
+/** Snel toevoegen: wat je onlangs at, met één tik. */
+function quickCard(date, meal, rerender) {
+  const recent = fs.recentFoods().slice(0, 8);
+  if (!recent.length) return null;
+  return h('div', { class: 'card' },
+    h('div', { class: 'row-title' }, icon('plus', 'accent'), h('b', {}, 'Snel toevoegen')),
+    h('p', { class: 'small muted' }, `Eén tik = je gewone portie bij ${MEALS.find(([k]) => k === meal)[1].toLowerCase()}. Tik daarna op de rij om aan te passen.`),
+    h('div', { class: 'quick' }, recent.map((x) => h('button', { class: 'pill-btn', onclick: () => quickAdd(date, x, meal, rerender) }, x.name))));
+}
+
+/** Afgesloten dag: kort resultaat en terug openen. */
+function dayDone(date, tot, left, rerender) {
+  const gap = fs.proteinGoal(date).p - tot.p;
+  return h('div', { class: 'card' },
+    h('div', { class: 'row-title' }, icon('check', 'accent'), h('b', {}, 'Dag afgesloten')),
+    h('p', { class: 'small muted' }, `${left > 500 ? `${nl(left)} kcal onder je budget: veel te weinig eten houd je niet lang vol, eet gerust wat meer.` : left >= 0 ? `Binnen je budget (${nl(left)} kcal over).` : `${nl(-left)} kcal boven je budget: de komende dagen schuift je budget een beetje mee.`} ${gap <= 0 ? 'Eiwitdoel gehaald.' : `Nog ${gap} g eiwit onder je doel.`}`),
+    h('button', { class: 'btn ghost', onclick: () => { fs.setDayDone(date, false); rerender(); } }, 'Dag weer openen'));
 }
 
 const PROTEIN_TIPS = 'Weinig honger? Kies eiwit met weinig volume: een eiwitshake of proteïnedrink, proteïnepudding, kalkoenfilet of hesp op je boterham, eieren, garnalen of scampi. '
@@ -56,10 +91,7 @@ export function proteinParts(date, eaten, rerender) {
   const barPart = [bar('Eiwit', eaten, g.p, 'var(--accent)'),
     g.adj ? h('div', { class: 'small muted' }, `+${g.adj} g eiwit om je weekdoel nog te halen.`) : null];
   if (date !== today() || left < 20 || !(g.adj || new Date().getHours() >= 14)) return [barPart, null];
-  const add = (x) => () => {
-    if (fs.isFree()) fs.addFood(date, portion(x, 1), 'tussendoor', x); else fs.addExtra(date, portion(x, 1), null, x);
-    toast('Toegevoegd'); rerender();
-  };
+  const add = (x) => () => quickAdd(date, x, 'tussendoor', rerender);
   const best = QUICK_FOODS.filter((x) => x.ok && !x.per && x.p >= 12).sort((a, b) => b.p / b.k - a.p / a.k).slice(0, 4);
   return [barPart, h('div', { class: 'card' },
     h('div', { class: 'row-title' }, icon('flame', 'accent'), h('b', {}, `Nog ${left} g eiwit te gaan`), infoBtn('Meer eiwit', PROTEIN_TIPS)),
@@ -74,8 +106,7 @@ function suggestions(date, items, left, rerender) {
   const log = fs.dayLog(date);
   const planned = SLOTS.filter((sl) => day[sl]).map((sl) => ({ slot: sl, name: !day[sl].free && recipeById(day[sl].recipe)?.name, kcal: entryMacros(plan, day[sl], log).kcal }));
   const s = suggest(planned, items, left, log.skip);
-  const now = new Date();
-  const meal = (sl) => mealFor(sl, date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : null);
+  const meal = (sl) => mealFor(sl, date === today() ? mealNow() : null);
   if (!s.slots.length) return null;
   const x = String(s.factor).replace('.', ',');
   return [h('h2', { class: 'section' }, 'Voorstel'),
@@ -137,8 +168,7 @@ export function editSheet(date, list, index, rerender) {
  * Met `extra` ({ slot? }) voor het weekmenu: "Iets anders gegeten" of een vrije maaltijd invullen.
  */
 export function foodSheet(date, rerender, extra) {
-  const now = new Date();
-  const v = { meal: extra ? (extra.slot ? null : 'tussendoor') : date === today() ? mealAt(now.getHours() + now.getMinutes() / 60) : 'avond' };
+  const v = { meal: extra ? (extra.slot ? null : 'tussendoor') : date === today() ? mealNow() : 'avond' };
   const body = h('div');
   // zoekveld blijft in de pagina staan (anders sluit iOS bij elke letter het toetsenbord), enkel de resultaten wisselen
   const search = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: skyr, choco, pizza, ...', enterkeyhint: 'search', oninput: () => list() });
