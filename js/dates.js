@@ -69,3 +69,6 @@ export function toBelgian(isoStr) {
   const [y, m, d] = isoStr.split('-');
   return `${d}/${m}/${y}`;
 }
+
+/** '2026-12' → 'december 2026' */
+export const monthTitle = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;

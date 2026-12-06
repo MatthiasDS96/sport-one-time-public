@@ -34,7 +34,7 @@ function swapButton(day, rerender) {
 export const skippedCard = (skipped = []) => (skipped.length ? h('div', { class: 'card warn-card' }, h('h2', {}, 'Overgeslagen oefeningen'),
   skipped.map((s) => fact(`${s.date ? `${dayShort(dayIndex(s.date))} · ` : ''}${exName(s.code)}`, SKIP_REASONS[s.reason] || s.reason))) : null);
 
-export const trainingTabs = (active) => tabs([['#/training', 'Schema'], ['#/oefeningen', 'Oefeningen']], active);
+export const trainingTabs = (active) => tabs([['#/training', 'Schema'], ['#/kalender', 'Kalender'], ['#/oefeningen', 'Oefeningen']], active);
 
 export function renderTrainingWeek(rerender, mondayParam) {
   const t = ts.training();

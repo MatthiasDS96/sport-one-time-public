@@ -15,6 +15,7 @@ import { weekReview, proteinIdea } from '../js/review.js';
 import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
 import { parseBackup, backupDue, prune } from '../js/store.js';
 import { progressOf } from '../js/progress.js';
+import { monthGrid, shiftMonth, foodMark, monthStats } from '../js/calendar.js';
 
 const results = [];
 function test(name, fn) {
@@ -316,6 +317,19 @@ test('gevoelige maag: tips, kleiner eiwit inhalen, minder zware gerechten, 5 eet
   ok(heavy(true) < heavy(false), `zwaar: ${heavy(true)} vs ${heavy(false)}`);
   const p = generateWeek('2026-11-09', { ...settings, snacks: 1, stomach: true }, t, { seed: 1 });
   ok(p.days['2026-11-09'].snack1 && p.days['2026-11-09'].snack2, '2 tussendoortjes op een thuisdag');
+});
+test('kalender: weken van de maand, maand verschuiven, totalen', () => {
+  const g = monthGrid('2026-12');
+  eq([g.length, g[0][0], g.at(-1)[6]], [5, '2026-11-30', '2027-01-03']);
+  eq([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1), shiftMonth('2026-05', 0)], ['2027-01', '2025-12', '2026-05']);
+  eq([foodMark({ logged: true, kcal: 2150, budget: 2000 }), foodMark({ logged: true, kcal: 2300, budget: 2000 }), foodMark({ logged: false })], ['ok', 'over', null]);
+  const st = monthStats([
+    { date: '2026-12-01', training: 'done', sport: 0, food: 'ok', weight: 75.4 },
+    { date: '2026-12-03', training: 'missed', sport: 1, food: 'over', weight: null },
+    { date: '2026-12-05', training: 'substituted', sport: 1, food: null, weight: 74.8 },
+    { date: '2026-12-09', training: 'planned', sport: 0, food: null, weight: null },
+  ], '2026-12-06');
+  eq(st, { done: 2, planned: 3, sport: 2, ok: 1, logged: 2, weight: -0.6 });
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);
