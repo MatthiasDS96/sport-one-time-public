@@ -155,8 +155,7 @@ function workScreen(w, step, item, rerender) {
   const setValue = (v) => { value = Math.max(0, v); valueEl.textContent = value; run.values[key] = value; run.values[setKey] = value; };
 
   const content = [
-    h('div', { class: 'eyebrow wo-block' }, BLOCKS[item.block]),
-    h('a', { class: 'wo-name', href: `#/oefening/${ex.code}` }, ex.name, icon('chevronR', 'muted')),
+    ...exHead(item),
     h('div', { class: 'wo-target' }, isSet ? `Set ${step.set} van ${item.sets} · doel ${item.min === item.max ? item.min : `${item.min}–${item.max}`}${timed ? ' s' : ''}${ex.perSide ? ' per kant' : ''}` : itemTarget(item)),
     item.note ? h('div', { class: 'small muted center' }, item.note) : null,
     item.band ? h('div', { class: 'chip accent wo-band' }, bandText(item)) : null,
@@ -184,7 +183,7 @@ function workScreen(w, step, item, rerender) {
       }, icon('check'), 'SET KLAAR'));
   } else {
     content.push(
-      timed ? timedHelper(item.max, null, ex.perSide ? 2 : 1) :h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
+      timed ? timedHelper(item.max, null, ex.perSide ? 2 : 1) : h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
       h('button', { class: 'btn primary wide big-btn', onclick: () => next(rerender, item.rest) }, icon('check'), 'KLAAR'));
   }
   content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'),
@@ -225,6 +224,13 @@ function timedHelper(seconds, onDone, sides = 1) {
   return wrap;
 }
 
+/** Grote aftelklok (m:ss) voor rust en intervallen. */
+const clock = (left, total, sub, color) => ring(left, total, { size: 220, stroke: 16, label: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, sub, color });
+
+/** Blok (opwarming, kern, ...) en naam van de oefening met link naar de uitleg. */
+const exHead = (item) => [h('div', { class: 'eyebrow wo-block' }, BLOCKS[item.block]),
+  h('a', { class: 'wo-name', href: `#/oefening/${item.exercise.code}` }, item.exercise.name, icon('chevronR', 'muted'))];
+
 function restScreen(w, rerender) {
   const step = run.steps[run.pos];
   const item = w.items[step.idx];
@@ -232,7 +238,7 @@ function restScreen(w, rerender) {
   const ringWrap = h('div', { class: 'center-box' });
   const draw = () => {
     const left = Math.max(0, Math.ceil((run.restUntil - Date.now()) / 1000));
-    ringWrap.replaceChildren(ring(left, total, { size: 220, stroke: 16, label: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, sub: 'rust', color: 'var(--blue)' }));
+    ringWrap.replaceChildren(clock(left, total, 'rust', 'var(--blue)'));
     if (left <= 3 && left > 0) beep(520, 80);
     if (left <= 0) { stopTimer(); beep(990, 400); run.phase = 'work'; saveDraft(); rerender(); }
   };
@@ -278,10 +284,7 @@ function intervalScreen(w, item, rerender) {
   const draw = () => {
     const left = st.until ? Math.max(0, Math.ceil((st.until - Date.now()) / 1000)) : item.work;
     const total = st.phase === 'rest' ? item.rest : item.work;
-    ringWrap.replaceChildren(ring(left, total, {
-      size: 220, stroke: 16, label: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
-      sub: st.phase === 'rest' ? 'rust' : st.phase === 'work' ? 'werk!' : 'klaar?', color: st.phase === 'rest' ? 'var(--blue)' : 'var(--accent)',
-    }));
+    ringWrap.replaceChildren(clock(left, total, st.phase === 'rest' ? 'rust' : st.phase === 'work' ? 'werk!' : 'klaar?', st.phase === 'rest' ? 'var(--blue)' : 'var(--accent)'));
     info.textContent = `Ronde ${st.round} van ${item.sets}${st.done ? ` · ${st.done} gedaan` : ''}`;
     btn.replaceChildren(st.phase === 'work' ? 'RONDE KLAAR' : st.phase === 'rest' ? `START RONDE ${st.round + 1}` : `START RONDE ${st.round}`);
     stop.replaceChildren(st.done ? `Stoppen en ${st.done} ${st.done === 1 ? 'ronde' : 'rondes'} bewaren` : 'Oefening overslaan');
@@ -304,8 +307,7 @@ function intervalScreen(w, item, rerender) {
   draw();
   if (st.phase !== 'ready') timer = setInterval(draw, 250);
   return shell(w, [
-    h('div', { class: 'eyebrow wo-block' }, BLOCKS[item.block]),
-    h('a', { class: 'wo-name', href: `#/oefening/${ex.code}` }, ex.name, icon('chevronR', 'muted')),
+    ...exHead(item),
     h('div', { class: 'wo-target' }, itemTarget(item)),
     ringWrap, info, btn, stop,
     h('p', { class: 'hint' }, ex.code.startsWith('BAG') ? 'Combinaties: 1-2, 1-2-3, 1-2-3-2. Handen terug naar je gezicht, blijf bewegen.' : ''),

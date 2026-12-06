@@ -1,5 +1,6 @@
 // Mijn producten: wat je eerder ingaf of online vond (Recent, Snel toevoegen) aanpassen, verwijderen of toevoegen.
-import { h, icon, nl, toast, back, pageHead, sheet, segmented, numInput } from '../ui.js';
+import { h, icon, nl, toast, back, pageHead, sheet, segmented, submit } from '../ui.js';
+import { foodFields } from './free.js';
 import * as fs from '../nutrition/food-store.js';
 import { row } from './today.js';
 
@@ -19,14 +20,10 @@ export function renderMyFoods(rerender) {
 function editor(index, rerender) {
   const x = index == null ? {} : fs.recentFoods()[index];
   let per = !!x.per;
-  const name = h('input', { type: 'text', placeholder: 'bv. proteïnepudding', value: x.name || '' });
-  const kcal = numInput(x.k ?? '', 'kcal'), p = numInput(x.p || '', 'optioneel');
+  const f = foodFields({ name: x.name, kcal: x.k, p: x.p }, 'Naam', 'bv. proteïnepudding');
   const err = h('div', { class: 'error' });
   const close = sheet(index == null ? 'Nieuw product' : 'Product aanpassen', h('div', { class: 'form' },
-    h('label', {}, 'Naam', name),
-    h('div', { class: 'label' }, 'Waarden', segmented([[false, 'per portie'], [true, 'per 100 g']], (v) => per === v, (v) => { per = v; })),
-    h('div', { class: 'two' }, h('label', {}, 'Kcal', kcal), h('label', {}, 'Eiwit (g)', p)), err,
-    h('button', { class: 'btn primary wide', onclick: () => {
-      try { fs.saveMyFood(index, { name: name.value, k: kcal.value, p: p.value, per }); close(); toast('Bewaard'); rerender(); } catch (e) { err.textContent = e.message; }
-    } }, 'Bewaren')));
+    f.fields,
+    h('div', { class: 'label' }, 'Waarden', segmented([[false, 'per portie'], [true, 'per 100 g']], (v) => per === v, (v) => { per = v; })), err,
+    submit('Bewaren', err, () => { fs.saveMyFood(index, { ...f.value(), per }); close(); toast('Bewaard'); rerender(); })));
 }

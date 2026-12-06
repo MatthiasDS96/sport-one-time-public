@@ -216,3 +216,9 @@ export const decimal = (text) => (String(text ?? '').trim() ? Number(String(text
 /** Tekstveld voor getallen (numeriek toetsenbord, komma als decimaalteken). */
 export const numInput = (value = '', placeholder = '') => h('input', { type: 'text', inputmode: 'decimal', placeholder,
   value: value == null ? '' : String(value).replace('.', ',') });
+
+/** Hoofdknop die `fn` uitvoert en een fout (Error met Nederlandse boodschap) in `err` toont. */
+export const submit = (label, err, fn) => h('button', { class: 'btn primary wide', onclick: () => {
+  err.textContent = '';
+  try { fn(); } catch (e) { err.textContent = e.message; }
+} }, label);

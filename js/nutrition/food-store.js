@@ -234,8 +234,8 @@ export const recentFoods = () => store.get().myFoods || [];
  * Eigen product bewaren (Profiel → Mijn producten): nieuw (`index` null, bovenaan) of aangepast (zelfde plaats).
  * `per` = kcal en eiwit per 100 g; koolhydraten en vet schalen mee met de kcal.
  */
-export function saveMyFood(index, { name, k, p, per }) {
-  const x = eatenItem({ name, kcal: k, p });
+export function saveMyFood(index, { name, kcal, p, per }) {
+  const x = eatenItem({ name, kcal, p });
   store.update((s) => {
     const list = s.myFoods || [];
     const { per: _, g, u, ...old } = list[index] || {};
