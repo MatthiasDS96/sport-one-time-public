@@ -120,6 +120,9 @@ export function renderProfile(rerender) {
         { title: 'Vrij: zelf ingeven', sub: 'Eet wat je wil binnen je dagbudget en geef in wat je at. Wandelen of extra sport geeft wat meer budget. Je weekmenu blijft bewaard.', on: fs.isFree(),
           onClick: () => { fs.setMode('free'); toast('Vrije modus'); rerender(); } },
       ])),
+      h('div', { class: 'label' }, 'Gevoelige maag (snel zuur)', segmented([[false, 'Nee'], [true, 'Ja']],
+        (x) => !!food.stomach === x, (x) => changeFood((f) => { f.stomach = x; }))),
+      h('p', { class: 'small muted' }, 'Minder vaak tomaat, pikant of room in je weekmenu (met een mildere tip in het recept), 5 kleinere eetmomenten, kleinere eiwitporties en een tip als iets zuur kan geven. Niets is verboden.'),
       fs.isFree() ? null : [
         h('div', { class: 'label' }, 'Kantoordagen', segmented(WEEKDAYS.slice(0, 5), (d) => food.officeDays.includes(d),
           (d) => changeFood((f) => { f.officeDays = toggleIn(f.officeDays, d); }))),

@@ -28,6 +28,7 @@ export const DEFAULT_FOOD_SETTINGS = {
   familyDinner: true,        // zondagavond bij familie (pannenkoeken of broodjes)
   mode: 'menu',              // 'menu' = weekmenu met meal prep, 'free' = zelf ingeven wat je at (budget)
   excluded: [],              // recept-id's die je niet wil
+  stomach: false,            // gevoelige maag: zware gerechten (heavy) minder vaak, 5 eetmomenten, kleinere eiwitporties
 };
 
 const PLURAL = {
@@ -235,6 +236,7 @@ export const PLAN_VERSION = 3;
  */
 export function generateWeek(monday, settings, t, opts = {}) {
   const s = { ...DEFAULT_FOOD_SETTINGS, ...settings };
+  if (s.stomach) s.snacks = Math.max(s.snacks, 2); // 5 kleinere eetmomenten
   const random = rng(`${monday}#${opts.seed ?? 0}`);
   const avoid = new Set(opts.avoid || []);
   const pool = shuffle(available(s, monday), random);
@@ -247,18 +249,19 @@ export function generateWeek(monday, settings, t, opts = {}) {
 
   // Zuinig kiezen: recepten die al gekochte ingrediënten hergebruiken en goedkoop zijn krijgen voorrang
   // (kortere, goedkopere boodschappenlijst). Afwisseling: toeval, straf voor vorige week en voor een
-  // eiwitbron (kip, skyr) die deze week al gekozen is.
+  // eiwitbron (kip, skyr) die deze week al gekozen is, en bij een gevoelige maag voor een tweede zwaar gerecht (heavy).
   const basket = new Set();
   const groupUse = new Map();
+  const groups = (r) => (s.stomach && r.heavy ? [...groupsOf(r), 'maag'] : groupsOf(r));
   const jitter = new Map(pool.map((r) => [r.id, random() * 2 + (avoid.has(r.id) ? 2 : 0)]));
   const take = (r) => {
     buyIds(r).forEach((id) => basket.add(id));
-    groupsOf(r).forEach((g) => groupUse.set(g, (groupUse.get(g) || 0) + 1));
+    groups(r).forEach((g) => groupUse.set(g, (groupUse.get(g) || 0) + 1));
     return r;
   };
   const cheapest = (list, bonus = () => 0) => {
     const score = (r) => buyIds(r).filter((id) => !basket.has(id)).length + portionCost(r) / 2 + jitter.get(r.id)
-      + groupsOf(r).reduce((sum, g) => sum + 4 * (groupUse.get(g) || 0), 0) + bonus(r);
+      + groups(r).reduce((sum, g) => sum + 4 * (groupUse.get(g) || 0), 0) + bonus(r);
     return list.reduce((best, r) => (!best || score(r) < score(best) ? r : best), null);
   };
   const used = new Set();

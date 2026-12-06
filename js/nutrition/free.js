@@ -36,12 +36,12 @@ export function dayAllowance(rows, date) {
 
 /**
  * Eiwitdoel dat meeschuift met de week: wat je eerder deze week tekortkwam (netto, een dag met meer telt mee)
- * wordt verdeeld over vandaag en de resterende dagen, hoogstens 30 g extra per dag.
+ * wordt verdeeld over vandaag en de resterende dagen, hoogstens `max` g extra per dag (gevoelige maag: 20).
  * @param rows [{ date, logged, p }] voor de hele week (maandag–zondag)
  */
-export function proteinAllowance(rows, date, goal) {
+export function proteinAllowance(rows, date, goal, max = 30) {
   const i = rows.findIndex((r) => r.date === date);
-  const adj = spread(rows, i, (r) => goal - r.p, 0, 30, 5);
+  const adj = spread(rows, i, (r) => goal - r.p, 0, max, 5);
   return { p: goal + adj, adj };
 }
 
@@ -159,4 +159,20 @@ export function freeWeek(t, days) {
   return { rows, avg: logged.length ? Math.round(logged.reduce((s, r) => s + r.eaten, 0) / logged.length) : 0,
     avgBudget: logged.length ? Math.round(logged.reduce((s, r) => s + r.budget, 0) / logged.length) : t.kcal,
     deficit, fatGrams: fatGrams(deficit) };
+}
+
+// Gevoelige maag: wat zuur kan uitlokken (herkend aan de naam). Nooit verboden, enkel een tip.
+const STOMACH = [
+  [/pikant|chili|curry|sambal|sriracha|piri-piri|harissa|jalape|taco|nacho|buffalo|hot wings|vindaloo/, 'Pikant eten kan zuur geven: neem gerust een mildere saus of iets yoghurt erbij.'],
+  [/pizza|friet|frikandel|kebab|burger|lasagne|carbonara|fried|kfc|ribbetjes|croque|chips|stoemp|vol-au-vent|room|nacho|babi|fastfood/, 'Vettig eten blijft lang in je maag: eet rustig, liever een kleinere portie, en niet vlak voor je gaat liggen.'],
+  [/tomaat|bolognese|passata|ketchup|pizza|lasagne/, 'Tomaat kan zuur uitlokken: groenten of wat kaas erbij maakt het zachter.'],
+  [/\bpint|bier|wijn|cava|cocktail|\bgin\b|alcohol|aperol|\bshot/, 'Alcohol maakt zuur erger: drink er water tussendoor en eet iets bij.'],
+];
+
+/** Tips voor een gevoelige maag bij wat je vandaag at (hoogstens 2, verschillende soorten). */
+export function stomachTips(items = []) {
+  const names = items.map((x) => norm(x.name || '')).join(' | ');
+  const tips = STOMACH.filter(([re]) => re.test(names)).map(([, tip]) => tip);
+  if (items.some((x) => x.p >= 35)) tips.push('Veel eiwit in één keer is zwaar: verdeel het liever over twee momenten.');
+  return [...new Set(tips)].slice(0, 2);
 }

@@ -99,10 +99,10 @@ if (params.has('demo')) {
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (params.get('demo') === 'eaten') demo.log = { [iso]: { eaten: { ontbijt: true, snack1: true } } };
   if (params.get('demo').startsWith('free')) { // free of free-done (dag afgesloten)
-    demo.food = { mode: 'free' };
+    demo.food = { mode: 'free', stomach: true };
     demo.myFoods = [{ name: 'Banaan', k: 105, p: 1, c: 27, f: 0 }, { name: 'Skyr naturel', k: 90, p: 15, c: 6, f: 0 }, { name: 'Granola', k: 450, p: 9, c: 60, f: 18, per: 100, g: 50 }];
     demo.log = { [iso]: { food: [{ name: '3 boterhammen met choco', kcal: 500, p: 13, meal: 'ontbijt' }, { name: 'Belegd broodje kaas-hesp', kcal: 480, p: 26, meal: 'middag' },
-      { name: 'Koekje × 2', kcal: 120, p: 2, meal: 'tussendoor' }, { name: 'Zakje chips', kcal: 240, p: 3, meal: 'tussendoor' }] } };
+      { name: 'Koekje × 2', kcal: 120, p: 2, meal: 'tussendoor' }, { name: 'Zakje chips', kcal: 240, p: 3, meal: 'tussendoor' }, { name: 'Halve pizza margherita', kcal: 425, p: 18, meal: 'avond' }] } };
     if (params.get('demo') === 'free-done') demo.log[iso].done = true;
   }
   store.replaceForDemo(demo);

@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs, decimal, numInput, infoBtn, submit } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor } from '../nutrition/free.js';
+import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -32,6 +32,7 @@ export function freeFood(date, rerender) {
         h('div', { class: 'small muted' }, b.bonus ? `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).` : 'Extra beweging (wandelen, sport) geeft je wat meer budget.'),
         a.adj ? h('div', { class: 'small muted' }, `${a.adj < 0 ? '−' : '+'}${nl(Math.abs(a.adj))} kcal omdat je eerder deze week ${a.adj < 0 ? 'meer' : 'minder'} at dan je budget.`) : null,
         snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null)),
+    stomachCard(items),
     done ? dayDone(date, tot, left, rerender) : [proteinCard, quickCard(date, meal, rerender)]];
   for (const [meal, label] of MEALS) {
     const mine = items.map((x, i) => [x, i]).filter(([x]) => (x.meal || 'tussendoor') === meal);
@@ -68,6 +69,12 @@ function quickCard(date, meal, rerender) {
     h('div', { class: 'quick' }, recent.map((x) => h('button', { class: 'pill-btn', onclick: () => quickAdd(date, x, meal, rerender) }, x.name))));
 }
 
+/** Gevoelige maag: korte tip als iets van vandaag zuur kan geven (nooit een verbod). */
+function stomachCard(items) {
+  const tips = fs.foodSettings().stomach ? stomachTips(items) : [];
+  return tips.length ? h('div', { class: 'card tip' }, h('b', {}, 'Voor je maag '), tips.join(' ')) : null;
+}
+
 /** Afgesloten dag: kort resultaat en terug openen. */
 function dayDone(date, tot, left, rerender) {
   const gap = fs.proteinGoal(date).p - tot.p;
@@ -80,6 +87,9 @@ function dayDone(date, tot, left, rerender) {
 const PROTEIN_TIPS = 'Weinig honger? Kies eiwit met weinig volume: een eiwitshake of proteïnedrink, proteïnepudding, kalkoenfilet of hesp op je boterham, eieren, garnalen of scampi. '
   + 'Eet bij elke maaltijd eerst het eiwit, verdeel het over 4 momenten (± 25–30 g per keer) en drink je eiwit als eten niet lukt. '
   + 'Wei-eiwit (whey) is gewoon melkeiwit: geen wondermiddel, wel handig.';
+const STOMACH_PROTEIN_TIPS = 'Gevoelige maag: verdeel je eiwit over 5 kleine momenten (± 15–20 g per keer). Een halve shake of een proteïnedrink in slokjes '
+  + 'gaat vaak beter dan een hele in één keer. Mager eiwit (kalkoen, hesp, eieren, skyr, garnalen, kabeljauw) is lichter dan vettig vlees. '
+  + 'Wat je vandaag niet haalt, schuift mee naar de rest van de week (hoogstens 20 g extra per dag).';
 
 /**
  * Eiwit op Vandaag (beide modi): [balk met het meeschuivende weekdoel, kaart met snelle eiwitbronnen of null].
@@ -92,10 +102,11 @@ export function proteinParts(date, eaten, rerender) {
     g.adj ? h('div', { class: 'small muted' }, `+${g.adj} g eiwit om je weekdoel nog te halen.`) : null];
   if (date !== today() || left < 20 || !(g.adj || new Date().getHours() >= 14)) return [barPart, null];
   const add = (x) => () => quickAdd(date, x, 'tussendoor', rerender);
-  const best = QUICK_FOODS.filter((x) => x.ok && !x.per && x.p >= 12).sort((a, b) => b.p / b.k - a.p / a.k).slice(0, 4);
+  const stomach = fs.foodSettings().stomach; // kleine porties: hoogstens 20 g eiwit per keer
+  const best = QUICK_FOODS.filter((x) => x.ok && !x.per && x.p >= 12 && (!stomach || x.p <= 20)).sort((a, b) => b.p / b.k - a.p / a.k).slice(0, 4);
   return [barPart, h('div', { class: 'card' },
-    h('div', { class: 'row-title' }, icon('flame', 'accent'), h('b', {}, `Nog ${left} g eiwit te gaan`), infoBtn('Meer eiwit', PROTEIN_TIPS)),
-    h('p', { class: 'small muted' }, 'Veel eiwit voor weinig kcal en weinig volume. Tik om toe te voegen.'),
+    h('div', { class: 'row-title' }, icon('flame', 'accent'), h('b', {}, `Nog ${left} g eiwit te gaan`), infoBtn('Meer eiwit', stomach ? STOMACH_PROTEIN_TIPS : PROTEIN_TIPS)),
+    h('p', { class: 'small muted' }, stomach ? 'Kleine porties eiwit, licht voor je maag. Tik om toe te voegen.' : 'Veel eiwit voor weinig kcal en weinig volume. Tik om toe te voegen.'),
     choices(best.map((x) => ({ title: x.name, sub: `${x.p} g eiwit · ${nl(x.k)} kcal`, onClick: add(x) }))))];
 }
 

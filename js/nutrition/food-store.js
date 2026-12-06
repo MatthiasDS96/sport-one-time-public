@@ -274,5 +274,5 @@ export function intake(date) {
 /** Eiwitdoel van die dag: dagdoel + wat je eerder die week tekortkwam ({ p, adj }). */
 export function proteinGoal(date) {
   const monday = mondayOf(date);
-  return proteinAllowance([...Array(7)].map((_, i) => intake(addDays(monday, i))), date, currentTargets().protein);
+  return proteinAllowance([...Array(7)].map((_, i) => intake(addDays(monday, i))), date, currentTargets().protein, foodSettings().stomach ? 20 : 30);
 }

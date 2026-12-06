@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor, eatenItem } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -300,6 +300,22 @@ test('vooruitgang: trainingen per week en beste set per oefening', () => {
   eq(p.weeks, [{ monday: '2026-11-23', n: 2 }, { monday: '2026-11-30', n: 1 }]);
   const e = p.exercises[0];
   eq([e.code, e.first, e.best, e.bestDate, e.times, e.unit], ['WALL_PUSHUP', 8, 10, '2026-11-25', 3, 'herh.']);
+});
+test('gevoelige maag: tips, kleiner eiwit inhalen, minder zware gerechten, 5 eetmomenten', () => {
+  const tips = stomachTips([{ name: 'Pizza salami (hele)', kcal: 1050, p: 45 }]);
+  eq(tips.length, 2);
+  ok(tips[0].startsWith('Vettig'), tips[0]);
+  eq(stomachTips([{ name: 'Skyr met fruit', p: 15 }, { name: 'Origineel broodje', p: 10 }]), []);
+  ok(stomachTips([{ name: 'Pintje (25 cl)' }])[0].startsWith('Alcohol'));
+  const rows = [{ date: '2026-11-30', logged: true, p: 40 }, { date: '2026-12-01', logged: false, p: 0 }];
+  eq([proteinAllowance(rows, '2026-12-01', 130).adj, proteinAllowance(rows, '2026-12-01', 130, 20).adj], [30, 20]);
+  const pool = ['pasta-bolognese', 'chili-con-carne', 'kip-curry', 'balletjes-tomatensaus', 'wok-varken-noedels', 'nasi-goreng', 'burrito-bowl', 'kabeljauw-spinazie', 'scampi-wok'];
+  const excluded = RECIPES.filter((r) => r.type === 'hoofd' && !pool.includes(r.id)).map((r) => r.id);
+  const heavy = (stomach) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n
+    + recipeIds(generateWeek('2026-11-09', { ...settings, excluded, stomach }, t, { seed })).filter((id) => recipeById(id).heavy).length, 0);
+  ok(heavy(true) < heavy(false), `zwaar: ${heavy(true)} vs ${heavy(false)}`);
+  const p = generateWeek('2026-11-09', { ...settings, snacks: 1, stomach: true }, t, { seed: 1 });
+  ok(p.days['2026-11-09'].snack1 && p.days['2026-11-09'].snack2, '2 tussendoortjes op een thuisdag');
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);

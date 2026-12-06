@@ -91,6 +91,7 @@ export function renderRecipe(rerender, id, query) {
       ingWrap),
     h('div', { class: 'card' }, h('h2', {}, 'Bereiding'), h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, s)))),
     r.tip ? h('div', { class: 'card tip' }, h('b', {}, 'Tip '), r.tip) : null,
+    r.stomachTip && fs.foodSettings().stomach ? h('div', { class: 'card tip' }, r.stomachTip) : null,
     h('button', {
       class: 'btn ghost wide',
       onclick: () => {

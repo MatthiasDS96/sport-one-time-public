@@ -13,6 +13,7 @@
 // favorite: vaste keuze als ontbijt op dagen zonder kantoor (boterhammen enkel op kantoordagen)
 // optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
+// heavy: kan maagzuur uitlokken (tomaat, pikant, room/vettig): bij "gevoelige maag" minder vaak; stomachTip: mildere aanpak
 
 export const RECIPES = [
   // =========================== ONTBIJT ===========================
@@ -121,6 +122,7 @@ export const RECIPES = [
   },
   {
     id: 'pasta-bolognese', name: 'Pasta bolognese vol groenten', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: neem wat minder passata en meer geraspte wortel (zachter), mager gehakt en laat de saus lang genoeg pruttelen.',
     minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 125], ['pasta', 80], ['passata', 150], ['wortel', 60], ['courgette', 80],
       ['champignons', 60], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
@@ -135,6 +137,7 @@ export const RECIPES = [
   },
   {
     id: 'kip-curry', name: 'Kippencurry met bloemkool en erwtjes', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: neem de helft van de currypasta (gele is het mildst) of vervang ze door een theelepel kerrie.',
     minutes: 30, mealprep: true, phases: 'WBBPA', keeps: 4, freezes: true,
     ingredients: [['kipfilet', 150], ['rijst', 70], ['bloemkool', 150], ['erwten', 60], ['kokosmelk', 80],
       ['currypasta', 15], ['olie', 5]],
@@ -148,6 +151,7 @@ export const RECIPES = [
   },
   {
     id: 'balletjes-tomatensaus', name: 'Kipballetjes in tomatensaus met pasta', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: meng een scheutje kookroom of wat geraspte wortel door de saus, dat maakt de tomaat zachter.',
     minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
     ingredients: [['kipgehakt', 150], ['pasta', 80], ['passata', 200], ['courgette', 100],
       ['olie', 5], ['oregano', 0], ['peperzout', 0]],
@@ -187,7 +191,35 @@ export const RECIPES = [
     ],
   },
   {
+    id: 'nasi-goreng', name: 'Milde nasi goreng met varkensreepjes en ei', type: 'hoofd',
+    minutes: 25, mealprep: true, phases: 'WSBPA', keeps: 3,
+    ingredients: [['varkensreepjes', 130], ['rijst', 70], ['ei', 1], ['wortel', 80], ['erwten', 60],
+      ['sojasaus', 15], ['kerrie', 0], ['olie', 7]],
+    steps: [
+      'Kook de rijst en laat hem uitdampen (rijst van de dag ervoor is nog beter).',
+      'Rasp de wortel.',
+      'Bak het vlees 3 minuten op hoog vuur in de helft van de olie; haal eruit. Bak het ei als roerei en haal het eruit.',
+      'Wok wortel en erwtjes 3 minuten in de rest van de olie, voeg de rijst, een snuifje kerrie en de sojasaus toe.',
+      'Doe vlees en ei terug en roer goed om.',
+    ],
+    tip: 'Mild Aziatisch zonder look, ui of sambal. Wie wil, zet sambal apart op tafel.',
+  },
+  {
+    id: 'burrito-bowl', name: 'Milde burritobowl met rijst, bonen en maïs', type: 'hoofd',
+    minutes: 25, mealprep: true, phases: 'WBPA', keeps: 3, office: true,
+    ingredients: [['varkensreepjes', 120], ['rijst', 65], ['kidneybonen', 70], ['mais', 50], ['komkommer', 60],
+      ['yoghurt', 50], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Kook de rijst volgens de verpakking.',
+      'Bak het vlees 4 minuten in de olie met (zoet) paprikapoeder, peper en zout.',
+      'Warm de uitgelekte bonen en de maïs 2 minuten mee op.',
+      'Schep alles op de rijst met blokjes komkommer en een lepel yoghurt met een snuifje zout en paprikapoeder.',
+    ],
+    tip: 'Mexicaanse smaak zonder pikant: de yoghurt vervangt zure room.',
+  },
+  {
     id: 'poke-bowl', name: 'Pokébowl met kip (zelfgemaakt)', type: 'hoofd',
+    stomachTip: 'Gevoelige maag: laat de sriracha weg en meng de yoghurt met een beetje sojasaus en honing.',
     minutes: 25, mealprep: true, phases: 'WBWSA', keeps: 3, office: true,
     ingredients: [['kipfilet', 150], ['rijst', 75], ['komkommer', 100], ['wortel', 60], ['erwten', 60],
       ['sojasaus', 15], ['honing', 5], ['rijstazijn', 10], ['sesam', 5], ['yoghurt', 40], ['sriracha', 5]],
@@ -215,6 +247,7 @@ export const RECIPES = [
   },
   {
     id: 'butternut-kip', name: 'Romige kip met butternut en champignons', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 20, totalMinutes: 45, mealprep: true, phases: 'OOWBPPA', keeps: 4,
     optional: ['kookroom'],
     ingredients: [['kipfilet', 150], ['butternut', 250], ['champignons', 60], ['kookroom', 40], ['broccoli', 100],
@@ -245,6 +278,7 @@ export const RECIPES = [
   },
   {
     id: 'pasta-kip-champignons', name: 'Pasta met kip in champignonroomsaus', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 25, mealprep: true, phases: 'WBPPA', keeps: 3,
     optional: ['kookroom'],
     ingredients: [['kipfilet', 140], ['pasta', 80], ['champignons', 120], ['kookroom', 60], ['broccoli', 100],
@@ -259,6 +293,7 @@ export const RECIPES = [
   },
   {
     id: 'chili-con-carne', name: 'Chili con carne met rijst', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: gewoon (zoet) paprikapoeder, geen chili of cayenne; mager gehakt.',
     minutes: 30, mealprep: true, phases: 'WBPA', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 120], ['rijst', 65], ['kidneybonen', 80], ['mais', 50], ['passata', 150],
       ['wortel', 60], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
@@ -268,7 +303,6 @@ export const RECIPES = [
       'Voeg de passata, de uitgelekte kidneybonen en de maïs toe.',
       'Laat 15 minuten zachtjes pruttelen en verdeel met de rijst over de doosjes.',
     ],
-    tip: 'Pikanter? Een snuifje chilipoeder of cayennepeper erbij.',
   },
   {
     id: 'frittata', name: 'Frittata met aardappel, courgette en ham', type: 'hoofd',
@@ -301,6 +335,7 @@ export const RECIPES = [
   },
   {
     id: 'pasta-scampi', name: 'Pasta met scampi en courgette in roomsaus', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 20, fresh: true,
     optional: ['kookroom'],
     ingredients: [['scampi', 180], ['pasta', 80], ['courgette', 150], ['kookroom', 50], ['citroen', 0.25],
