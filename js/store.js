@@ -18,6 +18,10 @@ const EMPTY = () => ({
 
 let state = load();
 let demoMode = false;
+let saveError = () => {};
+
+/** Wat er moet gebeuren als bewaren mislukt (bv. melding tonen). */
+export function onSaveError(fn) { saveError = fn; }
 
 function load() {
   try {
@@ -29,12 +33,16 @@ function load() {
   return EMPTY();
 }
 
+/** Bewaart de toestand; false als dat mislukt (opslag vol of geblokkeerd). */
 function persist() {
-  if (demoMode) return;
+  if (demoMode) return true;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
   } catch (e) {
     console.warn('Opslaan mislukt', e);
+    saveError();
+    return false;
   }
 }
 
@@ -54,17 +62,28 @@ export function exportJson() {
   return JSON.stringify({ app: 'sport-web', exported: new Date().toISOString(), ...state }, null, 2);
 }
 
-export function importJson(text) {
+/** Back-uptekst controleren → gegevens; gooit een Error als het geen (geldige) back-up van deze app is. */
+export function parseBackup(text) {
   let data;
   try {
     data = JSON.parse(text);
   } catch {
     throw new Error('Dit bestand is geen geldige back-up.');
   }
-  if (data.app !== 'sport-web') throw new Error('Dit bestand is geen back-up van de Sport-app.');
+  if (data?.app !== 'sport-web') throw new Error('Dit bestand is geen back-up van de Sport-app.');
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const bad = Object.entries(EMPTY()).some(([k, empty]) => k in data && data[k] !== null && (Array.isArray(empty)
+    ? !Array.isArray(data[k]) : isObj(empty) ? !isObj(data[k]) : typeof empty === 'number' && typeof data[k] !== 'number'));
+  if (bad || (data.profile != null && !isObj(data.profile))) throw new Error('Deze back-up is beschadigd en werd niet teruggezet.');
+  return data;
+}
+
+/** Gegevens uit `parseBackup` in de plaats van alles op dit toestel zetten. */
+export function importBackup(data) {
   const { app, exported, ...rest } = data;
+  const old = state;
   state = { ...EMPTY(), ...rest };
-  persist();
+  if (!persist()) { state = old; throw new Error('Terugzetten mislukt: de opslag op dit toestel is vol of niet beschikbaar.'); }
 }
 
 export function reset() {

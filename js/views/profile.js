@@ -83,8 +83,13 @@ export function renderProfile(rerender) {
   const fileInput = h('input', {
     type: 'file', accept: 'application/json,.json', style: { display: 'none' },
     onchange: async () => {
+      const file = fileInput.files[0];
+      fileInput.value = ''; // zelfde bestand later opnieuw kunnen kiezen
       try {
-        store.importJson(await fileInput.files[0].text());
+        const data = store.parseBackup(await file.text());
+        const when = typeof data.exported === 'string' ? ` van ${toBelgian(data.exported.slice(0, 10))}` : '';
+        if (!confirm(`Back-up${when} terugzetten? Alles wat nu op dit toestel staat, wordt vervangen.`)) return;
+        store.importBackup(data);
         toast('Back-up teruggezet');
         rerender();
       } catch (e) { alert(e.message); }

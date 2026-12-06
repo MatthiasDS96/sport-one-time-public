@@ -1,5 +1,5 @@
 // Hoofdscherm: router (hash-URL's), tabbalk onderaan en service worker.
-import { h, icon } from './ui.js';
+import { h, icon, toast } from './ui.js';
 import * as store from './store.js';
 import { renderToday } from './views/today.js';
 import { renderWeek } from './views/week.js';
@@ -81,6 +81,7 @@ function render() {
   }, icon(ic), h('span', {}, label))));
 }
 
+store.onSaveError(() => toast('Bewaren mislukt: de opslag op dit toestel is vol. Maak een back-up in Profiel.'));
 window.addEventListener('hashchange', render);
 
 // Demo-modus voor schermafbeeldingen: ?demo=1 vult een voorbeeldprofiel in (niet bewaard).

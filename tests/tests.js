@@ -13,6 +13,7 @@ import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
 import { weekReview, proteinIdea } from '../js/review.js';
 import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
+import { parseBackup } from '../js/store.js';
 
 const results = [];
 function test(name, fn) {
@@ -264,6 +265,18 @@ test('vrije modus: ingegeven eten controleren', () => {
   throws(() => eatenItem({ name: { value: 'x' }, kcal: 100 }));
   throws(() => eatenItem({ name: '', kcal: 100 }));
   throws(() => eatenItem({ name: 'Choco', kcal: '' }));
+});
+test('back-up: structuur controleren vóór terugzetten', () => {
+  const b = (x) => JSON.stringify({ app: 'sport-web', exported: '2026-12-06T10:00:00Z', ...x });
+  eq(parseBackup(b({ profile: { name: 'Voorbeeld' }, plans: {}, calm: [], weighDay: 2 })).weighDay, 2);
+  eq(parseBackup(b({ profile: null })).profile, null);
+  throws(() => parseBackup('{kapot'));
+  throws(() => parseBackup(JSON.stringify({ app: 'iets anders' })));
+  throws(() => parseBackup('null'));
+  throws(() => parseBackup(b({ plans: [] })));
+  throws(() => parseBackup(b({ measurements: {} })));
+  throws(() => parseBackup(b({ profile: 'x' })));
+  throws(() => parseBackup(b({ weighDay: 'ma' })));
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);
