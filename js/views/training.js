@@ -58,7 +58,8 @@ export function renderTrainingWeek(rerender, mondayParam) {
       tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.length}`, 'deze week'),
       tile(ts.streak(), 'trainingen op rij'),
       tile(Object.values(t.sessions).filter((s) => s.status !== 'SKIPPED').length, 'in totaal')),
-    h('a', { class: 'btn ghost wide', href: `#/evaluatie/${monday}` }, icon('chart'), 'Weekevaluatie'),
+    h('div', { class: 'btn-row' }, h('a', { class: 'btn ghost', href: `#/evaluatie/${monday}` }, icon('chart'), 'Weekevaluatie'),
+      h('a', { class: 'btn ghost', href: '#/vooruitgang' }, icon('flame'), 'Vooruitgang')),
     days.length ? days.map((d) => dayCard(d, false, rerender))
       : h('div', { class: 'card' }, h('p', { class: 'muted' }, first ? `Je schema start op ${longDate(first.date)}.` : 'Deze week valt buiten je schema.')),
     h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));

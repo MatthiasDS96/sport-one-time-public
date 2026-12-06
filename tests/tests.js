@@ -14,6 +14,7 @@ import { muscleZones } from '../js/training/muscles.js';
 import { weekReview, proteinIdea } from '../js/review.js';
 import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
 import { parseBackup, backupDue, prune } from '../js/store.js';
+import { progressOf } from '../js/progress.js';
 
 const results = [];
 function test(name, fn) {
@@ -285,6 +286,20 @@ test('back-up: herinnering en oude weekmenu\'s opruimen', () => {
   eq(backupDue({ profile: null }, '2026-12-01'), false);
   const p = prune({ plans: { '2026-10-12': 1, '2026-10-19': 2 }, shopping: { '2026-10-12': {} }, log: { '2026-01-01': {} } }, '2026-12-16');
   eq([Object.keys(p.plans), Object.keys(p.shopping), Object.keys(p.log), 'undo' in p], [['2026-10-19'], [], ['2026-01-01'], false]);
+});
+test('vooruitgang: trainingen per week en beste set per oefening', () => {
+  const set = (value) => ({ code: 'WALL_PUSHUP', block: 'MAIN', value });
+  const p = progressOf({
+    '2026-11-23': { status: 'COMPLETED', durationMin: 40, sets: [set(8), set(7), { code: 'WALL_PUSHUP', block: 'WARMUP', value: 20 }] },
+    '2026-11-25': { status: 'PARTIAL', durationMin: 20, sets: [set(10)] },
+    '2026-11-27': { status: 'SKIPPED', sets: [] },
+    '2026-12-02': { status: 'COMPLETED', durationMin: 45, sets: [set(9)] },
+    '2026-12-09': { status: 'COMPLETED', sets: [set(15)] }, // nog niet gebeurd
+  }, '2026-12-06', 3);
+  eq([p.trainings, p.minutes, p.records], [3, 105, 1]);
+  eq(p.weeks, [{ monday: '2026-11-23', n: 2 }, { monday: '2026-11-30', n: 1 }]);
+  const e = p.exercises[0];
+  eq([e.code, e.first, e.best, e.bestDate, e.times, e.unit], ['WALL_PUSHUP', 8, 10, '2026-11-25', 3, 'herh.']);
 });
 test('vrije modus: weekoverzicht en tekort', () => {
   const w = freeWeek(t, [{ date: '2026-11-09', items: [{ kcal: 1800 }], activities: [] }, { date: '2026-11-10', items: [], activities: [] }]);

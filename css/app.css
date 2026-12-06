@@ -367,3 +367,4 @@ h2.section.first { margin-top: 4px; }
 .review-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 14px; line-height: 1.4; }
 .review-item + .review-item { border-top: 1px solid var(--border); }
 .review-item .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.wk-row { display: grid; grid-template-columns: 52px 1fr 18px; gap: 10px; align-items: center; margin-top: 8px; }

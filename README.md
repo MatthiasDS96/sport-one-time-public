@@ -33,5 +33,7 @@ blijven op het toestel (localStorage). Back-up via Profiel → Exporteren.
 - `js/training/training-store.js` – koppeling schema ↔ opslag
 - `js/review.js` – weekevaluatie (oordeel, wat goed ging, aandachtspunten; pure logica); scherm `js/views/review.js`
 - `js/measure.js` – metingen (vetpercentage, trend, advies; pure logica); opslag `js/measure-store.js`, scherm `js/views/measure.js`
+- `js/progress.js` – vooruitgang: trainingen per week, beste set per oefening (pure logica); scherm `js/views/progress.js`
+- `js/views/foods.js` – Profiel → Mijn producten (eigen producten beheren)
 - `js/calm/calm.js` – rust: adem- en begeleide oefeningen, tijdlijn, statistiek (pure logica)
 - `js/views/*` – schermen; `js/app.js` – router en tabbalk
