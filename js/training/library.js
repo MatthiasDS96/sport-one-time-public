@@ -7,7 +7,7 @@ import { addDays, dayIndex, mondayOf } from '../dates.js';
 export const WEEKS = 13;
 const DELOAD_PHASE = 4;
 /** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
-export const LAYOUT = 3;
+export const LAYOUT = 4;
 
 export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
@@ -152,21 +152,26 @@ export function planEnd(plan) {
 export const SWAP = { UPPER: 'LOWER', LOWER: 'UPPER' };
 
 /**
- * Wisselt boven- en onderlichaam: deze dag en de eerstvolgende dag met het omgekeerde (afwisseling blijft).
+ * Boven/onder opnieuw laten afwisselen vanaf `from`: de eerste krachtdag wordt `first`, daarna om beurt
+ * (nooit 2× hetzelfde na elkaar). Andere trainingen (cardio, testdag, ...) blijven.
  * @param n trainingsdagen per week
  */
+export function realign(plan, from, first, n) {
+  let next = first;
+  return { ...plan, days: plan.days.map((d) => {
+    if (d.date < from || !SWAP[d.workout]) return d;
+    const workout = next;
+    next = SWAP[next];
+    const week = plan.days.filter((x) => x.week === d.week && x.type !== 'CARDIO');
+    return { ...d, workout, finisher: finisherFor(workout, d.phase, n, week.at(-1).date === d.date) };
+  }) };
+}
+
+/** Wisselt boven- en onderlichaam op deze dag; de trainingen erna schuiven mee. */
 export function swapUpperLower(plan, date, n) {
-  const days = plan.days.map((d) => ({ ...d }));
-  const i = days.findIndex((d) => d.date === date);
-  const a = days[i];
-  if (!a || !SWAP[a.workout]) throw new Error('Deze training kan je niet wisselen.');
-  const b = days.slice(i + 1).find((d) => d.workout === SWAP[a.workout]);
-  for (const d of [a, b].filter(Boolean)) {
-    d.workout = SWAP[d.workout];
-    const week = days.filter((x) => x.week === d.week && x.type !== 'CARDIO');
-    d.finisher = finisherFor(d.workout, d.phase, n, week[week.length - 1].date === d.date);
-  }
-  return { plan: { ...plan, days }, other: b?.date ?? null };
+  const day = plan.days.find((d) => d.date === date);
+  if (!day || !SWAP[day.workout]) throw new Error('Deze training kan je niet wisselen.');
+  return realign(plan, date, SWAP[day.workout], n);
 }
 
 /** Na herberekenen (zelfde trainingsdagen): krachtdagen vanaf `from` die je zelf wisselde, blijven gewisseld. */
@@ -178,15 +183,10 @@ export function keepSwaps(plan, old, from) {
   }) };
 }
 
-/** Herstel: een training vanaf `from` die gedaan is als de andere helft (boven ↔ onder) → plan volgt wat je deed. */
-export function followSessions(plan, sessions, from, n) {
-  let out = plan;
-  for (const { date } of plan.days.filter((d) => d.date >= from)) {
-    const day = out.days.find((d) => d.date === date);
-    const done = sessions[date]?.workout;
-    if (done && SWAP[day.workout] === done) out = swapUpperLower(out, date, n).plan;
-  }
-  return out;
+/** Na herberekenen: boven/onder gaat verder op je laatst gedane training (t.e.m. `today`). */
+export function continueFrom(plan, sessions, today, n) {
+  const last = Object.entries(sessions).filter(([d, s]) => d <= today && SWAP[s.workout] && s.status !== 'SKIPPED').sort().at(-1);
+  return last ? realign(plan, last[0], last[1].workout, n) : plan;
 }
 
 // ---------------------------------------------------------------- sjablonen

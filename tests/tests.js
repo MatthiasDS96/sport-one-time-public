@@ -399,7 +399,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, followSessions, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
+import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -417,13 +417,14 @@ test('schema: 13 weken, 3 dagen, fases en afsluiters zoals desktop', () => {
   eq(days[36].phase, 4);
 });
 
-test('boven/onder wisselen: deze dag en de volgende, afwisseling blijft', () => {
+test('boven/onder wisselen: de trainingen erna schuiven mee, nooit 2× hetzelfde na elkaar', () => {
   const plan = { days: generatePlan('2026-11-09', [0, 2, 4]) };
-  const r = swapUpperLower(plan, '2026-11-13', 3); // vr bovenlichaam ↔ ma onderlichaam
-  eq(r.other, '2026-11-16');
-  eq(r.plan.days.slice(0, 6).map((d) => d.workout), ['UPPER', 'LOWER', 'LOWER', 'UPPER', 'UPPER', 'LOWER']);
+  const r = swapUpperLower(plan, '2026-11-13', 3); // vr boven → onder, daarna om beurt
+  eq(r.days.slice(0, 6).map((d) => d.workout), ['UPPER', 'LOWER', 'LOWER', 'UPPER', 'LOWER', 'UPPER']);
+  const ul = r.days.filter((d) => d.date >= '2026-11-13' && SWAP[d.workout]).map((d) => d.workout);
+  ok(ul.every((w, i) => !i || w !== ul[i - 1]), 'afwisselend');
   eq(plan.days[2].workout, 'UPPER'); // origineel ongewijzigd
-  const p3 = swapUpperLower(plan, plan.days[25].date, 3).plan.days[25]; // fase 3: onderlichaam → bovenlichaam
+  const p3 = swapUpperLower(plan, plan.days[25].date, 3).days[25]; // fase 3: onderlichaam → bovenlichaam
   eq([p3.workout, p3.finisher.rounds], ['UPPER', 4]);
   throws(() => swapUpperLower(plan, plan.days[36].date, 3));
 });
@@ -497,20 +498,21 @@ test('cardio op rustdagen: opbouw 2 → 3 dagen, intervallen vanaf week 5', () =
   eq(days.filter((d) => d.type !== 'CARDIO').length, 39);
   ok(days.every((d, i) => !i || days[i - 1].date < d.date), 'gesorteerd, geen dubbele dagen');
   const p = { days };
-  eq(swapUpperLower(p, '2026-12-11', 3).plan.days.find((d) => d.date === '2026-12-11').finisher, { rounds: 8, workSec: 30, restSec: 30 }); // laatste krachtdag blijft laatste
+  eq(swapUpperLower(p, '2026-12-11', 3).days.find((d) => d.date === '2026-12-11').finisher, { rounds: 8, workSec: 30, restSec: 30 }); // laatste krachtdag blijft laatste
 });
 
-test('herberekenen houdt wissels, plan volgt wat je deed', () => {
+test('herberekenen: wissels blijven, boven/onder gaat verder op de laatst gedane training', () => {
   const base = { start: '2026-11-09', days: generatePlan('2026-11-09', [0, 2, 4]) };
-  const swapped = swapUpperLower(base, '2026-11-16', 3).plan; // ma onder → boven, wo boven → onder
-  const week = (p) => p.days.filter((d) => d.week === 2 && d.type !== 'CARDIO').map((d) => d.workout);
-  eq(week(swapped), ['UPPER', 'LOWER', 'LOWER']);
+  const week = (p, w = 2) => p.days.filter((d) => d.week === w && SWAP[d.workout]).map((d) => d.workout);
+  eq(week(base), ['LOWER', 'UPPER', 'LOWER']);
+  const swapped = swapUpperLower(base, '2026-11-16', 3); // ma onder → boven
+  eq(week(swapped), ['UPPER', 'LOWER', 'UPPER']);
   const re = replanFrom(swapped, '2026-11-16', [0, 2, 4], [1, 3, 5]);
-  eq(week(re), ['LOWER', 'UPPER', 'LOWER']); // zonder herstel: wissel weg
-  eq(week(keepSwaps(re, swapped, '2026-11-16')), ['UPPER', 'LOWER', 'LOWER']);
-  const healed = followSessions(re, { '2026-11-16': { workout: 'UPPER' } }, '2026-11-16', 3);
-  eq(week(healed), ['UPPER', 'LOWER', 'LOWER']);
-  ok(followSessions(healed, { '2026-11-16': { workout: 'UPPER' } }, '2026-11-16', 3) === healed, 'niets te doen = zelfde plan');
+  eq(week(re), ['LOWER', 'UPPER', 'LOWER']); // zonder meer: wissel weg
+  eq(week(keepSwaps(re, swapped, '2026-11-16')), ['UPPER', 'LOWER', 'UPPER']);
+  const cont = continueFrom(re, { '2026-11-09': { workout: 'UPPER' }, '2026-11-16': { workout: 'UPPER' } }, '2026-11-16', 3);
+  eq([week(cont), week(cont, 3)], [['UPPER', 'LOWER', 'UPPER'], ['LOWER', 'UPPER', 'LOWER']]);
+  eq(continueFrom(re, {}, '2026-11-16', 3), re);
 });
 
 test('cardio omzetten: minuten, verbranding en volledig gedaan', () => {

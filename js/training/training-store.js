@@ -10,7 +10,7 @@
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, keepSwaps, followSessions, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
 
@@ -40,12 +40,9 @@ export function ensureTraining() {
       store.update((st) => {
         const tr = st.training;
         if (!tr.cardio) { tr.cardio = DEFAULT_TRAINING.cardio; tr.equipment = [...new Set([...tr.equipment, ...CARDIO_GEAR])]; } // van vóór de cardio
-        tr.plan = keepSwaps(replanFrom(tr.plan, todayIso, tr.days, tr.cardio), tr.plan, todayIso);
+        tr.plan = continueFrom(replanFrom(tr.plan, todayIso, tr.days, tr.cardio), tr.sessions, todayIso, tr.days.length);
       });
     }
-    // plan volgt wat je deze week deed (wissel boven/onder ging verloren bij het herberekenen in v49)
-    const healed = followSessions(store.get().training.plan, t.sessions, mondayOf(todayIso), t.days.length);
-    if (healed !== store.get().training.plan) store.update((st) => { st.training.plan = healed; });
     return store.get().training;
   }
   store.update((st) => {
@@ -200,17 +197,10 @@ export function moveDay(date, target) {
   });
 }
 
-/** Boven- en onderlichaam wisselen (vandaag of later, nog niet gedaan). Geeft de datum van de andere gewisselde dag. */
+/** Boven- en onderlichaam wisselen (vandaag of later, nog niet gedaan); de trainingen erna schuiven mee. */
 export function swapDay(date) {
   if (date < today() || !isOpen(statusOn(date))) throw new Error('Enkel een geplande training van vandaag of later kan je wisselen.');
-  let other = null;
-  store.update((st) => {
-    const r = swapUpperLower(st.training.plan, date, st.training.days.length);
-    if (r.other && sessionOn(r.other)) throw new Error('De volgende training is al gedaan, wisselen kan niet meer.');
-    st.training.plan = r.plan;
-    other = r.other;
-  });
-  return other;
+  store.update((st) => { st.training.plan = swapUpperLower(st.training.plan, date, st.training.days.length); });
 }
 
 export function applyProgress(suggestion) {

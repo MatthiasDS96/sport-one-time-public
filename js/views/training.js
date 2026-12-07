@@ -22,8 +22,8 @@ function swapButton(day, rerender) {
     class: 'btn ghost wide',
     onclick: () => {
       try {
-        const other = ts.swapDay(day.date);
-        toast(other ? `Gewisseld met ${dayName(dayIndex(other)).toLowerCase()} ${parse(other).getDate()}` : 'Gewisseld');
+        ts.swapDay(day.date);
+        toast('Gewisseld, de volgende trainingen schuiven mee');
         rerender();
       } catch (e) { toast(e.message); }
     },
