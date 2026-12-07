@@ -83,6 +83,8 @@ export default {
   "HAMSTRING_STRETCH": "standing hamstring stretch",
   "THORACIC_ROTATION": "side lying thoracic rotation open book",
   "CHEST_STRETCH": "doorway chest stretch",
-  "CHILD_POSE": "child's pose stretch"
+  "CHILD_POSE": "child's pose stretch",
+  "NECK_MOBILITY": "neck mobility chin tucks warm up",
+  "NECK_STRETCH": "levator scapulae stretch"
 }
 ;

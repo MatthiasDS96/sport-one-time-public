@@ -161,12 +161,12 @@ const S = {
 
 function warmup(list) {
   list.push(S.ex('WARMUP', 'JUMPING_JACKS', 1, 0), S.ex('WARMUP', 'ARM_CIRCLES', 1, 0), S.ex('WARMUP', 'HIP_CIRCLES', 1, 0),
-    S.ex('WARMUP', 'BAND_PULL_APART', 1, 0, 'REVERSE_SNOW_ANGEL'), S.ex('WARMUP', 'CAT_COW', 1, 0),
+    S.ex('WARMUP', 'BAND_PULL_APART', 1, 0, 'REVERSE_SNOW_ANGEL'), S.ex('WARMUP', 'NECK_MOBILITY', 1, 0), S.ex('WARMUP', 'CAT_COW', 1, 0),
     S.ex('WARMUP', 'BAND_DISLOCATE', 1, 0, 'ARM_CIRCLES'));
 }
 function cooldown(list) {
   list.push(S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0),
-    S.ex('COOLDOWN', 'CHEST_STRETCH', 1, 0), S.ex('COOLDOWN', 'CHILD_POSE', 1, 0));
+    S.ex('COOLDOWN', 'CHEST_STRETCH', 1, 0), S.ex('COOLDOWN', 'NECK_STRETCH', 1, 0), S.ex('COOLDOWN', 'CHILD_POSE', 1, 0));
 }
 function addFinisher(list, f) {
   if (!f || !f.rounds) return;
@@ -242,7 +242,7 @@ function buildWorkout(code, phase, finisher) {
     case 'RECOVERY':
       description = '30–45 min stevig wandelen of fietsen + 10 min mobiliteit. Telt mee voor je reeks.';
       s.push(S.ex('WARMUP', 'CAT_COW', 1, 0), S.ex('COOLDOWN', 'THORACIC_ROTATION', 1, 0),
-        S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0), S.ex('COOLDOWN', 'CHILD_POSE', 1, 0));
+        S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0), S.ex('COOLDOWN', 'NECK_STRETCH', 1, 0), S.ex('COOLDOWN', 'CHILD_POSE', 1, 0));
       break;
     case 'TEST':
       description = 'Meet je vooruitgang: telkens 1 set zo veel mogelijk met goede techniek. Vul daarna ook je metingen in.';

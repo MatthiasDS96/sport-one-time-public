@@ -602,6 +602,12 @@ export default {
       "tips": [], "mistakes": []
     },
     {
+      "code": "NECK_MOBILITY", "name": "Nekmobiliteit", "category": "WARMUP", "min": 5, "max": 5,
+      "muscles": "Nek, bovenkant schouders",
+      "description": "Recht zitten of staan, schouders laag. Trek je kin recht naar achter (dubbele kin) en los. Kantel daarna je oor traag naar je schouder, en draai je hoofd naar links en rechts. 5× per beweging.",
+      "tips": ["Traag en klein beginnen, enkel tot waar het comfortabel is."], "mistakes": ["Volle cirkels met je hoofd draaien.", "Schouders optrekken."]
+    },
+    {
       "code": "CAT_COW", "name": "Kat-koe", "category": "WARMUP", "min": 8, "max": 8,
       "muscles": "Rug, wervelkolom",
       "description": "Op handen en knieën: rug bol (kat) en dan hol met je borst vooruit (koe), op het ritme van je ademhaling.",
@@ -651,6 +657,12 @@ export default {
       "muscles": "Rug, schouders, heupen",
       "description": "Zit op je hielen, armen ver voor je op de grond, voorhoofd naar de grond. Rustig ademen.",
       "tips": [], "mistakes": []
+    },
+    {
+      "code": "NECK_STRETCH", "name": "Nekstretch (schouderbladheffer)", "category": "MOBILITY", "measure": "TIME", "min": 30, "max": 30, "perSide": true,
+      "muscles": "Nek, schouderbladheffer",
+      "description": "Zit rechtop en hou met je ene hand de zijkant van de bank vast. Draai je hoofd een beetje weg en kijk naar je andere oksel. Leg je vrije hand op je achterhoofd en trek zacht mee naar beneden tot je een rek voelt in je nek en bovenaan je schouderblad.",
+      "tips": ["Zacht rekken, nooit pijn.", "Rustig uitademen en je schouder laten zakken."], "mistakes": ["Hard trekken met je hand.", "Je schouder optrekken."]
     }
   ]
 }

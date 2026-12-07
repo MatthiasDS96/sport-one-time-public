@@ -8,7 +8,7 @@ const MAP = [
   [/biceps/, ['biceps']],
   [/triceps/, ['triceps']],
   [/brede rugspier/, ['lats']],
-  [/bovenrug|trapezius/, ['traps']],
+  [/bovenrug|trapezius|nek|schouderbladheffer/, ['traps']],
   [/onderrug|wervelkolom/, ['lowerBack']],
   [/^rug/, ['lats', 'traps']],
   [/schuine buik/, ['obliques']],
