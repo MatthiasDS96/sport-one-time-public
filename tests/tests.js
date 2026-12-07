@@ -399,7 +399,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
+import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, followSessions, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -498,6 +498,19 @@ test('cardio op rustdagen: opbouw 2 → 3 dagen, intervallen vanaf week 5', () =
   ok(days.every((d, i) => !i || days[i - 1].date < d.date), 'gesorteerd, geen dubbele dagen');
   const p = { days };
   eq(swapUpperLower(p, '2026-12-11', 3).plan.days.find((d) => d.date === '2026-12-11').finisher, { rounds: 8, workSec: 30, restSec: 30 }); // laatste krachtdag blijft laatste
+});
+
+test('herberekenen houdt wissels, plan volgt wat je deed', () => {
+  const base = { start: '2026-11-09', days: generatePlan('2026-11-09', [0, 2, 4]) };
+  const swapped = swapUpperLower(base, '2026-11-16', 3).plan; // ma onder → boven, wo boven → onder
+  const week = (p) => p.days.filter((d) => d.week === 2 && d.type !== 'CARDIO').map((d) => d.workout);
+  eq(week(swapped), ['UPPER', 'LOWER', 'LOWER']);
+  const re = replanFrom(swapped, '2026-11-16', [0, 2, 4], [1, 3, 5]);
+  eq(week(re), ['LOWER', 'UPPER', 'LOWER']); // zonder herstel: wissel weg
+  eq(week(keepSwaps(re, swapped, '2026-11-16')), ['UPPER', 'LOWER', 'LOWER']);
+  const healed = followSessions(re, { '2026-11-16': { workout: 'UPPER' } }, '2026-11-16', 3);
+  eq(week(healed), ['UPPER', 'LOWER', 'LOWER']);
+  ok(followSessions(healed, { '2026-11-16': { workout: 'UPPER' } }, '2026-11-16', 3) === healed, 'niets te doen = zelfde plan');
 });
 
 test('cardio omzetten: minuten, verbranding en volledig gedaan', () => {

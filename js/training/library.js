@@ -169,6 +169,26 @@ export function swapUpperLower(plan, date, n) {
   return { plan: { ...plan, days }, other: b?.date ?? null };
 }
 
+/** Na herberekenen (zelfde trainingsdagen): krachtdagen vanaf `from` die je zelf wisselde, blijven gewisseld. */
+export function keepSwaps(plan, old, from) {
+  const before = new Map(old.days.filter((d) => d.date >= from).map((d) => [d.date, d]));
+  return { ...plan, days: plan.days.map((d) => {
+    const o = before.get(d.date);
+    return o && SWAP[d.workout] === o.workout ? { ...d, workout: o.workout, finisher: o.finisher } : d;
+  }) };
+}
+
+/** Herstel: een training vanaf `from` die gedaan is als de andere helft (boven ↔ onder) → plan volgt wat je deed. */
+export function followSessions(plan, sessions, from, n) {
+  let out = plan;
+  for (const { date } of plan.days.filter((d) => d.date >= from)) {
+    const day = out.days.find((d) => d.date === date);
+    const done = sessions[date]?.workout;
+    if (done && SWAP[day.workout] === done) out = swapUpperLower(out, date, n).plan;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- sjablonen
 const S = {
   chain: (chain, sets, rest) => ({ block: 'MAIN', chain, sets, rest }),
