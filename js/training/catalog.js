@@ -27,6 +27,9 @@ export const EQUIPMENT = {
   CHAIR: 'Stevige stoel',
   TABLE: 'Stevige tafel (onder roeien)',
   PULLUP_BAR: 'Rekstok',
+  CROSSTRAINER: 'Crosstrainer',
+  TREADMILL: 'Loopband',
+  TRAMPOLINE: 'Trampoline',
 };
 
 export const BANDS = ['LIGHT', 'MEDIUM', 'HEAVY', 'EXTRA_HEAVY'];
@@ -114,6 +117,6 @@ export function steps(exercise) {
 
 export function targetText(exercise) {
   const range = exercise.min === exercise.max ? `${exercise.min}` : `${exercise.min}–${exercise.max}`;
-  const unit = { REPS: 'herh.', TIME: 's', ROUNDS: 'rondes' }[exercise.measure];
+  const unit = { REPS: 'herh.', TIME: 's', ROUNDS: 'rondes', MIN: 'min' }[exercise.measure];
   return `${range} ${unit}${exercise.perSide ? ' per kant' : ''}`;
 }

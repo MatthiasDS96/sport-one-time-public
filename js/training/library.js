@@ -7,18 +7,19 @@ import { addDays, dayIndex, mondayOf } from '../dates.js';
 export const WEEKS = 13;
 const DELOAD_PHASE = 4;
 /** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
-export const LAYOUT = 2;
+export const LAYOUT = 3;
 
 export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
 };
 export const DAY_TYPES = {
-  STRENGTH: 'Kracht', CONDITIONING: 'Conditie', ACTIVE_RECOVERY: 'Actief herstel', TEST: 'Testdag',
+  STRENGTH: 'Kracht', CONDITIONING: 'Conditie', ACTIVE_RECOVERY: 'Actief herstel', TEST: 'Testdag', CARDIO: 'Cardio',
 };
 
 const NAMES = {
   FULL_A: 'Full body A', FULL_B: 'Full body B', FULL_C: 'Full body C – explosief', UPPER: 'Bovenlichaam',
   LOWER: 'Onderlichaam', BAG: 'Bokszak rondes', BAG_HIIT: 'Bokszak HIIT', RECOVERY: 'Actief herstel', TEST: 'Maxtest',
+  CARDIO_EASY: 'Crosstrainer rustig', CARDIO_WALK: 'Loopband op helling', CARDIO_LONG: 'Crosstrainer lang', CARDIO_INTERVAL: 'Crosstrainer intervallen',
 };
 export const workoutName = (code) => NAMES[code] || code;
 
@@ -50,6 +51,7 @@ function typeOf(workout) {
   if (workout === 'BAG' || workout === 'BAG_HIIT') return 'CONDITIONING';
   if (workout === 'RECOVERY') return 'ACTIVE_RECOVERY';
   if (workout === 'TEST') return 'TEST';
+  if (workout.startsWith('CARDIO')) return 'CARDIO';
   return 'STRENGTH';
 }
 
@@ -77,14 +79,26 @@ function finisherFor(workout, phase, n, lastDay) {
 }
 
 /**
- * @param start maandag van week 1 (ISO)
- * @param days  trainingsdagen als index (0 = maandag … 6 = zondag)
+ * Cardio op de rustdagen: week 1–2 enkel de eerste en laatste dag (opbouwen), daarna allemaal. Laatste dag = lang,
+ * vanaf fase 2 intervallen (1× per week); de andere dagen afwisselend crosstrainer en loopband.
  */
-export function generatePlan(start, days) {
+function cardioWeek(week, phase, list) {
+  const use = week <= 2 && list.length > 2 ? [list[0], list.at(-1)] : list;
+  return use.map((d, i) => [d, i === use.length - 1 ? (phase === 2 || phase === 3 ? 'CARDIO_INTERVAL' : 'CARDIO_LONG')
+    : i % 2 ? 'CARDIO_WALK' : 'CARDIO_EASY']);
+}
+
+/**
+ * @param start  maandag van week 1 (ISO)
+ * @param days   trainingsdagen als index (0 = maandag … 6 = zondag)
+ * @param cardio cardiodagen (dagen die ook krachtdag zijn, vallen weg)
+ */
+export function generatePlan(start, days, cardio = []) {
   if (dayIndex(start) !== 0) throw new Error('Een schema start op maandag.');
   if (!days.length || days.length > 6) throw new Error('Kies 1 tot 6 trainingsdagen.');
   const sorted = [...new Set(days)].sort((a, b) => a - b);
   const n = sorted.length;
+  const cardioList = [...new Set(cardio)].filter((d) => !sorted.includes(d)).sort((a, b) => a - b);
   const out = [];
   let ab = 0;
   let ul = 0;
@@ -104,8 +118,11 @@ export function generatePlan(start, days) {
         finisher: finisherFor(workout, phase, n, i === n - 1),
       });
     });
+    for (const [d, workout] of cardioWeek(week, phase, cardioList)) {
+      out.push({ date: addDays(monday, d), week, phase, type: 'CARDIO', workout, finisher: NONE });
+    }
   }
-  return out;
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 /** Deze maandag als er vandaag of later deze week nog een trainingsdag is, anders volgende maandag. */
@@ -116,15 +133,15 @@ export function startMonday(today, days) {
 }
 
 /** Nieuw plan vanaf vandaag (geen dagen in het verleden). */
-export function createPlan(today, days) {
+export function createPlan(today, days, cardio = []) {
   const start = startMonday(today, days);
-  return { start, created: today, layout: LAYOUT, days: generatePlan(start, days).filter((d) => d.date >= today) };
+  return { start, created: today, layout: LAYOUT, days: generatePlan(start, days, cardio).filter((d) => d.date >= today) };
 }
 
 /** Trainingsdagen gewijzigd: voorbije dagen blijven, vanaf vandaag opnieuw (zelfde weeknummers). */
-export function replanFrom(plan, today, days) {
+export function replanFrom(plan, today, days, cardio = []) {
   const past = plan.days.filter((d) => d.date < today);
-  const future = generatePlan(plan.start, days).filter((d) => d.date >= today);
+  const future = generatePlan(plan.start, days, cardio).filter((d) => d.date >= today);
   return { ...plan, layout: LAYOUT, days: [...past, ...future] };
 }
 
@@ -146,7 +163,7 @@ export function swapUpperLower(plan, date, n) {
   const b = days.slice(i + 1).find((d) => d.workout === SWAP[a.workout]);
   for (const d of [a, b].filter(Boolean)) {
     d.workout = SWAP[d.workout];
-    const week = days.filter((x) => x.week === d.week);
+    const week = days.filter((x) => x.week === d.week && x.type !== 'CARDIO');
     d.finisher = finisherFor(d.workout, d.phase, n, week[week.length - 1].date === d.date);
   }
   return { plan: { ...plan, days }, other: b?.date ?? null };
@@ -244,6 +261,26 @@ function buildWorkout(code, phase, finisher) {
       s.push(S.ex('WARMUP', 'CAT_COW', 1, 0), S.ex('COOLDOWN', 'THORACIC_ROTATION', 1, 0),
         S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0), S.ex('COOLDOWN', 'NECK_STRETCH', 1, 0), S.ex('COOLDOWN', 'CHILD_POSE', 1, 0));
       break;
+    case 'CARDIO_EASY':
+    case 'CARDIO_WALK':
+    case 'CARDIO_LONG': {
+      const min = code === 'CARDIO_LONG' ? { 1: 35, 2: 40, 3: 40 }[phase] || 30 : { 1: 20, 2: 25, 3: 30 }[phase] || 20;
+      const walk = code === 'CARDIO_WALK';
+      description = `${min} min ${walk ? 'stevig wandelen op een helling' : 'rustig op de crosstrainer'} aan praattempo: je ademt sneller, maar je kan nog praten. Verbrandt vet en helpt je benen herstellen van de krachttraining.`;
+      s.push(S.ex('WARMUP', 'TRAMPOLINE', 1, 0, 'JUMPING_JACKS'),
+        { ...S.intervals('CONDITIONING', walk ? 'CARDIO_TREADMILL' : 'CARDIO_CROSS', walk ? 'CARDIO_CROSS' : 'CARDIO_TREADMILL', 1, min * 60, 0), note: 'praattempo' },
+        S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0));
+      break;
+    }
+    case 'CARDIO_INTERVAL': {
+      const r = phase === 3 ? 8 : 6;
+      description = `Rustig opwarmen, dan ${r} × 30 s stevig doortrappen met telkens 90 s rustig trappen, en rustig uitbollen. Eén keer per week is genoeg.`;
+      const easy = (block, note) => ({ ...S.intervals(block, 'CARDIO_CROSS', 'CARDIO_TREADMILL', 1, 300, 0), note });
+      s.push(S.ex('WARMUP', 'TRAMPOLINE', 1, 0, 'JUMPING_JACKS'), easy('WARMUP', 'rustig opbouwen'),
+        { ...S.intervals('CONDITIONING', 'CARDIO_CROSS_INTERVAL', 'CARDIO_TREADMILL', r, 30, 90), note: 'rust = rustig verder trappen' },
+        easy('COOLDOWN', 'rustig uitbollen'), S.ex('COOLDOWN', 'HIP_FLEXOR_STRETCH', 1, 0), S.ex('COOLDOWN', 'HAMSTRING_STRETCH', 1, 0));
+      break;
+    }
     case 'TEST':
       description = 'Meet je vooruitgang: telkens 1 set zo veel mogelijk met goede techniek. Vul daarna ook je metingen in.';
       warmup(s);
@@ -294,7 +331,8 @@ export function resolve(day, levels, equipment) {
 
 export function itemTarget(i) {
   if (i.work != null) {
-    return `${i.sets} × ${i.work >= 60 ? `${i.work / 60} min` : `${i.work} s`} / ${i.rest} s rust`;
+    const work = i.work >= 60 ? `${i.work / 60} min` : `${i.work} s`;
+    return i.sets === 1 && !i.rest ? work : `${i.sets} × ${work} / ${i.rest} s rust`;
   }
   const range = i.min === i.max ? `${i.min}` : `${i.min}–${i.max}`;
   const unit = i.exercise.measure === 'TIME' ? ' s' : '';
@@ -326,6 +364,12 @@ export function estimatedMinutes(w) {
 /** Aantal hoofdsets (kracht + conditie) om te bepalen of een training volledig is. */
 export function plannedMainSets(w) {
   return w.items.filter((i) => i.block === 'MAIN' || i.block === 'CONDITIONING').reduce((s, i) => s + i.sets, 0);
+}
+
+/** Gedane hoofdsets: een intervalblok (bokszak, cardio) telt per gedane ronde. */
+export function doneMainSets(w, sets) {
+  return sets.filter((s) => s.block === 'MAIN' || s.block === 'CONDITIONING')
+    .reduce((n, s) => n + (w.items.find((i) => i.exercise.code === s.code && i.block === s.block)?.work != null ? s.value : 1), 0);
 }
 
 // ---------------------------------------------------------------- progressie
@@ -440,6 +484,9 @@ export const ACTIVITIES = {
   FOOTBALL: { label: 'Voetbal', met: [5.0, 7.0, 10.0] },
   TENNIS: { label: 'Tennis', met: [5.0, 7.3, 8.0] },
   BOXING: { label: 'Boksen (club)', met: [5.5, 7.8, 12.0] },
+  CROSS: { label: 'Crosstrainer', met: [4.5, 5.5, 7.5] },
+  TREADMILL: { label: 'Loopband', met: [3.5, 5.3, 8.0] },
+  TRAMPOLINE: { label: 'Trampoline', met: [3.5, 4.5, 6.0] },
   OTHER: { label: 'Andere sport', met: [4.0, 6.0, 8.0] },
 };
 export const INTENSITIES = ['Rustig', 'Matig', 'Zwaar'];
@@ -447,4 +494,24 @@ export const INTENSITIES = ['Rustig', 'Matig', 'Zwaar'];
 /** kcal = MET × gewicht × uren */
 export function activityKcal(type, intensity, minutes, weight) {
   return Math.round(ACTIVITIES[type].met[intensity] * weight * (minutes / 60));
+}
+
+const GEAR = { CARDIO_CROSS: 'CROSS', CARDIO_CROSS_INTERVAL: 'CROSS', CARDIO_TREADMILL: 'TREADMILL', TRAMPOLINE: 'TRAMPOLINE' };
+
+/**
+ * Verbranding van een cardiotraining { minutes, kcal }: rustig = matig, intervallen = zwaar met rustige rust.
+ * @param sets gelogde sets (null = volledig gedaan, bv. afgevinkt)
+ */
+export function cardioBurn(w, sets, weight) {
+  let sec = 0, kcal = 0;
+  for (const i of w.items) {
+    const type = GEAR[i.exercise.code];
+    if (!type) continue;
+    const met = ACTIVITIES[type].met;
+    const done = i.work == null ? 1 : sets ? sets.find((s) => s.code === i.exercise.code && s.block === i.block)?.value ?? 0 : i.sets;
+    const work = i.work ?? i.max;
+    sec += done * (work + i.rest);
+    kcal += done * (work * met[i.rest ? 2 : 1] + i.rest * met[0]);
+  }
+  return { minutes: Math.round(sec / 60), kcal: Math.round((kcal * weight) / 3600) };
 }

@@ -195,6 +195,12 @@ function trainingSettings(rerender, done) {
       class: `pill-btn ${t.equipment.includes(k) ? 'on' : ''}`,
       onclick: () => change({ equipment: toggleIn(t.equipment, k) }, 'Materiaal aangepast'),
     }, l)))),
+    h('div', { class: 'label' }, 'Cardiodagen', segmented(WEEKDAYS, (d) => t.cardio.includes(d),
+      (d) => change({ cardio: toggleIn(t.cardio, d) }, 'Cardiodagen aangepast'))),
+    h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen, opbouwend: eerst 2 dagen, vanaf week 3 alle dagen, vanaf week 5 op de laatste dag intervallen. Een dag die ook krachtdag is, telt niet.'),
+    h('div', { class: 'label' }, 'Bekkenbodem elke dag', segmented([[true, 'Ja'], [false, 'Nee']], (x) => (t.pelvic !== false) === x,
+      (x) => change({ pelvic: x }, x ? 'Bekkenbodem op Vandaag' : 'Bekkenbodem verborgen'))),
+    h('p', { class: 'small muted' }, 'Een korte oefening van 3 à 5 minuten op Vandaag en in Rust.'),
     h('p', { class: 'small muted' }, `Schema van 13 weken, week 1 start op ${toBelgian(t.plan.start)}. Trainingsdagen wijzig je hierboven bij Gegevens.`),
     h('button', {
       class: 'btn ghost wide',

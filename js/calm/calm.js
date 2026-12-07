@@ -1,7 +1,7 @@
 // Rust: ademhalingsoefeningen en begeleide oefeningen (pure logica, geen DOM/opslag).
 import { addDays, mondayOf } from '../dates.js';
 
-// fase: [tekst, seconden, soort] — soort bepaalt de cirkel: in = groot, out = klein, hold = blijft.
+// fase: [tekst, seconden, soort, uitleg?] — soort bepaalt de cirkel: in = groot, out = klein, hold = blijft.
 export const BREATHS = [
   { id: 'doos', name: 'Doosademhaling', sub: '4 in · 4 vast · 4 uit · 4 vast', minutes: [2, 5, 10],
     why: 'Rustig en gelijkmatig. Goed om je hoofd leeg te maken voor je iets moeilijks doet.',
@@ -96,7 +96,7 @@ export function timeline(ex, minutes) {
     const rounds = Math.max(1, Math.round((minutes * 60) / cycle));
     return [...Array(rounds)].flatMap(() => ex.pattern.map(([text, sec, kind]) => ({ text, sec, kind })));
   }
-  if (ex.steps) return ex.steps.map(([text, sec]) => ({ text, sec }));
+  if (ex.steps) return ex.steps.map(([text, sec, kind, say]) => ({ text, sec, kind, say }));
   // stille meditatie: intro, dan stilte met om de ± 90 s een herinnering, dan afsluiten
   const step = ([text, sec]) => ({ text, sec });
   const fixed = [...ex.intro, ...ex.outro].reduce((s, p) => s + p[1], 0);
@@ -131,3 +131,45 @@ export function calmStats(log, todayIso) {
     total: log.reduce((s, l) => s + l.min, 0),
   };
 }
+
+// ---------------------------------------------------------------- bekkenbodem
+export const PELVIC = 'bekkenbodem';
+/** Opbouw volgens het aantal dagen dat je de oefening deed: houding en hoe lang je vasthoudt. */
+const PELVIC_LEVELS = [
+  { from: 0, pose: 'Liggend', hold: 5, start: 'Lig op je rug, knieën gebogen en voeten plat op de grond.' },
+  { from: 14, pose: 'Zittend', hold: 7, start: 'Zit rechtop op een stoel, voeten plat op de grond.' },
+  { from: 28, pose: 'Staand', hold: 10, start: 'Sta rechtop, voeten op heupbreedte, knieën niet op slot.' },
+];
+const FIND = {
+  m: 'Span aan alsof je je plas ophoudt en je penis een beetje naar binnen trekt: je balzak gaat licht omhoog.',
+  v: 'Span aan alsof je je plas ophoudt en je vagina naar binnen en omhoog trekt.',
+};
+export const pelvicLevel = (days) => PELVIC_LEVELS.findLast((l) => days >= l.from);
+
+/** Stand van zaken: { done (vandaag), streak, days, level } */
+export function pelvicStatus(log, todayIso) {
+  const own = log.filter((l) => l.id === PELVIC);
+  const days = new Set(own.map((l) => l.date)).size;
+  return { done: own.some((l) => l.date === todayIso), streak: calmStats(own, todayIso).streak, days, level: pelvicLevel(days) };
+}
+
+/** Oefening op maat (man/vrouw, niveau): 10× lang knijpen, 10× kort, volledig loslaten. Kleiner = aanspannen. */
+export function pelvicExercise(sex, days) {
+  const l = pelvicLevel(days);
+  const times = (n, f) => [...Array(n)].flatMap((_, i) => f(`${i + 1}/${n}`));
+  return {
+    id: PELVIC, name: 'Bekkenbodem', sub: `${l.pose} · ${l.hold} s vasthouden`,
+    why: 'Sterke bekkenbodemspieren helpen tegen druppelverlies, geven meer controle en steunen je romp bij springen, tillen en hoesten. Resultaat na 6 à 12 weken.',
+    steps: [
+      ['Klaarzetten', 15, 'rest', l.start],
+      ['Zoek de spieren', 15, 'rest', `${FIND[sex] || FIND.m} Billen, buik en dijen blijven los.`],
+      ...times(10, (n) => [['Knijp', l.hold, 'out', `Adem uit en hou vast · ${n}`], ['Los', l.hold, 'in', 'Laat volledig los en adem in']]),
+      ['Rust', 10, 'rest', 'Adem rustig. Nu kort en krachtig.'],
+      ...times(10, (n) => [['Knijp', 1, 'out', `Kort · ${n}`], ['Los', 1, 'in', `Kort · ${n}`]]),
+      ['Ontspan', 20, 'in', 'Laat alles los en adem diep in je buik. Loslaten is even belangrijk als aanspannen.'],
+    ],
+  };
+}
+
+/** Rust-statistiek zonder de bekkenbodem (die heeft een eigen reeks). */
+export const calmOnly = (log) => log.filter((l) => l.id !== PELVIC);

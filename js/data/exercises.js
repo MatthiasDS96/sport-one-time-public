@@ -581,6 +581,38 @@ export default {
       "tips": ["Kwaliteit blijft belangrijk: vuist recht, pols gestrekt."],
       "mistakes": ["Eerste rondes te hard waardoor de laatste niets meer zijn."]
     },
+    {
+      "code": "CARDIO_CROSS", "name": "Crosstrainer rustig", "category": "CONDITIONING", "measure": "MIN", "min": 20, "max": 45,
+      "equipment": ["CROSSTRAINER"],
+      "muscles": "Conditie, benen, billen",
+      "description": "Trap aan een rustig, gelijkmatig tempo. Je ademt sneller, maar je kan nog in zinnen praten (praattempo). Duw ook met je armen mee.",
+      "tips": ["Hou je hielen op de pedalen en sta rechtop.", "Een lage weerstand met een vlot ritme is beter dan zwaar en traag.", "Niet binnen 1,5 à 2 uur na een grote maaltijd: beter voor je maag."],
+      "mistakes": ["Te snel starten zodat je na 10 minuten kapot bent.", "Voorover op de handgrepen hangen."]
+    },
+    {
+      "code": "CARDIO_CROSS_INTERVAL", "name": "Crosstrainer intervallen", "category": "CONDITIONING", "measure": "ROUNDS", "min": 6, "max": 8,
+      "equipment": ["CROSSTRAINER"],
+      "muscles": "Conditie, benen, billen",
+      "description": "Korte blokken stevig doortrappen, met daartussen rustig verder trappen tot je adem terug is. Stevig = praten lukt niet meer, maar je houdt het ritme tot het einde vol.",
+      "tips": ["De rust is actief: blijf rustig trappen.", "De laatste ronde moet even goed zijn als de eerste."],
+      "mistakes": ["De eerste rondes alles geven waardoor de laatste niet meer lukken."]
+    },
+    {
+      "code": "CARDIO_TREADMILL", "name": "Wandelen op de loopband (helling)", "category": "CONDITIONING", "measure": "MIN", "min": 20, "max": 45,
+      "equipment": ["TREADMILL"],
+      "muscles": "Conditie, kuiten, billen",
+      "description": "Wandel stevig aan 5 à 6 km/u op een helling van 5 à 8 %. Je ademt sneller, maar je kan nog praten. Begin de eerste minuten zonder helling.",
+      "tips": ["Wandelen schudt je maag minder dan lopen: fijn bij snel zuur.", "Laat de handgrepen los en zwaai je armen mee.", "Te zwaar? Eerst de helling lager, dan pas trager."],
+      "mistakes": ["Aan de handgrepen hangen: dan doet de helling niets.", "Te grote passen."]
+    },
+    {
+      "code": "TRAMPOLINE", "name": "Trampoline", "category": "WARMUP", "measure": "TIME", "min": 120, "max": 180,
+      "equipment": ["TRAMPOLINE"],
+      "muscles": "Conditie, kuiten, enkels",
+      "description": "Veer rustig op en neer in het midden van de trampoline, voeten op heupbreedte. Begin met kleine sprongetjes en zwaai je armen mee.",
+      "tips": ["Klein en ritmisch springen is genoeg.", "Span vlak voor je springt kort je bekkenbodem aan."],
+      "mistakes": ["Hoog springen bij de opwarming.", "Op je hielen landen."]
+    },
 
     {
       "code": "JUMPING_JACKS", "name": "Jumping jacks", "category": "WARMUP", "measure": "TIME", "min": 60, "max": 60,

@@ -85,6 +85,10 @@ export default {
   "CHEST_STRETCH": "doorway chest stretch",
   "CHILD_POSE": "child's pose stretch",
   "NECK_MOBILITY": "neck mobility chin tucks warm up",
-  "NECK_STRETCH": "levator scapulae stretch"
+  "NECK_STRETCH": "levator scapulae stretch",
+  "CARDIO_CROSS": "elliptical trainer beginner workout zone 2",
+  "CARDIO_CROSS_INTERVAL": "elliptical interval workout beginner",
+  "CARDIO_TREADMILL": "incline treadmill walking beginner",
+  "TRAMPOLINE": "mini trampoline rebounder warm up beginner"
 }
 ;

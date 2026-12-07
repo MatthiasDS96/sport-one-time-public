@@ -9,6 +9,7 @@ import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
 import { freeFood, foodSheet, editSheet, proteinParts } from './free.js';
 import { reviewMonday } from './review.js';
+import { pelvicRow } from './calm.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
 
@@ -48,6 +49,7 @@ export function renderToday(rerender, dateParam) {
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
     h('button', { class: 'btn ghost wide', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Wandeling of sport gedaan'));
+  if (date === today() && ts.training().pelvic !== false) page.append(h('div', { class: 'card list-card' }, pelvicRow()));
   if (fs.isFree()) { page.append(...freeFood(date, rerender)); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
   const t = fs.currentTargets();

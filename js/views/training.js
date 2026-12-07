@@ -62,7 +62,7 @@ export function renderTrainingWeek(rerender, mondayParam) {
       h('a', { class: 'btn ghost', href: '#/vooruitgang' }, icon('flame'), 'Vooruitgang')),
     days.length ? days.map((d) => dayCard(d, false, rerender))
       : h('div', { class: 'card' }, h('p', { class: 'muted' }, first ? `Je schema start op ${longDate(first.date)}.` : 'Deze week valt buiten je schema.')),
-    h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));
+    h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Cardiodagen kies je in Profiel → Training. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));
 }
 
 /** Kaart van één trainingsdag; big = met startknop (op Vandaag). */
@@ -75,7 +75,7 @@ export function dayCard(day, big = false, rerender = () => {}) {
       h('div', {},
         h('div', { class: 'meal-slot' }, `${dayName(dayIndex(day.date))} ${parse(day.date).getDate()} · ${DAY_TYPES[day.type]}`),
         h('div', { class: 'tc-title' }, w.title),
-        h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`)),
+        h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${day.type === 'CARDIO' ? (day.workout === 'CARDIO_INTERVAL' ? '1× per week stevig' : 'aan praattempo') : `${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`}`)),
       statusChip(st)),
     ts.isOpen(st) && (isToday || big) ? [startButton(day.date), swapButton(day, rerender)] : null);
 }
@@ -105,11 +105,12 @@ export function renderTrainingDay(rerender, date) {
       h('div', { class: 'btn-row' },
         st !== 'skipped' ? h('button', { class: 'btn ghost', onclick: () => skipSheet(date, rerender) }, 'Overslaan') : null,
         date >= today() && ts.freeDaysToMove(date).length ? h('button', { class: 'btn ghost', onclick: () => moveSheet(date) }, 'Verplaatsen') : null),
-      swapButton(day, rerender),
+      swapButton(day, rerender) || '',
       h('p', { class: 'hint' }, '"Gedaan" vinkt de training af zonder sets in te geven.'));
   } else {
     const info = sub ? `Vervangen door ${ACTIVITIES[sub.type].label.toLowerCase()} (${sub.minutes} min, ± ${nl(sub.kcal)} kcal).`
-      : session.sets.length ? `${session.sets.filter((s) => s.block === 'MAIN').length} krachtsets gelogd${session.durationMin ? ` in ${session.durationMin} min` : ''}${session.rpe ? `, zwaarte ${session.rpe}/10` : ''}.`
+      : session.kcal ? `${session.durationMin ? `${session.durationMin} min, ` : ''}± ${nl(session.kcal)} kcal verbrand.`
+        : session.sets.length ? `${session.sets.filter((s) => s.block === 'MAIN').length} krachtsets gelogd${session.durationMin ? ` in ${session.durationMin} min` : ''}${session.rpe ? `, zwaarte ${session.rpe}/10` : ''}.`
         : session.notes || '';
     page.append(h('div', { class: 'card done-card' }, icon('check', 'accent'), h('div', {}, h('b', {}, STATUS[st][0]), h('div', { class: 'small muted' }, info))),
       skippedCard(session?.skipped),

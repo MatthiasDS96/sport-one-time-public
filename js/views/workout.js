@@ -257,6 +257,7 @@ function restScreen(w, rerender) {
 
 function intervalScreen(w, item, rerender) {
   const ex = item.exercise;
+  const one = item.sets === 1; // één blok (cardio): geen rondes
   const st = run.interval && run.interval.idx === run.steps[run.pos].idx ? run.interval
     : (run.interval = { idx: run.steps[run.pos].idx, round: 1, phase: 'ready', until: null, done: 0 });
   const ringWrap = h('div', { class: 'center-box' });
@@ -285,8 +286,8 @@ function intervalScreen(w, item, rerender) {
     const left = st.until ? Math.max(0, Math.ceil((st.until - Date.now()) / 1000)) : item.work;
     const total = st.phase === 'rest' ? item.rest : item.work;
     ringWrap.replaceChildren(clock(left, total, st.phase === 'rest' ? 'rust' : st.phase === 'work' ? 'werk!' : 'klaar?', st.phase === 'rest' ? 'var(--blue)' : 'var(--accent)'));
-    info.textContent = `Ronde ${st.round} van ${item.sets}${st.done ? ` · ${st.done} gedaan` : ''}`;
-    btn.replaceChildren(st.phase === 'work' ? 'RONDE KLAAR' : st.phase === 'rest' ? `START RONDE ${st.round + 1}` : `START RONDE ${st.round}`);
+    info.textContent = one ? '' : `Ronde ${st.round} van ${item.sets}${st.done ? ` · ${st.done} gedaan` : ''}`;
+    btn.replaceChildren(st.phase === 'work' ? (one ? 'KLAAR' : 'RONDE KLAAR') : one ? 'START' : `START RONDE ${st.phase === 'rest' ? st.round + 1 : st.round}`);
     stop.replaceChildren(st.done ? `Stoppen en ${st.done} ${st.done === 1 ? 'ronde' : 'rondes'} bewaren` : 'Oefening overslaan');
     if (st.until && left <= 3 && left > 0) beep(520, 80);
     if (st.until && left <= 0) {
@@ -309,8 +310,9 @@ function intervalScreen(w, item, rerender) {
   return shell(w, [
     ...exHead(item),
     h('div', { class: 'wo-target' }, itemTarget(item)),
+    item.note ? h('div', { class: 'small muted center' }, item.note) : null,
     ringWrap, info, btn, stop,
-    h('p', { class: 'hint' }, ex.code.startsWith('BAG') ? 'Combinaties: 1-2, 1-2-3, 1-2-3-2. Handen terug naar je gezicht, blijf bewegen.' : ''),
+    h('p', { class: 'hint' }, ex.code.startsWith('BAG') ? 'Combinaties: 1-2, 1-2-3, 1-2-3-2. Handen terug naar je gezicht, blijf bewegen.' : ex.tips[0] || ''),
   ], rerender);
 }
 
@@ -327,7 +329,7 @@ function finishScreen(w, rerender) {
   const minutes = Math.max(1, Math.round((Date.now() - new Date(run.started)) / 60000));
   return h('div', { class: 'page workout' },
     h('div', { class: 'center-box done-hero' }, h('div', { class: 'logo' }, icon('check')), h('h1', {}, 'Goed gedaan!'),
-      h('p', { class: 'muted' }, `${w.title} · ${minutes} min · ${mainSets} krachtsets`)),
+      h('p', { class: 'muted' }, `${w.title} · ${minutes} min${mainSets ? ` · ${mainSets} krachtsets` : ''}`)),
     h('div', { class: 'card' }, h('h2', {}, 'Hoe zwaar was het?'), rpeWrap,
       h('div', { class: 'small muted', style: { marginTop: '8px' } }, '1 = heel licht · 7 = stevig, nog 2–3 herhalingen over · 10 = alles gegeven')),
     skippedCard(run.skipped),

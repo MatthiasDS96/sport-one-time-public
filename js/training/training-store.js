@@ -1,23 +1,26 @@
 // Koppeling tussen de trainingslogica en de opslag.
 //
 // state.training = {
-//   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...], days: [0, 2, 4],
+//   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...], days: [0, 2, 4], cardio: [1, 3, 5] (cardiodagen),
 //   plan: { start, created, days: [{ date, week, phase, type, workout, finisher }] },
 //   levels: { CHAIN: { code, band?, steps? } },
-//   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...] } },
+//   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...], kcal? (cardio) } },
 //   activities: [{ id, date, type, intensity, minutes, kcal, replaces }]
 // }
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
 
+const CARDIO_GEAR = ['CROSSTRAINER', 'TREADMILL', 'TRAMPOLINE'];
+
 export const DEFAULT_TRAINING = {
   level: 'BEGINNER',
-  equipment: ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'],
+  equipment: ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH', ...CARDIO_GEAR],
   days: [0, 2, 4],
+  cardio: [1, 3, 5],
 };
 
 const DAYS_FOR_COUNT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
@@ -33,7 +36,13 @@ export function ensureTraining() {
   const t = s.training;
   const todayIso = today();
   if (t?.plan && planEnd(t.plan) >= todayIso) {
-    if (t.plan.layout !== LAYOUT) store.update((st) => { st.training.plan = replanFrom(st.training.plan, todayIso, st.training.days); });
+    if (t.plan.layout !== LAYOUT) {
+      store.update((st) => {
+        const tr = st.training;
+        if (!tr.cardio) { tr.cardio = DEFAULT_TRAINING.cardio; tr.equipment = [...new Set([...tr.equipment, ...CARDIO_GEAR])]; } // van vóór de cardio
+        tr.plan = replanFrom(tr.plan, todayIso, tr.days, tr.cardio);
+      });
+    }
     return store.get().training;
   }
   store.update((st) => {
@@ -43,14 +52,15 @@ export function ensureTraining() {
       sessions: {}, activities: [],
     };
     base.levels = initialLevels(base.level, base.equipment, base.levels || {});
-    base.plan = createPlan(todayIso, base.days);
+    base.cardio ??= DEFAULT_TRAINING.cardio;
+    base.plan = createPlan(todayIso, base.days, base.cardio);
     st.training = base;
   });
   return store.get().training;
 }
 
 /** Instellingen wijzigen (dagen, niveau, materiaal). Dagen gewijzigd → vanaf vandaag opnieuw plannen. */
-export function updateTrainingSettings({ days, level, equipment }) {
+export function updateTrainingSettings({ days, level, equipment, cardio, pelvic }) {
   store.update((st) => {
     const t = st.training;
     const daysChanged = days && JSON.stringify([...days].sort()) !== JSON.stringify([...t.days].sort());
@@ -62,13 +72,15 @@ export function updateTrainingSettings({ days, level, equipment }) {
     if (level) t.level = level;
     if (equipment) t.equipment = equipment;
     t.levels = initialLevels(t.level, t.equipment, level ? {} : t.levels);
-    if (daysChanged) t.plan = replanFrom(t.plan, today(), t.days);
+    if (pelvic != null) t.pelvic = pelvic;
+    if (cardio) t.cardio = [...cardio].sort((a, b) => a - b);
+    if (daysChanged || cardio) t.plan = replanFrom(t.plan, today(), t.days, t.cardio);
   });
 }
 
 /** Nieuw schema van 13 weken vanaf nu (geschiedenis blijft bewaard). */
 export function restartPlan() {
-  store.update((st) => { st.training.plan = createPlan(today(), st.training.days); });
+  store.update((st) => { st.training.plan = createPlan(today(), st.training.days, st.training.cardio); });
 }
 
 export function dayOn(date) {
@@ -81,7 +93,7 @@ export function weekDays(monday) {
 }
 
 export function trainingDatesBetween(from, to) {
-  return (training()?.plan.days || []).filter((d) => d.date >= from && d.date <= to).map((d) => d.date);
+  return (training()?.plan.days || []).filter((d) => d.date >= from && d.date <= to && d.type !== 'CARDIO').map((d) => d.date);
 }
 
 export function resolveDay(day) {
@@ -121,14 +133,14 @@ export function saveSession(r) {
   if (r.rpe != null && (r.rpe < 1 || r.rpe > 10)) throw new Error('Zwaarte moet tussen 1 en 10 liggen.');
   const day = dayOn(r.date);
   const w = day ? resolveDay(day) : null;
-  const main = r.sets.filter((s) => s.block === 'MAIN' || s.block === 'CONDITIONING').length;
+  const main = w ? doneMainSets(w, r.sets) : 0;
   const planned = w ? plannedMainSets(w) : 0;
   const durationMin = r.started && r.ended ? Math.max(1, Math.round((new Date(r.ended) - new Date(r.started)) / 60000)) : 0;
   store.update((st) => {
     st.training.sessions[r.date] = {
       workout: r.workout, title: workoutName(r.workout), status: main >= planned ? 'COMPLETED' : 'PARTIAL',
       started: r.started, ended: r.ended, durationMin, rpe: r.rpe ?? null, notes: r.notes?.trim() || null, sets: r.sets,
-      ...(r.skipped?.length ? { skipped: r.skipped } : {}),
+      ...(r.skipped?.length ? { skipped: r.skipped } : {}), ...burn(day, w, r.sets),
     };
   });
   const t = training();
@@ -145,8 +157,9 @@ export function recordsOn(date) {
 
 /** Training afsluiten zonder sets: afgevinkt of overgeslagen. */
 function closeDay(date, status, notes) {
-  const { workout } = dayOn(date);
-  store.update((st) => { st.training.sessions[date] = { workout, title: workoutName(workout), status, notes, sets: [] }; });
+  const day = dayOn(date);
+  const extra = status === 'COMPLETED' ? burn(day, resolveDay(day), null) : {};
+  store.update((st) => { st.training.sessions[date] = { workout: day.workout, title: workoutName(day.workout), status, notes, sets: [], ...extra }; });
 }
 export const markDone = (date) => closeDay(date, 'COMPLETED', 'Afgevinkt zonder details');
 export const skip = (date, reason) => closeDay(date, 'SKIPPED', reason || null);
@@ -249,4 +262,13 @@ export function streak() {
     else break;
   }
   return n;
+}
+
+/** Verbranding van een cardiodag ({ kcal } om in de sessie te bewaren); sets = null → volledig gedaan. */
+const burn = (day, w, sets) => (day?.type === 'CARDIO' ? { kcal: cardioBurn(w, sets, store.get().profile.weight).kcal } : {});
+
+/** Extra beweging voor je eetbudget: andere sporten + cardiotrainingen. */
+export function movementOn(date) {
+  const kcal = sessionOn(date)?.kcal;
+  return [...activitiesOn(date), ...(kcal ? [{ kcal, replaces: null }] : [])];
 }

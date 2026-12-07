@@ -399,7 +399,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom } from '../js/training/library.js';
+import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -488,6 +488,37 @@ test('progressie: volgende oefening en record', () => {
   eq(r.records[0].value, ex.max);
 });
 
+test('cardio op rustdagen: opbouw 2 → 3 dagen, intervallen vanaf week 5', () => {
+  const days = generatePlan('2026-11-09', [0, 2, 4], [1, 3, 5, 4]);
+  const cardio = (w) => days.filter((d) => d.week === w && d.type === 'CARDIO').map((d) => `${dayIndex(d.date)}:${d.workout}`);
+  eq(cardio(1), ['1:CARDIO_EASY', '5:CARDIO_LONG']);
+  eq(cardio(3), ['1:CARDIO_EASY', '3:CARDIO_WALK', '5:CARDIO_LONG']);
+  eq(cardio(5), ['1:CARDIO_EASY', '3:CARDIO_WALK', '5:CARDIO_INTERVAL']);
+  eq(days.filter((d) => d.type !== 'CARDIO').length, 39);
+  ok(days.every((d, i) => !i || days[i - 1].date < d.date), 'gesorteerd, geen dubbele dagen');
+  const p = { days };
+  eq(swapUpperLower(p, '2026-12-11', 3).plan.days.find((d) => d.date === '2026-12-11').finisher, { rounds: 8, workSec: 30, restSec: 30 }); // laatste krachtdag blijft laatste
+});
+
+test('cardio omzetten: minuten, verbranding en volledig gedaan', () => {
+  const levels = initialLevels('BEGINNER', EQ);
+  const eq2 = [...EQ, 'CROSSTRAINER', 'TREADMILL', 'TRAMPOLINE'];
+  const days = generatePlan('2026-11-09', [0, 2, 4], [1, 3, 5]);
+  const easy = resolve(days.find((d) => d.workout === 'CARDIO_EASY'), levels, eq2);
+  const main = easy.items.find((i) => i.block === 'CONDITIONING');
+  eq([main.exercise.code, itemTarget(main)], ['CARDIO_CROSS', '20 min']);
+  eq(cardioBurn(easy, null, 75).minutes, 23); // 20 min + 3 min trampoline
+  ok(cardioBurn(easy, null, 75).kcal > 150 && cardioBurn(easy, null, 75).kcal < 200, '± 170 kcal');
+  eq(cardioBurn(easy, [], 75).minutes, 3); // niets gelogd: enkel opwarming
+  const walk = resolve(days.find((d) => d.workout === 'CARDIO_WALK'), levels, EQ.concat('CROSSTRAINER')); // geen loopband → crosstrainer
+  eq(walk.items.find((i) => i.block === 'CONDITIONING').exercise.code, 'CARDIO_CROSS');
+  const iv = resolve(days.find((d) => d.workout === 'CARDIO_INTERVAL'), levels, eq2);
+  const sets = [{ code: 'CARDIO_CROSS_INTERVAL', block: 'CONDITIONING', value: 6 }];
+  eq([doneMainSets(iv, sets), plannedMainSets(iv)], [6, 6]);
+  const m = estimatedMinutes(iv);
+  ok(m >= 25 && m <= 35, `duur ${m}`);
+});
+
 test('dagen wijzigen houdt het verleden', () => {
   const p = { start: '2026-11-09', days: generatePlan('2026-11-09', [0, 2, 4]) };
   const n = replanFrom(p, '2026-11-16', [1, 3, 5]);
@@ -539,7 +570,7 @@ test('extra gegeten telt ook koolhydraten en vet', () => {
 });
 
 // ================= rust =================
-import { BREATHS, GUIDED, timeline, totalSeconds, positionAt, calmStats, exerciseById } from '../js/calm/calm.js';
+import { BREATHS, GUIDED, timeline, totalSeconds, positionAt, calmStats, exerciseById, pelvicExercise, pelvicStatus, calmOnly, PELVIC } from '../js/calm/calm.js';
 
 test('rust: tijdlijn vult de gekozen duur', () => {
   for (const b of BREATHS) for (const m of b.minutes) ok(Math.abs(totalSeconds(timeline(b, m)) - m * 60) <= 10, `${b.id} ${m}`);
@@ -555,6 +586,20 @@ test('rust: positie en statistiek', () => {
   const log = [{ date: '2026-11-08', min: 5 }, { date: '2026-11-09', min: 10 }, { date: '2026-11-10', min: 3 }, { date: '2026-11-05', min: 4 }];
   eq(calmStats(log, '2026-11-11'), { week: 13, streak: 3, total: 22 });
   eq(calmStats(log, '2026-11-12').streak, 0);
+});
+
+test('bekkenbodem: opbouw, man/vrouw, eigen reeks', () => {
+  const start = pelvicExercise('m', 0);
+  ok(start.steps[1][3].includes('penis') && pelvicExercise('v', 0).steps[1][3].includes('vagina'), 'uitleg per geslacht');
+  const min = (e) => totalSeconds(timeline(e)) / 60;
+  ok(min(start) >= 2.5 && min(start) <= 3.5, `start ${min(start)} min`);
+  ok(min(pelvicExercise('m', 30)) <= 5, 'max. 5 min');
+  eq([pelvicExercise('m', 13).sub, pelvicExercise('m', 14).sub, pelvicExercise('m', 28).sub],
+    ['Liggend · 5 s vasthouden', 'Zittend · 7 s vasthouden', 'Staand · 10 s vasthouden']);
+  eq(timeline(start)[2], { text: 'Knijp', sec: 5, kind: 'out', say: 'Adem uit en hou vast · 1/10' });
+  const log = [{ date: '2026-11-09', id: PELVIC, min: 3 }, { date: '2026-11-10', id: PELVIC, min: 3 }, { date: '2026-11-10', id: 'kalm', min: 5 }];
+  eq(pelvicStatus(log, '2026-11-10'), { done: true, streak: 2, days: 2, level: pelvicStatus([], '2026-11-10').level });
+  eq(calmStats(calmOnly(log), '2026-11-10').total, 5);
 });
 
 test('vetverlies: meer eiwit, doelgewicht en duur', () => {

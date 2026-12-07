@@ -14,7 +14,7 @@ import { row } from './today.js';
 export function freeFood(date, rerender) {
   const t = fs.currentTargets();
   const items = fs.dayLog(date).food || [];
-  const b = freeBudget(t, ts.activitiesOn(date));
+  const b = freeBudget(t, ts.movementOn(date));
   const a = dayAllowance(fs.freeWeekOf(mondayOf(date)).rows, date);
   const tot = freeTotals(items);
   const left = a.kcal - tot.kcal;

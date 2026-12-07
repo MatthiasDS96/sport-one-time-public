@@ -3,7 +3,7 @@ import * as store from '../store.js';
 import { targets } from './calc.js';
 import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
-import { trainingDatesBetween, activitiesOn } from '../training/training-store.js';
+import { trainingDatesBetween, movementOn } from '../training/training-store.js';
 import { freeWeek, freeTotals, freeDay, proteinAllowance, eatenItem } from './free.js';
 
 function trainingDates(monday) {
@@ -253,7 +253,7 @@ export const removeMyFood = (index) => store.update((s) => { s.myFoods = (s.myFo
 export function freeWeekOf(monday) {
   return freeWeek(currentTargets(), [...Array(7)].map((_, i) => {
     const date = addDays(monday, i);
-    return { date, items: dayLog(date).food || [], activities: activitiesOn(date) };
+    return { date, items: dayLog(date).food || [], activities: movementOn(date) };
   }));
 }
 
@@ -263,7 +263,7 @@ export function freeWeekOf(monday) {
  */
 export function intake(date) {
   const t = currentTargets(), log = dayLog(date);
-  const free = freeDay(t, log.food, activitiesOn(date));
+  const free = freeDay(t, log.food, movementOn(date));
   if (isFree()) return { date, done: !!log.done, ...free };
   const plan = planFor(mondayOf(date));
   const m = plan ? dayTotals(plan, date, log).eaten : freeTotals(log.extras);
