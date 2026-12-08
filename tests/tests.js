@@ -7,7 +7,7 @@ import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
-  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, piecesOf, piecePortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -16,6 +16,8 @@ import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
 import { parseBackup, backupDue, prune } from '../js/store.js';
 import { progressOf } from '../js/progress.js';
 import { monthGrid, shiftMonth, foodMark, monthStats } from '../js/calendar.js';
+import { POSTURE_EXERCISES, DESK_TIPS } from '../js/posture.js';
+import { byCode } from '../js/training/catalog.js';
 
 const results = [];
 function test(name, fn) {
@@ -243,6 +245,25 @@ test('nieuw dagdoel: zelfde menu, kleinere porties, batch samen', () => {
   const b = p2.batches[0];
   ok(b.factor < plan.batches[0].factor, 'batch niet kleiner');
   for (const sl of b.slots) eq(p2.days[sl.date][sl.slot].factor, b.factor);
+});
+test('wraps: 2 per portie (schalen niet mee), afvinken per stuk met eigen kcal per wrap', () => {
+  const r = recipeById('kip-wraps');
+  for (const f of [0.7, 1, 1.6]) eq(scaledIngredients(r, f).find((i) => i.id === 'wrap').perPortion, 2, `factor ${f}`);
+  eq(displayAmount('wrap', 2).qty, '2');
+  const pc = piecesOf(r, 1.5);
+  eq([pc.n, pc.one, pc.many, pc.kcal], [2, 'wrap', 'wraps', 195]);
+  eq(piecesOf(recipeById('kip-teriyaki')), null);
+  const m = recipeMacros(r, 1.5), two = piecePortion(r, 1.5, 2);
+  ok(Math.abs(two.kcal - m.kcal) <= 1 && Math.abs(two.p - m.p) <= 1, `2 wraps = 1 portie (${two.kcal} vs ${m.kcal})`);
+  const one = piecePortion(r, 1.5, 1);
+  ok(Math.abs(one.kcal * 2 - two.kcal) <= 1, 'helft');
+  eq(one.name, 'Wraps met kip, komkommer en yoghurtsaus · 1 wrap');
+  eq(piecePortion(r, 1.5, 1, 245).kcal - one.kcal, 50); // zwaardere wrap: +50 kcal
+  // afgevinkt met een eigen hoeveelheid telt i.p.v. de geplande portie
+  const date = plan.monday, slot = SLOTS.find((sl) => plan.days[date][sl] && !plan.days[date][sl].office);
+  const base = dayTotals(plan, date, { eaten: { [slot]: true } }).eaten.kcal;
+  eq(dayTotals(plan, date, { eaten: { [slot]: { name: 'x', kcal: 123, p: 4, c: 0, f: 0 } } }).eaten, { kcal: 123, p: 4, c: 0, f: 0 });
+  ok(base > 0, 'gewoon afvinken telt de portie');
 });
 test('vrije modus: budget krijgt de helft van extra beweging, vervangen training niet', () => {
   const b = freeBudget(t, [{ kcal: 300, replaces: null }, { kcal: 500, replaces: '2026-11-09' }]);
@@ -585,12 +606,18 @@ test('extra gegeten telt ook koolhydraten en vet', () => {
 });
 
 // ================= rust =================
-import { BREATHS, GUIDED, timeline, totalSeconds, positionAt, calmStats, exerciseById, pelvicExercise, pelvicStatus, calmOnly, PELVIC } from '../js/calm/calm.js';
+import { BREATHS, GUIDED, DESK, timeline, totalSeconds, positionAt, calmStats, exerciseById, pelvicExercise, pelvicStatus, calmOnly, PELVIC } from '../js/calm/calm.js';
 
 test('rust: tijdlijn vult de gekozen duur', () => {
   for (const b of BREATHS) for (const m of b.minutes) ok(Math.abs(totalSeconds(timeline(b, m)) - m * 60) <= 10, `${b.id} ${m}`);
   for (const m of exerciseById('adem').minutes) ok(Math.abs(totalSeconds(timeline(exerciseById('adem'), m)) - m * 60) <= 5, `adem ${m}`);
   for (const g of GUIDED) ok(timeline(g, g.minutes?.[0]).every((s) => s.text && s.sec > 0), g.id);
+});
+
+test('rust: nek, schouders en rug', () => {
+  eq(DESK.map((d) => [d.id, Math.round(totalSeconds(timeline(exerciseById(d.id))) / 60)]), [['nek', 3], ['schouders', 5], ['rug', 8]]);
+  for (const d of DESK) ok(timeline(d).every((s) => s.text && s.sec >= 10), d.id);
+  ok(timeline(exerciseById('nek')).some((s) => s.text.startsWith('Naar links: laat je oor rustig zakken naar je linkse schouder. Je rechtse')));
 });
 
 test('rust: positie en statistiek', () => {
@@ -796,6 +823,15 @@ test('metingen: vetpercentage, trend en advies', () => {
   ok(r({ measured: true, change: -0.4, sign: -1 }).wins.some((x) => x.startsWith('−0,4 kg')), 'afgevallen = goed');
   ok(r({ measured: true, change: 0.6, sign: -1 }).tips.some((x) => x.startsWith('+0,6 kg')), 'bijgekomen = aandachtspunt');
   ok(r({ measured: false, change: null }).tips.some((x) => x.startsWith('Geen meting')), 'meting vergeten');
+});
+test('houding: oefeningen bestaan, met dosis, niets aan een deur hangen of met rekstok/tafel', () => {
+  ok(DESK_TIPS.length >= 5, 'tips');
+  for (const e of POSTURE_EXERCISES) {
+    ok(e.dose && (e.code ? byCode(e.code) : e.how), `oefening ${e.code || e.name}`);
+    const ex = e.code && byCode(e.code);
+    ok(!ex || !ex.equipment.some((x) => /BAR|TABLE/.test(x)), `materiaal ${e.code}`);
+    ok(!/hang|rekstok|tafel|deurkader/i.test(`${e.how || ''} ${ex?.name || ''}`), `geen hangen: ${e.code || e.name}`);
+  }
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

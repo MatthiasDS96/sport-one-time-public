@@ -1,5 +1,5 @@
 // Veelgegeten dingen voor de vrije modus (zelf ingeven), per portie: k = kcal, p/c/f = gram eiwit/koolhydraten/vet.
-// ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
+// ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. count = per stuk (wraps: 1 stuk = 1 portie). Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
 import { EXTRA_FOODS } from './recipes.js';
 
 const OWN = [
@@ -28,6 +28,8 @@ const OWN = [
   { name: 'Broodje martino', k: 520, p: 25, c: 55, f: 22 },
   { name: 'Broodje kip curry', k: 550, p: 24, c: 55, f: 26 },
   { name: 'Wrap (broodjeszaak)', k: 450, p: 22, c: 45, f: 19 },
+  { name: 'Wrap met kip en groenten (zelfgemaakt)', k: 310, p: 20, c: 36, f: 8, count: ['wrap', 'wraps'] },
+  { name: 'Tortillawrap large (zonder vulling)', k: 195, p: 5, c: 33, f: 4, count: ['wrap', 'wraps'] },
   { name: 'Kom soep', k: 120, p: 4, c: 15, f: 4 },
   { name: 'Soep met balletjes', k: 180, p: 9, c: 15, f: 9 },
   { name: 'Salade met dressing (bistro)', k: 450, p: 25, c: 20, f: 30 },

@@ -1,6 +1,6 @@
 // Service worker: bewaart de app op het toestel zodat ze zonder internet werkt.
 // Verhoog VERSION bij elke nieuwe versie, dan haalt de telefoon de nieuwe bestanden op.
-const VERSION = 'sport-v51';
+const VERSION = 'sport-v52';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/dates.js',
@@ -9,7 +9,7 @@ const FILES = [
   'js/views/today.js', 'js/views/week.js', 'js/views/recipes.js', 'js/views/shopping.js', 'js/views/profile.js', 'js/views/free.js',
   'js/views/training.js', 'js/views/exercises.js', 'js/views/workout.js', 'js/views/calm.js', 'js/calm/calm.js',
   'js/data/exercises.js', 'js/data/videos.js',
-  'js/training/catalog.js', 'js/training/library.js', 'js/training/training-store.js', 'js/training/muscles.js', 'js/views/body.js', 'js/views/review.js', 'js/review.js', 'js/views/measure.js', 'js/views/foods.js', 'js/views/progress.js', 'js/progress.js', 'js/views/calendar.js', 'js/calendar.js', 'js/measure.js', 'js/measure-store.js',
+  'js/training/catalog.js', 'js/training/library.js', 'js/training/training-store.js', 'js/training/muscles.js', 'js/views/body.js', 'js/views/review.js', 'js/review.js', 'js/views/measure.js', 'js/views/foods.js', 'js/views/progress.js', 'js/progress.js', 'js/views/calendar.js', 'js/calendar.js', 'js/measure.js', 'js/measure-store.js', 'js/posture.js', 'js/views/posture.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

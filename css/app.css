@@ -304,6 +304,7 @@ h2.section.first { margin-top: 4px; }
 .ex-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
 .ex-row:first-child { border-top: 0; }
 .ex-row.off { opacity: 0.45; }
+button.ex-row { width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; border-radius: 0; color: inherit; font: inherit; }
 .ex-main { flex: 1; min-width: 0; }
 .ex-name { font-weight: 700; }
 .lvl { width: 28px; height: 28px; border-radius: 50%; background: var(--card-2); color: var(--muted); font-size: 13px; font-weight: 800;

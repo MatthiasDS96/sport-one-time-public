@@ -26,6 +26,14 @@ f.onload = async () => {
     s.querySelector('.food-results .option').click(); await sleep(100);
     await click('Toevoegen', s);
     check('lijst', !names().some((n) => BAD.test(n)), names().at(-1));
+    // 1b. per stuk (wraps): hele stuks, kcal schalen mee
+    s = await open();
+    type(s.querySelector('input[type=search]'), 'tortillawrap');
+    s.querySelector('.food-results .option').click(); await sleep(100);
+    await click('+', s);
+    const lbl = s.querySelector('.stepper b').textContent;
+    await click('Toevoegen', s);
+    check('wraps per stuk', lbl === '2 wraps' && names().includes('Tortillawrap large (zonder vulling) × 2'), lbl);
     // 2. zelf invullen na zoeken: "Wat" = zoekterm
     s = await open();
     type(s.querySelector('input[type=search]'), 'broodje smos');

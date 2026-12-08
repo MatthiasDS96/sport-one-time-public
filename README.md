@@ -36,5 +36,6 @@ blijven op het toestel (localStorage). Back-up via Profiel → Exporteren.
 - `js/progress.js` – vooruitgang: trainingen per week, beste set per oefening (pure logica); scherm `js/views/progress.js`
 - `js/views/foods.js` – Profiel → Mijn producten (eigen producten beheren)
 - `js/calendar.js` – kalender: maandraster, totalen (pure logica); scherm `js/views/calendar.js` (tab Training → Kalender)
+- `js/posture.js` – houding: werkhouding aan het bureau + houdingsoefeningen (data); scherm `js/views/posture.js` (Rust → Houding)
 - `js/calm/calm.js` – rust: adem- en begeleide oefeningen, tijdlijn, statistiek (pure logica)
 - `js/views/*` – schermen; `js/app.js` – router en tabbalk

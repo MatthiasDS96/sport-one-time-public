@@ -3,6 +3,7 @@
 //
 // k = kcal, p = eiwit, c = koolhydraten, f = vet (per 100 g/ml)
 // unit: 'g' | 'ml' | 'stuk' (bij 'stuk' is pieceG het gewicht van één stuk; half = halve stuks toegestaan)
+// count: [enkelvoud, meervoud] = gerecht eet je per stuk (wraps): bij het afvinken kies je hoeveel stuks
 // cat: winkelafdeling voor de boodschappenlijst; pantry: staat meestal in de kast (aparte lijst)
 // months: enkel in de winkel (seizoen) in deze maanden → recepten ermee worden enkel dan voorgesteld
 // free: naar smaak, telt niet mee in kcal en wordt niet geschaald
@@ -56,7 +57,8 @@ export const FOODS = {
   granola:         { n: 'granola (weinig suiker)', k: 450, p: 9, c: 60, f: 18, unit: 'g', cat: 'brood',
     tip: 'Kijk op het etiket bij "koolhydraten, waarvan suikers": max. 10 g per 100 g (veel granola zit aan 20–25 g). Zoek "zonder toegevoegde suikers" of "no added sugar" (bv. Jordans of huismerk), liefst met noten en havervlokken. Niet: honing- of crunchy-varianten (chocoladegranola is apart, voor je ontbijt).' },
   rijstwafel:      { n: 'rijstwafel', k: 385, p: 8, c: 80, f: 3, unit: 'stuk', pieceG: 8, cat: 'brood' },
-  wrap:            { n: 'volkoren wrap', k: 300, p: 9, c: 48, f: 7, unit: 'stuk', pieceG: 60, cat: 'brood' },
+  wrap:            { n: 'tortillawrap (large)', k: 310, p: 8.5, c: 52, f: 7, unit: 'stuk', pieceG: 63, count: ['wrap', 'wraps'], cat: 'brood',
+    tip: 'Large tortillawraps (± 63 g, ± 195 kcal per stuk). Merken verschillen: bij het afvinken kan je de kcal van de verpakking ingeven.' },
 
   // ---------- pasta, rijst & wereldkeuken ----------
   rijst:           { n: 'basmatirijst (droog)', k: 355, p: 8, c: 78, f: 0.6, unit: 'g', cat: 'droog' },

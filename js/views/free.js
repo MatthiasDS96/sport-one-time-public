@@ -3,7 +3,7 @@ import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segm
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available } from '../nutrition/planner.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, piecePortion } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
@@ -131,9 +131,10 @@ function suggestions(date, items, left, rerender) {
       if (!r) return row({ slot: label, name: 'Vrij te kiezen', meta: `± ${nl(entryMacros(plan, e, log).kcal)} kcal`, target: () => foodSheet(date, rerender), remove });
       const m = entryMacros(plan, e, log);
       const k = (v) => Math.round(v * s.factor);
-      const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => {
-        fs.addFood(date, { name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) }, meal(sl), null, sl); toast('Toegevoegd'); rerender();
-      } }, icon('check'));
+      const eat = (item) => { fs.addFood(date, item, meal(sl), null, sl); toast('Toegevoegd'); rerender(); };
+      const pc = piecesOf(r, e.factor);
+      const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => (pc ? piecesSheet(r, e.factor, Math.round(pc.n * s.factor), eat)
+        : eat({ name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) })) }, icon('check'));
       return row({ check, slot: label, name: r.name, meta: `${nl(k(m.kcal))} kcal · ${k(m.p)} g eiwit`,
         target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100), remove,
         action: h('button', { class: 'icon-btn', 'aria-label': 'Iets anders kiezen', onclick: () => recipeSheet(plan, date, sl, rerender) }, icon('swap')) });
@@ -155,6 +156,43 @@ export function recipeSheet(plan, date, slot, rerender) {
     e.batch ? h('p', { class: 'small muted' }, 'Dit is meal prep: alle porties van dit gerecht wisselen mee.') : null,
     choices([{ title: 'Verras me', sub: 'De app kiest iets anders.', onClick: pick(undefined) },
       ...list.map((r) => ({ title: r.name, sub: [cur.type === 'snack' ? `± ${nl(recipeMacros(r).kcal)} kcal` : r.minutes ? `± ${r.minutes} min` : '', r.prefer ? 'favoriet' : ''].filter(Boolean).join(' · '), onClick: pick(r.id) }))])));
+}
+
+/** − aantal +; `step(d)` past het aantal aan en geeft de tekst terug. */
+function stepper(step, d) {
+  const label = h('b', {}, step(0));
+  const btn = (x, t) => h('button', { class: 'icon-btn', onclick: () => { label.textContent = step(x); } }, t);
+  return h('div', { class: 'stepper' }, btn(-d, '−'), label, btn(d, '+'));
+}
+
+/**
+ * Gerecht per stuk afvinken (wraps): hoeveel stuks je at en de kcal van één stuk volgens je verpakking (onthouden).
+ * `add(item)` bewaart; vrije modus (voorstel) en weekmenu (afvinken).
+ */
+function piecesSheet(r, factor, count, add) {
+  const pc = piecesOf(r, factor);
+  let n = Math.max(1, count), kcal = fs.pieceKcal(pc.id) ?? pc.kcal;
+  const preview = h('div', { class: 'big-note' }), err = h('div', { class: 'error' });
+  const show = () => { const x = piecePortion(r, factor, n, kcal); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
+  const num = numInput(kcal, 'kcal');
+  num.addEventListener('input', () => { kcal = decimal(num.value) || 0; show(); });
+  const close = sheet(r.name, h('div', { class: 'form' },
+    h('div', { class: 'label' }, 'Hoeveel at je?', stepper((d) => { n = Math.max(1, n + d); show(); return `${n} ${n === 1 ? pc.one : pc.many}`; }, 1)),
+    h('label', {}, `Kcal per ${pc.one} (zie verpakking)`, num),
+    h('p', { class: 'small muted' }, `Een portie is ${pc.n} ${pc.n === 1 ? pc.one : pc.many}, de vulling telt mee per ${pc.one}.`),
+    preview, err,
+    submit('Gegeten', err, () => {
+      if (!(kcal > 0 && kcal < 1000)) throw new Error(`Geef de kcal van één ${pc.one} in.`);
+      fs.setPieceKcal(pc.id, kcal); close(); add(piecePortion(r, factor, n, kcal));
+    })));
+}
+
+/** Weekmenu afvinken: bij een gerecht per stuk (wraps) eerst vragen hoeveel; false = gewoon afvinken. */
+export function eatPieces(date, slot, entry, rerender) {
+  const r = entry.recipe && !entry.free && recipeById(entry.recipe), pc = r && piecesOf(r, entry.factor);
+  if (!pc) return false;
+  piecesSheet(r, entry.factor, pc.n, (item) => { fs.eatPortion(date, slot, item); toast('Afgevinkt'); rerender(); });
+  return true;
 }
 
 /** Ingegeven eten aanpassen: naam, kcal, eiwit en (vrije modus) de maaltijd. `list` = 'food' of 'extras'. */
@@ -229,7 +267,7 @@ export function foodSheet(date, rerender, extra) {
   list();
 }
 
-/** Hoeveelheid kiezen: gram of eenheid (per 100 g) of porties met − en + (per halve portie, bv. ½ pizza). */
+/** Hoeveelheid kiezen: gram of eenheid (per 100 g) of porties met − en + (per halve portie, bv. ½ pizza; per stuk bij `count`, bv. wraps). */
 function amountForm(food, add) {
   const preview = h('div', { class: 'big-note' });
   const err = h('div', { class: 'error' });
@@ -238,16 +276,15 @@ function amountForm(food, add) {
   const show = () => { const p = portion(food, n, unit); preview.replaceChildren(h('b', {}, nl(p.kcal)), ` kcal · ${p.p} g eiwit`); };
   const num = numInput(n);
   num.addEventListener('input', () => { n = decimal(num.value) || 0; show(); });
-  const count = h('b', {});
-  const step = (d) => { n = Math.max(0.5, n + d); count.textContent = `${String(n).replace('.', ',')} ${n > 1 ? 'porties' : 'portie'}`; show(); };
-  step(0);
+  const d = food.count ? 1 : 0.5; // per stuk (wraps) of per halve portie
+  const [one, many] = food.count || ['portie', 'porties'];
+  const step = (x) => { n = Math.max(d, n + x); show(); return `${String(n).replace('.', ',')} ${n > 1 ? many : one}`; };
   return [h('h3', {}, food.name),
     food.per ? [h('div', { class: 'label' }, 'Eenheid', segmented(UNITS.map(([id, one]) => [id, id === 'g' ? 'gram' : one]), (x) => unit === x,
       (x) => { unit = x; n = x === 'g' ? food.g : 1; num.value = String(n); show(); })),
     h('label', {}, 'Hoeveel', num),
     h('p', { class: 'small muted' }, 'Sneetje ± 35 g, soeplepel ± 15 g, koffielepel ± 5 g.')]
-      : h('div', { class: 'stepper' }, h('button', { class: 'icon-btn', onclick: () => step(-0.5) }, '−'), count,
-        h('button', { class: 'icon-btn', onclick: () => step(0.5) }, '+')),
+      : stepper(step, d),
     preview, err,
     submit('Toevoegen', err, () => {
       if (!(n > 0)) throw new Error('Geef een hoeveelheid in.');

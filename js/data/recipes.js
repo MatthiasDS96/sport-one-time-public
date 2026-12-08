@@ -265,8 +265,8 @@ export const RECIPES = [
   },
   {
     id: 'kip-wraps', name: 'Wraps met kip, komkommer en yoghurtsaus', type: 'hoofd',
-    minutes: 20, mealprep: true, phases: 'BSSA', keeps: 3, office: true,
-    ingredients: [['wrap', 2], ['kipfilet', 130], ['komkommer', 60], ['wortel', 50], ['yoghurt', 50],
+    minutes: 20, mealprep: true, phases: 'BSSA', keeps: 3, office: true, fixed: ['wrap'],
+    ingredients: [['wrap', 2], ['kipfilet', 120], ['komkommer', 60], ['wortel', 50], ['yoghurt', 50],
       ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       'Snijd de kip in reepjes, kruid met paprikapoeder, peper en zout en bak 6 minuten in de olie.',
@@ -274,7 +274,7 @@ export const RECIPES = [
       'Snijd de komkommer in reepjes en rasp de wortel.',
       'Besmeer de wraps met saus, beleg met kip en groenten en rol strak op.',
     ],
-    tip: 'Voor meal prep: kip en groenten apart bewaren en de wrap pas vullen op de dag zelf.',
+    tip: 'Voor meal prep: kip en groenten apart bewaren en de wrap pas vullen op de dag zelf. Een portie is 2 wraps; at je er meer of minder, kies dat bij het afvinken.',
   },
   {
     id: 'pasta-kip-champignons', name: 'Pasta met kip in champignonroomsaus', type: 'hoofd',

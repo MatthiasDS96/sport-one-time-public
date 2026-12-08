@@ -124,6 +124,13 @@ export function toggleEaten(date, slot) {
   });
 }
 
+/** Afvinken met een eigen hoeveelheid (bv. 2 van de 3 wraps): `item` = { name, kcal, p, c, f } telt i.p.v. de portie. */
+export const eatPortion = (date, slot, item) => withLog(date, (l) => { l.eaten = { ...(l.eaten || {}), [slot]: eatenItem(item) }; });
+
+/** Eigen kcal van één stuk (wrap volgens je verpakking), anders null; onthouden voor de volgende keer. */
+export const pieceKcal = (id) => foodSettings().pieceKcal?.[id] ?? null;
+export const setPieceKcal = (id, kcal) => store.update((s) => { s.food = { ...s.food, pieceKcal: { ...s.food?.pieceKcal, [id]: kcal } }; });
+
 export function setOffice(date, optionId) {
   withLog(date, (l) => {
     l.office = optionId;

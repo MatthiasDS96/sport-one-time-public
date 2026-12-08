@@ -3,12 +3,12 @@ import { h, icon, ring, pageHead, tile, listRow, segmented, toast } from '../ui.
 import * as store from '../store.js';
 import { today } from '../dates.js';
 import {
-  BREATHS, GUIDED, exerciseById, timeline, totalSeconds, positionAt, calmStats, PELVIC, pelvicExercise, pelvicStatus, calmOnly,
+  BREATHS, GUIDED, DESK, exerciseById, timeline, totalSeconds, positionAt, calmStats, PELVIC, pelvicExercise, pelvicStatus, calmOnly,
 } from '../calm/calm.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const lead = (ic) => h('span', { class: 'lvl' }, icon(ic, 'tiny'));
-const duration = (e) => (e.minutes ? `${e.minutes[0]}–${e.minutes.at(-1)} min` : `± ${Math.round(totalSeconds(timeline(e)) / 60)} min`);
+export const duration = (e) => (e.minutes ? `${e.minutes[0]}–${e.minutes.at(-1)} min` : `± ${Math.round(totalSeconds(timeline(e)) / 60)} min`);
 
 function statTiles() {
   const s = calmStats(calmOnly(store.get().calm || []), today());
@@ -35,6 +35,9 @@ export function renderCalm() {
     pelvicCard(),
     h('h2', { class: 'section' }, 'Ademhaling'), rows(BREATHS, 'wind'),
     h('h2', { class: 'section' }, 'Begeleid'), rows(GUIDED, 'leaf'),
+    h('h2', { class: 'section' }, 'Nek, schouders en rug'), rows(DESK, 'refresh'),
+    h('p', { class: 'hint' }, 'Zittend of staand aan je bureau, zonder materiaal. Rustig en zonder pijn. Tintelingen of uitstraling in je arm, of blijft de pijn? Stop en ga langs bij je huisarts of kinesitherapeut.'),
+    h('div', { class: 'card list-card' }, listRow('#/houding', 'Houding', 'Werkhouding aan je bureau en oefeningen om rechter te staan', lead('user'))),
     h('p', { class: 'hint' }, 'Tip: na een training of voor het slapengaan helpt 5 minuten al.'));
 }
 // ---------------------------------------------------------------- speler

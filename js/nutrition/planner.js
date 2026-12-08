@@ -32,7 +32,7 @@ export const DEFAULT_FOOD_SETTINGS = {
 };
 
 const PLURAL = {
-  ei: 'eieren', banaan: 'bananen', appel: 'appels', wrap: 'wraps', rijstwafel: 'rijstwafels',
+  ei: 'eieren', banaan: 'bananen', appel: 'appels', wrap: 'tortillawraps (large)', rijstwafel: 'rijstwafels',
   citroen: 'citroenen', bouillon: 'bouillonblokjes', pudding: 'proteïnepuddings', eiwitreep: 'proteïnerepen', mandarijn: 'mandarijnen',
 };
 
@@ -95,6 +95,26 @@ export function recipeMacros(recipe, factor = 1) {
   const sum = emptyMacros();
   for (const ing of scaledIngredients(recipe, factor, 1)) addMacros(sum, ing.food, ing.perPortion);
   return roundMacros(sum);
+}
+
+/** Gerecht dat je per stuk eet (wraps): { id, n: stuks per portie, one, many, kcal: kcal van één stuk } of null. */
+export function piecesOf(recipe, factor = 1) {
+  const ing = scaledIngredients(recipe, factor).find((i) => i.food.count);
+  if (!ing) return null;
+  const [one, many] = ing.food.count;
+  return { id: ing.id, n: ing.perPortion, one, many, kcal: Math.round(addMacros(emptyMacros(), ing.food, 1).kcal) };
+}
+
+/**
+ * Wat je at van een gerecht per stuk: `n` stuks (bv. 2 van de 3 wraps), de vulling schaalt mee.
+ * `kcal` = kcal van één stuk volgens je verpakking (eiwit, koolhydraten en vet van het stuk schalen mee).
+ */
+export function piecePortion(recipe, factor, n, kcal) {
+  const pc = piecesOf(recipe, factor), m = recipeMacros(recipe, factor);
+  const one = addMacros(emptyMacros(), FOODS[pc.id], 1), r = (kcal ?? pc.kcal) / one.kcal;
+  const x = {};
+  for (const k of ['kcal', 'p', 'c', 'f']) x[k] = ((m[k] - pc.n * one[k]) / pc.n + one[k] * r) * n;
+  return { name: `${recipe.name} · ${n} ${n === 1 ? pc.one : pc.many}`, ...roundMacros(x) };
 }
 
 /** Schaalfactor (0,7–1,6, stappen van 0,05) waarbij één afgeronde portie het dichtst bij `targetKcal` ligt; vaste ingrediënten (bv. 3 boterhammen) schalen niet mee. */
@@ -527,7 +547,9 @@ export function dayTotals(plan, date, dayLog = {}) {
     for (const k of ['kcal', 'p', 'c', 'f']) planned[k] += m[k];
     // vrije maaltijd: wat je via 'Iets anders gegeten' bij die maaltijd invulde telt i.p.v. de schatting
     const logged = day[slot]?.free && (dayLog.extras || []).some((x) => x.slot === slot);
-    if (dayLog.eaten?.[slot] && !logged) for (const k of ['kcal', 'p', 'c', 'f']) eaten[k] += m[k];
+    // afgevinkt met een eigen hoeveelheid (bv. 2 van de 3 wraps): { name, kcal, p, c, f } i.p.v. true
+    const got = dayLog.eaten?.[slot];
+    if (got && !logged) for (const k of ['kcal', 'p', 'c', 'f']) eaten[k] += got === true ? m[k] : got[k] || 0;
   }
   for (const x of dayLog.extras || []) {
     eaten.kcal += Number(x.kcal) || 0;

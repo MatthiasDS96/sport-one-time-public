@@ -7,7 +7,7 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
-import { freeFood, foodSheet, editSheet, proteinParts } from './free.js';
+import { freeFood, foodSheet, editSheet, proteinParts, eatPieces } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicRow } from './calm.js';
 import * as ms from '../measure-store.js';
@@ -83,10 +83,10 @@ export function renderToday(rerender, dateParam) {
     const entry = day[slot];
     if (!entry) continue;
     const eaten = !!log.eaten?.[slot];
-    const m = entryMacros(plan, entry, log);
+    const m = typeof log.eaten?.[slot] === 'object' ? log.eaten[slot] : entryMacros(plan, entry, log); // eigen hoeveelheid (wraps)
     const check = h('button', {
       class: `check ${eaten ? 'on' : ''}`, 'aria-label': eaten ? 'Niet gegeten' : 'Gegeten',
-      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : redo(() => fs.toggleEaten(date, slot))()),
+      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : !eaten && eatPieces(date, slot, entry, rerender) ? null : redo(() => fs.toggleEaten(date, slot))()),
     }, icon('check'));
     if (entry.free) {
       const ate = (log.extras || []).filter((x) => x.slot === slot);
@@ -102,7 +102,7 @@ export function renderToday(rerender, dateParam) {
         meta: opt ? `± ${nl(m.kcal)} kcal · ${m.p} g eiwit` : 'Tik om te kiezen wat je at', target: () => chooseOffice(date, rerender) }));
     } else {
       const r = recipeById(entry.recipe);
-      page.append(row({ check, done: eaten, name: r.name, meta: `${nl(m.kcal)} kcal · ${m.p} g eiwit`, target: recipeLink(r.id, entry.factor),
+      page.append(row({ check, done: eaten, name: m.name || r.name, meta: `${nl(m.kcal)} kcal · ${m.p} g eiwit`, target: recipeLink(r.id, entry.factor),
         slot: [entry.post ? 'Na de training' : SLOT_LABELS[slot], entry.batch ? h('span', { class: 'tag' }, 'meal prep') : null] }));
     }
   }
