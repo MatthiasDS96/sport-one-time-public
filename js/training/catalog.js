@@ -105,9 +105,12 @@ export function initialLevels(level, equipment, existing = {}) {
   return out;
 }
 
+/** YouTube-zoekresultaten voor een zoekterm. */
+export const youtube = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+
 export function videoUrl(exercise) {
   const q = VIDEOS[exercise.code] || `${exercise.name} oefening uitvoering`;
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  return youtube(q);
 }
 
 /** Uitvoering in stappen: één per zin. */

@@ -624,9 +624,10 @@ test('rust: tijdlijn vult de gekozen duur', () => {
 });
 
 test('rust: nek, schouders en rug', () => {
-  eq(DESK.map((d) => [d.id, Math.round(totalSeconds(timeline(exerciseById(d.id))) / 60)]), [['nek', 3], ['schouders', 5], ['rug', 8]]);
-  for (const d of DESK) ok(timeline(d).every((s) => s.text && s.sec >= 10), d.id);
-  ok(timeline(exerciseById('nek')).some((s) => s.text.startsWith('Naar links: laat je oor rustig zakken naar je linkse schouder. Je rechtse')));
+  eq(DESK.map((d) => [d.id, Math.round(totalSeconds(timeline(exerciseById(d.id))) / 60)]), [['nek', 3], ['schouders', 4], ['rug', 8]]);
+  for (const d of DESK) ok(d.items.every((s) => s.name && s.text && s.sec >= 20 && [undefined, 2].includes(s.sides)), d.id);
+  ok(DESK.every((d) => d.items.filter((s) => !s.video).length <= 1), 'voorbeeldvideo bij (bijna) elke oefening');
+  eq(timeline(exerciseById('nek'))[1].sec, 50); // per kant: 2 × 25 s
 });
 
 test('rust: positie en statistiek', () => {

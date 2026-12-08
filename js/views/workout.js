@@ -64,7 +64,7 @@ async function keepAwake() {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* niet ondersteund */ }
 }
 
-function stopTimer() {
+export function stopTimer() {
   if (timer) clearInterval(timer);
   timer = null;
 }
@@ -108,7 +108,7 @@ function shell(w, content, rerender) {
       h('div', { class: 'wo-title' }, h('b', {}, w.title), h('span', { class: 'muted small' }, `Stap ${Math.min(run.pos + 1, run.steps.length)} van ${run.steps.length}`)),
       h('span')),
     progress(run.pos / run.steps.length),
-    content);
+    content, backBtn(rerender));
 }
 
 /** Keuzeblad: de rest van deze oefening overslaan met een reden (komt mee in de resultaten). */
@@ -119,6 +119,7 @@ function skipSheet(item, rerender) {
 }
 
 function skipItem(item, reason, rerender) {
+  mark();
   const { idx } = run.steps[run.pos];
   let sets = 0;
   while (run.pos < run.steps.length && run.steps[run.pos].idx === idx) { run.pos++; sets++; }
@@ -129,6 +130,24 @@ function skipItem(item, reason, rerender) {
   saveDraft();
   rerender();
 }
+
+/** Onthoudt waar je stond vóór je een stap afrondt of overslaat, zodat "Vorige stap" alles terugzet. */
+function mark() {
+  (run.history ||= []).push({ pos: run.pos, sets: run.sets.length, skipped: run.skipped?.length || 0 });
+}
+
+/** Terug naar de vorige stap (per ongeluk op klaar getikt): wat je in die stap bewaarde, vervalt. */
+const backBtn = (rerender) => (run.history?.length ? h('button', {
+  class: 'btn ghost wide',
+  onclick: () => {
+    const p = run.history.pop();
+    stopTimer();
+    Object.assign(run, { pos: p.pos, phase: 'work', interval: null, finished: false });
+    run.sets.length = p.sets;
+    if (run.skipped) run.skipped.length = p.skipped;
+    saveDraft(); rerender();
+  },
+}, icon('back'), 'Vorige stap') : null);
 
 function next(rerender, restSec = 0) {
   run.pos++;
@@ -174,6 +193,7 @@ function workScreen(w, step, item, rerender) {
       h('button', {
         class: 'btn primary wide big-btn',
         onclick: () => {
+          mark();
           run.sets.push({ code: ex.code, block: item.block, set: step.set, value, targetMax: item.max,
             band: item.band || null, steps: item.steps ?? null });
           beep(660, 120);
@@ -184,7 +204,7 @@ function workScreen(w, step, item, rerender) {
   } else {
     content.push(
       timed ? timedHelper(item.max, null, ex.perSide ? 2 : 1) : h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'),
-      h('button', { class: 'btn primary wide big-btn', onclick: () => next(rerender, item.rest) }, icon('check'), 'KLAAR'));
+      h('button', { class: 'btn primary wide big-btn', onclick: () => { mark(); next(rerender, item.rest); } }, icon('check'), 'KLAAR'));
   }
   content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'),
     h('button', { class: 'btn ghost wide', onclick: () => skipSheet(item, rerender) }, 'Oefening overslaan'));
@@ -192,7 +212,7 @@ function workScreen(w, step, item, rerender) {
 }
 
 /** Aftelklok voor tijdsoefeningen (plank, opwarming, stretches); start altijd zelf. Per kant: de klok per kant. */
-function timedHelper(seconds, onDone, sides = 1) {
+export function timedHelper(seconds, onDone, sides = 1) {
   let left = seconds;
   let side = 1;
   let running = false;
@@ -267,6 +287,7 @@ function intervalScreen(w, item, rerender) {
 
   const finishIntervals = () => {
     stopTimer();
+    mark();
     run.sets.push({ code: ex.code, block: item.block, set: 1, value: st.done, targetMax: item.sets, band: null, steps: null });
     run.interval = null;
     next(rerender, 0);
@@ -346,7 +367,8 @@ function finishScreen(w, rerender) {
           showResult(result, date);
         } catch (e) { alert(e.message); }
       },
-    }, 'OPSLAAN'));
+    }, 'OPSLAAN'),
+    backBtn(rerender));
 }
 
 function showResult(result, date) {

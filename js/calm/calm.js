@@ -88,41 +88,35 @@ export const GUIDED = [
 ];
 
 // ---------------------------------------------------------------- nek, schouders en rug (aan het bureau)
-/** Zelfde stap voor links en rechts: f(kant, andere kant) → tekst. */
-const sides = (sec, f) => [['links', 'rechts'], ['rechts', 'links']].map(([a, b]) => [f(a, b), sec]);
+/** Veiligheid vóór je begint (startscherm van elke bureauroutine). */
+export const DESK_START = 'Zit rechtop of sta, voeten plat op de grond, schouders laag. Beweeg traag en blijf rustig ademen. Een lichte rek is genoeg, nooit forceren. Tintelingen, uitstraling in je arm of duizelig? Stop dan.';
+// oefening: { name, text, sec (per kant), sides: 2 = links en rechts, video: YouTube-zoekterm }
 const D = {
-  start: ['Zit rechtop of sta, voeten plat op de grond, schouders laag. Beweeg traag en blijf rustig ademen. Een lichte rek is genoeg, nooit forceren. Tintelingen, uitstraling in je arm of duizelig? Stop dan.', 15],
-  chin: ['Kin intrekken: schuif je kin recht naar achter (dubbele kin), hou 3 tellen vast en los. Blijf recht vooruit kijken. 8 keer.', 35],
-  side: sides(25, (a, b) => `Naar ${a}: laat je oor rustig zakken naar je ${a}e schouder. Je ${b}e schouder blijft laag. Hou 20 seconden en adem door.`),
-  roll: ['Rol je schouders traag naar achteren: omhoog, naar achter en naar beneden. 10 keer, groot en rustig.', 30],
-  squeeze: ['Ellebogen gebogen naast je lichaam. Knijp je schouderbladen naar achter en naar beneden, hou 5 tellen en los. 8 keer.', 45],
+  chin: { name: 'Kin intrekken', text: 'Schuif je kin recht naar achter (dubbele kin), hou 3 tellen vast en los. Blijf recht vooruit kijken. 8 keer.', sec: 40, video: 'chin tuck exercise neck posture' },
+  side: { name: 'Nek zijwaarts rekken', text: 'Laat je oor rustig zakken naar je schouder. De andere schouder blijft laag. Hou 20 seconden en adem door.', sec: 25, sides: 2, video: 'seated upper trapezius neck side stretch' },
+  roll: { name: 'Schouders rollen', text: 'Rol je schouders traag naar achteren: omhoog, naar achter en naar beneden. 10 keer, groot en rustig.', sec: 30, video: 'shoulder rolls exercise' },
+  squeeze: { name: 'Schouderbladen samenknijpen', text: 'Ellebogen gebogen naast je lichaam. Knijp je schouderbladen naar achter en naar beneden, hou 5 tellen en los. 8 keer.', sec: 50, video: 'seated scapular squeeze exercise' },
 };
 export const DESK = [
-  { id: 'nek', name: 'Nek', sub: 'Stijve nek na lang zitten of schermwerk',
-    steps: [D.start, D.chin, ...D.side,
-      ['Draai je hoofd traag naar links en naar rechts, telkens zo ver als comfortabel. 5 keer per kant.', 30],
-      ...sides(25, (a, b) => `Schouderbladheffer ${b}: draai je neus naar je ${a}e oksel en laat je hoofd zakken. Leg eventueel je ${a}e hand zacht op je achterhoofd, zonder te trekken. Hou 20 seconden.`),
-      ['Schouders laag, kin licht ingetrokken. Adem nog twee keer diep uit. Klaar.', 10]] },
-  { id: 'schouders', name: 'Schouders', sub: 'Spanning uit je schouders en borst',
-    steps: [D.start, D.roll,
-      ['Trek je schouders op naar je oren en adem in, hou 3 tellen... en laat ze met een zucht vallen. 5 keer.', 35],
-      D.squeeze,
-      ['Armen in een W: ellebogen gebogen, handen op schouderhoogte. Duw je ellebogen naar achter en naar beneden, borst open. 10 keer.', 35],
-      ...sides(30, (a) => `Borst openen (${a}): sta in een deuropening, ${a}e onderarm tegen de deurpost, elleboog op schouderhoogte. Stap met je ${a}e voet een klein beetje vooruit tot je een rek voelt in je borst. Gewoon staan, niet hangen. Geen deur bij de hand? Handen achter je hoofd en ellebogen wijd open.`),
-      ['Elastiek bij de hand? Hou het voor je op schouderhoogte met gestrekte armen en trek het open tot tegen je borst. 12 keer. Zonder elastiek: dezelfde beweging met lege handen.', 45],
-      ['Laat je armen hangen, schouders zwaar. Adem diep in en lang uit. Klaar.', 15]] },
-  { id: 'rug', name: 'Bovenrug', sub: 'Volledige pauze voor nek, schouders en rug',
-    steps: [D.start,
-      ['Leg een hand op je buik. Adem drie keer diep in door je neus en lang uit.', 25],
-      ['Kat-koe zittend, handen op je knieën. Adem in: borst vooruit, rug hol. Adem uit: rug bol, kin naar je borst. Traag, 8 keer.', 50],
-      D.chin, D.roll,
-      ...sides(35, (a) => `Draaien naar ${a}: armen gekruist op je borst, heupen blijven recht vooruit. Draai je bovenlichaam naar ${a} terwijl je uitademt, en terug. 8 keer.`),
-      ...sides(25, (a, b) => `Zijwaarts naar ${a}: ${b}e arm boven je hoofd, buig rustig naar ${a} tot je een rek voelt in je flank. Hou 20 seconden.`),
-      D.squeeze, ...D.side,
-      ['Sla je armen om je heen alsof je jezelf een knuffel geeft. Maak je bovenrug rond en adem in tussen je schouderbladen. 20 seconden.', 30],
-      ['Handen achter je hoofd, ellebogen wijd. Leun rustig achterover tegen de rugleuning en kijk licht omhoog, borst open. 5 keer.', 30],
-      ['Sta op. Handen in je onderrug, duw je heupen zacht naar voren en kijk licht omhoog. 5 keer.', 30],
-      ['Schouders laag, adem diep uit. Tip: sta elk uur even op en beweeg. Klaar.', 15]] },
+  { id: 'nek', name: 'Nek', sub: 'Stijve nek na lang zitten of schermwerk', items: [D.chin, D.side,
+    { name: 'Hoofd draaien', text: 'Draai je hoofd traag naar links en naar rechts, telkens zo ver als comfortabel. 5 keer per kant.', sec: 35, video: 'seated neck rotation stretch' },
+    { name: 'Schouderbladheffer', text: 'Draai je neus naar je oksel en laat je hoofd zakken. Leg eventueel je hand zacht op je achterhoofd, zonder te trekken. Hou 20 seconden.', sec: 25, sides: 2, video: 'levator scapulae stretch seated' }] },
+  { id: 'schouders', name: 'Schouders', sub: 'Spanning uit je schouders en borst', items: [D.roll,
+    { name: 'Optrekken en loslaten', text: 'Trek je schouders op naar je oren en adem in, hou 3 tellen... en laat ze met een zucht vallen. 5 keer.', sec: 35, video: 'shoulder shrug and release relaxation' },
+    D.squeeze,
+    { name: 'W-armen', text: 'Ellebogen gebogen, handen op schouderhoogte. Duw je ellebogen naar achter en naar beneden, borst open. 10 keer.', sec: 40, video: 'W exercise shoulder blades posture' },
+    { name: 'Borst openen in de deuropening', text: 'Sta in een deuropening, onderarm tegen de deurpost, elleboog op schouderhoogte. Stap een klein beetje vooruit tot je een rek voelt in je borst. Gewoon staan, niet hangen. Geen deur bij de hand? Handen achter je hoofd en ellebogen wijd open.', sec: 30, sides: 2, video: 'doorway chest stretch' },
+    { name: 'Pull-apart', text: 'Hou het elastiek voor je op schouderhoogte met gestrekte armen en trek het open tot tegen je borst. 12 keer. Zonder elastiek: dezelfde beweging met lege handen.', sec: 45, video: 'resistance band pull apart proper form' }] },
+  { id: 'rug', name: 'Bovenrug', sub: 'Volledige pauze voor nek, schouders en rug', items: [
+    { name: 'Buikademhaling', text: 'Leg een hand op je buik. Adem drie keer diep in door je neus en lang uit.', sec: 25 },
+    { name: 'Kat-koe zittend', text: 'Handen op je knieën. Adem in: borst vooruit, rug hol. Adem uit: rug bol, kin naar je borst. Traag, 8 keer.', sec: 50, video: 'seated cat cow stretch' },
+    D.chin, D.roll,
+    { name: 'Bovenlichaam draaien', text: 'Armen gekruist op je borst, heupen blijven recht vooruit. Draai je bovenlichaam weg terwijl je uitademt, en terug. 8 keer.', sec: 35, sides: 2, video: 'seated thoracic rotation stretch' },
+    { name: 'Zijwaarts buigen', text: 'Eén arm boven je hoofd, buig rustig naar de andere kant tot je een rek voelt in je flank. Hou 20 seconden.', sec: 25, sides: 2, video: 'seated side bend stretch' },
+    D.squeeze, D.side,
+    { name: 'Bovenrug rond', text: 'Sla je armen om je heen alsof je jezelf een knuffel geeft. Maak je bovenrug rond en adem in tussen je schouderbladen. 20 seconden.', sec: 30, video: 'self hug upper back stretch' },
+    { name: 'Borst open tegen de rugleuning', text: 'Handen achter je hoofd, ellebogen wijd. Leun rustig achterover tegen de rugleuning en kijk licht omhoog. 5 keer.', sec: 30, video: 'seated thoracic extension chair' },
+    { name: 'Staand achterover', text: 'Sta op. Handen in je onderrug, duw je heupen zacht naar voren en kijk licht omhoog. 5 keer.', sec: 30, video: 'standing back extension stretch' }] },
 ];
 
 export const exerciseById = (id) => [...BREATHS, ...GUIDED, ...DESK].find((e) => e.id === id);
@@ -135,6 +129,7 @@ export function timeline(ex, minutes) {
     return [...Array(rounds)].flatMap(() => ex.pattern.map(([text, sec, kind]) => ({ text, sec, kind })));
   }
   if (ex.steps) return ex.steps.map(([text, sec, kind, say]) => ({ text, sec, kind, say }));
+  if (ex.items) return ex.items.map((s) => ({ text: s.text, sec: s.sec * (s.sides || 1) })); // bureauroutine (stap per stap)
   // stille meditatie: intro, dan stilte met om de ± 90 s een herinnering, dan afsluiten
   const step = ([text, sec]) => ({ text, sec });
   const fixed = [...ex.intro, ...ex.outro].reduce((s, p) => s + p[1], 0);

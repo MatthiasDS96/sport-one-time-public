@@ -21,6 +21,16 @@ f.onload = async () => {
     }
     const done = doc.body.innerText.includes('Mooi zo') && doc.body.innerText.includes('1 min');
     out.textContent = (done && seen.size >= 4 ? 'CALM OK' : 'CALM MISLUKT') + ` · fasen: ${[...seen].join(' | ')}\n` + doc.body.innerText.slice(0, 200);
+    // bureauroutine stap per stap: start, volgende, vorige, video, klaar
+    f.contentWindow.location.hash = '#/rust/nek'; await sleep(300);
+    const sub = () => doc.querySelector('.wo-title .small')?.textContent;
+    btn('START').click(); await sleep(100);
+    const first = sub(), video = !!doc.querySelector('a[href*="youtube"]');
+    btn('VOLGENDE').click(); await sleep(50); btn('Vorige oefening').click(); await sleep(50);
+    const backOk = sub() === first;
+    for (let i = 0; i < 4; i++) { (btn('VOLGENDE') || btn('KLAAR')).click(); await sleep(50); }
+    const desk = first === 'Oefening 1 van 4' && video && backOk && doc.body.innerText.includes('Mooi zo');
+    out.textContent += `\n${desk ? 'BUREAU OK' : 'BUREAU MISLUKT'} · ${first} · video ${video} · terug ${backOk}`;
   } catch (e) { out.textContent = 'CALM MISLUKT: ' + e.message; }
 };
 </script>

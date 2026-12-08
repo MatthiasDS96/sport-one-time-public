@@ -1,9 +1,11 @@
 // Rust: overzicht van adem- en begeleide oefeningen, en de speler (cirkel of stappen met tekst).
-import { h, icon, ring, pageHead, tile, listRow, segmented, toast } from '../ui.js';
+import { h, icon, ring, pageHead, tile, listRow, segmented, toast, progress } from '../ui.js';
+import { timedHelper, stopTimer } from './workout.js';
+import { youtube } from '../training/catalog.js';
 import * as store from '../store.js';
 import { today } from '../dates.js';
 import {
-  BREATHS, GUIDED, DESK, exerciseById, timeline, totalSeconds, positionAt, calmStats, PELVIC, pelvicExercise, pelvicStatus, calmOnly,
+  BREATHS, GUIDED, DESK, DESK_START, exerciseById, timeline, totalSeconds, positionAt, calmStats, PELVIC, pelvicExercise, pelvicStatus, calmOnly,
 } from '../calm/calm.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -67,6 +69,7 @@ export function renderCalmSession(rerender, id) {
   const s = store.get();
   const ex = id === PELVIC ? pelvicExercise(s.profile.sex, pelvicStatus(s.calm || [], today()).days) : exerciseById(id);
   if (!ex) return h('div', { class: 'page' }, h('p', {}, 'Oefening niet gevonden.'));
+  if (ex.items) return deskSession(ex);
   const breath = !!ex.pattern || id === PELVIC; // cirkel (bekkenbodem: klein = aanspannen)
   let minutes = ex.minutes?.[1];   // gekozen duur (enkel ademhaling en stille meditatie)
   let tl = timeline(ex, minutes);
@@ -179,5 +182,53 @@ export function renderCalmSession(rerender, id) {
   startBtn.addEventListener('click', () => (!ses ? start() : startedAt ? pause() : run()));
   stopBtn.addEventListener('click', () => stop(false));
   drawIdle();
+  return page;
+}
+
+/**
+ * Bureauroutine (nek, schouders, rug) stap per stap zoals een training: oefening, uitleg, voorbeeldvideo, klok die je
+ * zelf start (per kant), vorige/volgende. Minuten = tijd van start tot klaar.
+ */
+function deskSession(ex) {
+  const page = h('div', { class: 'page workout calm' });
+  let i = -1, started = 0;
+  const top = (sub) => h('div', { class: 'wo-top' },
+    h('button', { class: 'icon-btn', 'aria-label': 'Sluiten', onclick: () => { const min = leavingCalm(); tabbar(true); if (min) toast(`${min} min bewaard`); history.length > 1 ? history.back() : (location.hash = '#/rust'); } }, icon('x')),
+    h('div', { class: 'wo-title' }, h('b', {}, ex.name), h('span', { class: 'muted small' }, sub)), h('span'));
+  const go = (to) => {
+    stopTimer();
+    i = to;
+    if (i >= ex.items.length) return finish();
+    if (i < 0) return page.replaceChildren(top('Begeleid'), h('h1', { class: 'center' }, ex.name), h('p', { class: 'calm-step' }, DESK_START),
+      h('div', { class: 'center muted small' }, `${ex.items.length} oefeningen · ${duration(ex)}`),
+      h('div', { class: 'card' }, h('ol', { class: 'bullets small' }, ex.items.map((s) => h('li', {}, s.sides ? `${s.name} (links en rechts)` : s.name)))),
+      h('button', { class: 'btn primary wide big-btn', onclick: () => {
+        started = Date.now();
+        ses = { timer: null, wake: null, save: () => save(ex.id, (Date.now() - started) / 1000) };
+        navigator.wakeLock?.request('screen').then((w) => { if (ses) ses.wake = w; }).catch(() => {});
+        tabbar(false); go(0);
+      } }, icon('play'), 'START'));
+    const s = ex.items[i];
+    page.replaceChildren(top(`Oefening ${i + 1} van ${ex.items.length}`), progress(i / ex.items.length, 'var(--blue)'),
+      h('div', { class: 'wo-name' }, s.name),
+      h('p', { class: 'calm-step' }, s.text),
+      s.sides ? h('div', { class: 'center muted small' }, 'Links en rechts') : null,
+      timedHelper(s.sec, null, s.sides || 1),
+      h('button', { class: 'btn primary wide big-btn', onclick: () => go(i + 1) }, icon('check'), i === ex.items.length - 1 ? 'KLAAR' : 'VOLGENDE'),
+      s.video ? h('a', { class: 'btn ghost wide', href: youtube(s.video), target: '_blank', rel: 'noopener' }, icon('play'), 'Voorbeeldvideo') : null,
+      i > 0 ? h('button', { class: 'btn ghost wide', onclick: () => go(i - 1) }, icon('back'), 'Vorige oefening') : null);
+  };
+  const finish = () => {
+    const min = leavingCalm();
+    tabbar(true);
+    page.replaceChildren(
+      h('div', { class: 'center-box done-hero' }, h('div', { class: 'logo' }, icon('check')), h('h1', {}, 'Mooi zo'),
+        h('p', { class: 'muted' }, `${ex.name}${min ? ` · ${min} min` : ''}`)),
+      statTiles(),
+      h('p', { class: 'hint' }, 'Schouders laag, adem diep uit. Tip: sta elk uur even op en beweeg.'),
+      h('a', { class: 'btn ghost wide', href: '#/rust' }, 'Naar Rust'),
+      h('a', { class: 'btn ghost wide', href: '#/vandaag' }, 'Naar vandaag'));
+  };
+  go(-1);
   return page;
 }
