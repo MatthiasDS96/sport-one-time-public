@@ -7,7 +7,7 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet } from './training.js';
-import { freeFood, foodSheet, editSheet, proteinParts, eatPieces } from './free.js';
+import { freeFood, foodSheet, editSheet, proteinParts, eatMeal } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicRow } from './calm.js';
 import * as ms from '../measure-store.js';
@@ -86,7 +86,7 @@ export function renderToday(rerender, dateParam) {
     const m = typeof log.eaten?.[slot] === 'object' ? log.eaten[slot] : entryMacros(plan, entry, log); // eigen hoeveelheid (wraps)
     const check = h('button', {
       class: `check ${eaten ? 'on' : ''}`, 'aria-label': eaten ? 'Niet gegeten' : 'Gegeten',
-      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : !eaten && eatPieces(date, slot, entry, rerender) ? null : redo(() => fs.toggleEaten(date, slot))()),
+      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : !eaten && eatMeal(date, slot, entry, rerender) ? null : redo(() => fs.toggleEaten(date, slot))()),
     }, icon('check'));
     if (entry.free) {
       const ate = (log.extras || []).filter((x) => x.slot === slot);

@@ -78,6 +78,15 @@ f.onload = async () => {
     sheet().querySelector('[aria-label=Sluiten]').click(); await sleep(350);
     await click('Banaan', doc.getElementById('main'));
     check('snel toevoegen', names().includes('Banaan'), names().at(-1));
+    // 4b. voorstel hoofdmaaltijd afvinken: grootte kiezen
+    let big = null;
+    for (let i = 0; i < 6 && !big; i++) {
+      const c = doc.querySelector('#main button.check[aria-label="Gegeten"]:not(.on)');
+      if (!c) break;
+      c.click(); await sleep(350);
+      if (btn('Groter', sheet())) { await click('Groter', sheet()); await click('Gegeten', sheet()); big = names().find((n) => n.includes(' · groter')); }
+    }
+    check('voorstel: groter bord', !!big, big || 'geen hoofdmaaltijd gevonden');
     await click('Dag volledig ingegeven');
     check('dag afgesloten', doc.getElementById('main').innerText.includes('Dag afgesloten') && !btn('Dag volledig ingegeven'));
     await click('Dag weer openen');

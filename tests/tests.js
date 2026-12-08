@@ -7,7 +7,7 @@ import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
-  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, piecesOf, piecePortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -253,12 +253,18 @@ test('wraps: 2 per portie (schalen niet mee), afvinken per stuk met eigen kcal p
   const pc = piecesOf(r, 1.5);
   eq([pc.n, pc.one, pc.many, pc.kcal], [2, 'wrap', 'wraps', 195]);
   eq(piecesOf(recipeById('kip-teriyaki')), null);
-  const m = recipeMacros(r, 1.5), two = piecePortion(r, 1.5, 2);
+  const m = recipeMacros(r, 1.5), two = eatenPortion(r, 1.5, { n: 2 });
   ok(Math.abs(two.kcal - m.kcal) <= 1 && Math.abs(two.p - m.p) <= 1, `2 wraps = 1 portie (${two.kcal} vs ${m.kcal})`);
-  const one = piecePortion(r, 1.5, 1);
-  ok(Math.abs(one.kcal * 2 - two.kcal) <= 1, 'helft');
-  eq(one.name, 'Wraps met kip, komkommer en yoghurtsaus · 1 wrap');
-  eq(piecePortion(r, 1.5, 1, 245).kcal - one.kcal, 50); // zwaardere wrap: +50 kcal
+  const three = eatenPortion(r, 1.5, { n: 3 });
+  ok(Math.abs(three.kcal - two.kcal - 195) <= 1, 'extra wrap = enkel de wrap, zelfde vulling');
+  eq(three.name, 'Wraps met kip, komkommer en yoghurtsaus · 3 wraps');
+  eq(eatenPortion(r, 1.5, { n: 3, kcal: 151 }).kcal - three.kcal, -132); // lichtere wraps: 3 × −44 kcal
+  // grootte: hoofdmaaltijd zonder stuks schaalt helemaal, met stuks enkel de vulling
+  const sp = recipeById('kip-teriyaki'), plain = recipeMacros(sp, 1);
+  eq(eatenPortion(sp, 1).kcal, plain.kcal);
+  ok(Math.abs(eatenPortion(sp, 1, { size: 1.5 }).kcal - plain.kcal * 1.5) <= 1, 'groter bord');
+  eq(eatenPortion(sp, 1, { size: 0.75 }).name, `${sp.name} · kleiner`);
+  ok(Math.abs(eatenPortion(r, 1.5, { n: 2, size: 1.5 }).kcal - two.kcal - (m.kcal - 2 * 195) / 2) <= 1, 'meer vulling');
   // afgevinkt met een eigen hoeveelheid telt i.p.v. de geplande portie
   const date = plan.monday, slot = SLOTS.find((sl) => plan.days[date][sl] && !plan.days[date][sl].office);
   const base = dayTotals(plan, date, { eaten: { [slot]: true } }).eaten.kcal;

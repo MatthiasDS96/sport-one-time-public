@@ -105,16 +105,21 @@ export function piecesOf(recipe, factor = 1) {
   return { id: ing.id, n: ing.perPortion, one, many, kcal: Math.round(addMacros(emptyMacros(), ing.food, 1).kcal) };
 }
 
+/** Hoeveel je at t.o.v. de geplande portie (afvinken van een hoofdmaaltijd). */
+export const PORTION_SIZES = [[0.75, 'Kleiner'], [1, 'Zoals gepland'], [1.25, 'Groter'], [1.5, 'Veel groter']];
+
 /**
- * Wat je at van een gerecht per stuk: `n` stuks (bv. 2 van de 3 wraps), de vulling schaalt mee.
- * `kcal` = kcal van één stuk volgens je verpakking (eiwit, koolhydraten en vet van het stuk schalen mee).
+ * Wat je at: de portie zonder de stuks × `size`, plus bij een gerecht per stuk (wraps) `n` stuks van `kcal` elk
+ * (eiwit, koolhydraten en vet van het stuk schalen mee). De vulling hangt niet af van het aantal wraps.
  */
-export function piecePortion(recipe, factor, n, kcal) {
+export function eatenPortion(recipe, factor, { size = 1, n, kcal } = {}) {
   const pc = piecesOf(recipe, factor), m = recipeMacros(recipe, factor);
-  const one = addMacros(emptyMacros(), FOODS[pc.id], 1), r = (kcal ?? pc.kcal) / one.kcal;
+  const one = pc && addMacros(emptyMacros(), FOODS[pc.id], 1), r = pc && (kcal ?? pc.kcal) / one.kcal;
+  n ??= pc?.n;
   const x = {};
-  for (const k of ['kcal', 'p', 'c', 'f']) x[k] = ((m[k] - pc.n * one[k]) / pc.n + one[k] * r) * n;
-  return { name: `${recipe.name} · ${n} ${n === 1 ? pc.one : pc.many}`, ...roundMacros(x) };
+  for (const k of ['kcal', 'p', 'c', 'f']) x[k] = pc ? (m[k] - pc.n * one[k]) * size + one[k] * r * n : m[k] * size;
+  const label = size !== 1 && PORTION_SIZES.find(([v]) => v === size)?.[1].toLowerCase();
+  return { name: [recipe.name, label, pc && `${n} ${n === 1 ? pc.one : pc.many}`].filter(Boolean).join(' · '), ...roundMacros(x) };
 }
 
 /** Schaalfactor (0,7–1,6, stappen van 0,05) waarbij één afgeronde portie het dichtst bij `targetKcal` ligt; vaste ingrediënten (bv. 3 boterhammen) schalen niet mee. */

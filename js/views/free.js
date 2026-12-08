@@ -3,7 +3,7 @@ import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segm
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, piecePortion } from '../nutrition/planner.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
@@ -132,8 +132,8 @@ function suggestions(date, items, left, rerender) {
       const m = entryMacros(plan, e, log);
       const k = (v) => Math.round(v * s.factor);
       const eat = (item) => { fs.addFood(date, item, meal(sl), null, sl); toast('Toegevoegd'); rerender(); };
-      const pc = piecesOf(r, e.factor);
-      const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => (pc ? piecesSheet(r, e.factor, Math.round(pc.n * s.factor), eat)
+      const sized = r.type === 'hoofd' || piecesOf(r, e.factor);
+      const check = h('button', { class: 'check', 'aria-label': 'Gegeten', onclick: () => (sized ? portionSheet(r, (e.factor || 1) * s.factor, eat)
         : eat({ name: r.name, kcal: k(m.kcal), p: k(m.p), c: k(m.c), f: k(m.f) })) }, icon('check'));
       return row({ check, slot: label, name: r.name, meta: `${nl(k(m.kcal))} kcal · ${k(m.p)} g eiwit`,
         target: recipeLink(r.id, Math.round((e.factor || 1) * s.factor * 100) / 100), remove,
@@ -166,32 +166,37 @@ function stepper(step, d) {
 }
 
 /**
- * Gerecht per stuk afvinken (wraps): hoeveel stuks je at en de kcal van één stuk volgens je verpakking (onthouden).
- * `add(item)` bewaart; vrije modus (voorstel) en weekmenu (afvinken).
+ * Hoofdmaaltijd afvinken: hoeveel je at t.o.v. de geplande portie en, bij een gerecht per stuk (wraps), het aantal
+ * stuks + kcal van één stuk volgens je verpakking (onthouden). `add(item)` bewaart; vrije modus (voorstel) en weekmenu.
  */
-function piecesSheet(r, factor, count, add) {
+function portionSheet(r, factor, add) {
   const pc = piecesOf(r, factor);
-  let n = Math.max(1, count), kcal = fs.pieceKcal(pc.id) ?? pc.kcal;
+  let size = 1, n = pc?.n, kcal = pc && (fs.pieceKcal(pc.id) ?? pc.kcal);
+  const item = () => eatenPortion(r, factor, { size, n, kcal });
   const preview = h('div', { class: 'big-note' }), err = h('div', { class: 'error' });
-  const show = () => { const x = piecePortion(r, factor, n, kcal); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
-  const num = numInput(kcal, 'kcal');
-  num.addEventListener('input', () => { kcal = decimal(num.value) || 0; show(); });
+  const show = () => { const x = item(); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
+  const num = pc && numInput(kcal, 'kcal');
+  num?.addEventListener('input', () => { kcal = decimal(num.value) || 0; show(); });
+  show();
   const close = sheet(r.name, h('div', { class: 'form' },
-    h('div', { class: 'label' }, 'Hoeveel at je?', stepper((d) => { n = Math.max(1, n + d); show(); return `${n} ${n === 1 ? pc.one : pc.many}`; }, 1)),
-    h('label', {}, `Kcal per ${pc.one} (zie verpakking)`, num),
-    h('p', { class: 'small muted' }, `Een portie is ${pc.n} ${pc.n === 1 ? pc.one : pc.many}, de vulling telt mee per ${pc.one}.`),
+    h('div', { class: 'label' }, pc ? 'Hoeveel vulling?' : 'Hoeveel at je?', segmented(PORTION_SIZES, (v) => v === size, (v) => { size = v; show(); })),
+    pc ? [h('div', { class: 'label' }, `Aantal ${pc.many}`, stepper((d) => { n = Math.max(1, n + d); show(); return `${n} ${n === 1 ? pc.one : pc.many}`; }, 1)),
+      h('label', {}, `Kcal per ${pc.one} (zie verpakking)`, num)] : null,
+    h('p', { class: 'small muted' }, factor === 1 ? 'Gepland = een gewone portie.'
+      : `Gepland = ${factor < 1 ? 'iets kleiner' : 'iets groter'} dan een gewone portie (× ${String(Math.round(factor * 100) / 100).replace('.', ',')}), passend bij je dagdoel.`),
     preview, err,
     submit('Gegeten', err, () => {
-      if (!(kcal > 0 && kcal < 1000)) throw new Error(`Geef de kcal van één ${pc.one} in.`);
-      fs.setPieceKcal(pc.id, kcal); close(); add(piecePortion(r, factor, n, kcal));
+      if (pc && !(kcal > 0 && kcal < 1000)) throw new Error(`Geef de kcal van één ${pc.one} in.`);
+      if (pc) fs.setPieceKcal(pc.id, kcal);
+      close(); add(item());
     })));
 }
 
-/** Weekmenu afvinken: bij een gerecht per stuk (wraps) eerst vragen hoeveel; false = gewoon afvinken. */
-export function eatPieces(date, slot, entry, rerender) {
-  const r = entry.recipe && !entry.free && recipeById(entry.recipe), pc = r && piecesOf(r, entry.factor);
-  if (!pc) return false;
-  piecesSheet(r, entry.factor, pc.n, (item) => { fs.eatPortion(date, slot, item); toast('Afgevinkt'); rerender(); });
+/** Weekmenu afvinken: bij een hoofdmaaltijd of gerecht per stuk eerst vragen hoeveel; false = gewoon afvinken. */
+export function eatMeal(date, slot, entry, rerender) {
+  const r = entry.recipe && !entry.free && recipeById(entry.recipe);
+  if (!r || (r.type !== 'hoofd' && !piecesOf(r, entry.factor))) return false;
+  portionSheet(r, entry.factor || 1, (item) => { fs.eatPortion(date, slot, item); toast('Afgevinkt'); rerender(); });
   return true;
 }
 
