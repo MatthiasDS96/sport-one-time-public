@@ -111,9 +111,11 @@ export const PORTION_SIZES = [[0.75, 'Kleiner'], [1, 'Zoals gepland'], [1.25, 'G
 /**
  * Wat je at: de portie zonder de stuks × `size`, plus bij een gerecht per stuk (wraps) `n` stuks van `kcal` elk
  * (eiwit, koolhydraten en vet van het stuk schalen mee). De vulling hangt niet af van het aantal wraps.
+ * `airfryer` bij een recept met `orAirfryer`: de olie telt niet mee.
  */
-export function eatenPortion(recipe, factor, { size = 1, n, kcal } = {}) {
-  const pc = piecesOf(recipe, factor), m = recipeMacros(recipe, factor);
+export function eatenPortion(recipe, factor, { size = 1, n, kcal, airfryer } = {}) {
+  const pc = piecesOf(recipe, factor), m = emptyMacros(), noOil = airfryer && recipe.orAirfryer;
+  for (const ing of scaledIngredients(recipe, factor, 1)) if (!(noOil && ing.id === 'olie')) addMacros(m, ing.food, ing.perPortion);
   const one = pc && addMacros(emptyMacros(), FOODS[pc.id], 1), r = pc && (kcal ?? pc.kcal) / one.kcal;
   n ??= pc?.n;
   const x = {};

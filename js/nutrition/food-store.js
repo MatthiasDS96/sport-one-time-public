@@ -283,3 +283,7 @@ export function proteinGoal(date) {
   const monday = mondayOf(date);
   return proteinAllowance([...Array(7)].map((_, i) => intake(addDays(monday, i))), date, currentTargets().protein, foodSettings().stomach ? 20 : 30);
 }
+
+/** Laatste keuze pan of airfryer bij gerechten met `orAirfryer` (afvinken). */
+export const usesAirfryer = () => !!foodSettings().airfryer;
+export const setAirfryer = (on) => store.update((s) => { s.food = { ...s.food, airfryer: on }; });

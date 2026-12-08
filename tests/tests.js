@@ -265,6 +265,9 @@ test('wraps: 2 per portie (schalen niet mee), afvinken per stuk met eigen kcal p
   ok(Math.abs(eatenPortion(sp, 1, { size: 1.5 }).kcal - plain.kcal * 1.5) <= 1, 'groter bord');
   eq(eatenPortion(sp, 1, { size: 0.75 }).name, `${sp.name} · kleiner`);
   ok(Math.abs(eatenPortion(r, 1.5, { n: 2, size: 1.5 }).kcal - two.kcal - (m.kcal - 2 * 195) / 2) <= 1, 'meer vulling');
+  const oil = scaledIngredients(r, 1.5).find((i) => i.id === 'olie').perPortion;
+  ok(Math.abs(two.kcal - eatenPortion(r, 1.5, { n: 2, airfryer: true }).kcal - oil * 8.84) <= 1, 'airfryer: olie telt niet');
+  eq(eatenPortion(sp, 1, { airfryer: true }).kcal, plain.kcal); // enkel bij recepten met orAirfryer
   // afgevinkt met een eigen hoeveelheid telt i.p.v. de geplande portie
   const date = plan.monday, slot = SLOTS.find((sl) => plan.days[date][sl] && !plan.days[date][sl].office);
   const base = dayTotals(plan, date, { eaten: { [slot]: true } }).eaten.kcal;

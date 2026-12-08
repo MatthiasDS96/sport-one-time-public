@@ -12,6 +12,7 @@
 // phases: fase per stap voor de meal-prepwerkwijze (O oven/airfryer, W water, S snijden, B bakken, P pan, A afwerken)
 // favorite: vaste keuze als ontbijt op dagen zonder kantoor (boterhammen enkel op kantoordagen)
 // optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
+// orAirfryer: pan met olie of airfryer zonder olie; kiezen bij het afvinken (olie telt dan niet mee)
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 // heavy: kan maagzuur uitlokken (tomaat, pikant, room/vettig): bij "gevoelige maag" minder vaak; stomachTip: mildere aanpak
 
@@ -265,11 +266,11 @@ export const RECIPES = [
   },
   {
     id: 'kip-wraps', name: 'Wraps met kip, komkommer en yoghurtsaus', type: 'hoofd',
-    minutes: 20, mealprep: true, phases: 'BSSA', keeps: 3, office: true, fixed: ['wrap'],
+    minutes: 20, mealprep: true, phases: 'BSSA', keeps: 3, office: true, fixed: ['wrap'], orAirfryer: true,
     ingredients: [['wrap', 2], ['kipfilet', 120], ['komkommer', 60], ['wortel', 50], ['yoghurt', 50],
-      ['paprikapoeder', 0], ['peperzout', 0]],
+      ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
-      'Snijd de kip in reepjes, kruid met paprikapoeder, peper en zout en bak 6 minuten zonder olie in een antiaanbakpan (of 10 minuten in de airfryer). Op de dag zelf: wraps even in de microgolf.',
+      'Snijd de kip in reepjes, kruid met paprikapoeder, peper en zout en bak 6 minuten in 1 koffielepel olijfolie in de pan, of 10–12 minuten zonder olie in de airfryer (200 °C). Op de dag zelf: wraps even in de microgolf.',
       'Meng de yoghurt met wat paprikapoeder en zout: dat is je saus.',
       'Snijd de komkommer in reepjes en rasp de wortel.',
       'Besmeer de wraps met saus, beleg met kip en groenten en rol strak op.',

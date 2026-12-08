@@ -171,8 +171,8 @@ function stepper(step, d) {
  */
 function portionSheet(r, factor, add) {
   const pc = piecesOf(r, factor);
-  let size = 1, n = pc?.n, kcal = pc && (fs.pieceKcal(pc.id) ?? pc.kcal);
-  const item = () => eatenPortion(r, factor, { size, n, kcal });
+  let size = 1, n = pc?.n, kcal = pc && (fs.pieceKcal(pc.id) ?? pc.kcal), airfryer = fs.usesAirfryer();
+  const item = () => eatenPortion(r, factor, { size, n, kcal, airfryer });
   const preview = h('div', { class: 'big-note' }), err = h('div', { class: 'error' });
   const show = () => { const x = item(); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
   const num = pc && numInput(kcal, 'kcal');
@@ -182,12 +182,14 @@ function portionSheet(r, factor, add) {
     h('div', { class: 'label' }, pc ? 'Hoeveel vulling?' : 'Hoeveel at je?', segmented(PORTION_SIZES, (v) => v === size, (v) => { size = v; show(); })),
     pc ? [h('div', { class: 'label' }, `Aantal ${pc.many}`, stepper((d) => { n = Math.max(1, n + d); show(); return `${n} ${n === 1 ? pc.one : pc.many}`; }, 1)),
       h('label', {}, `Kcal per ${pc.one} (zie verpakking)`, num)] : null,
+    r.orAirfryer ? h('div', { class: 'label' }, 'Gebakken in', segmented([[false, 'Pan (olie)'], [true, 'Airfryer']], (v) => v === airfryer, (v) => { airfryer = v; show(); })) : null,
     h('p', { class: 'small muted' }, factor === 1 ? 'Gepland = een gewone portie.'
       : `Gepland = ${factor < 1 ? 'iets kleiner' : 'iets groter'} dan een gewone portie (× ${String(Math.round(factor * 100) / 100).replace('.', ',')}), passend bij je dagdoel.`),
     preview, err,
     submit('Gegeten', err, () => {
       if (pc && !(kcal > 0 && kcal < 1000)) throw new Error(`Geef de kcal van één ${pc.one} in.`);
       if (pc) fs.setPieceKcal(pc.id, kcal);
+      if (r.orAirfryer) fs.setAirfryer(airfryer);
       close(); add(item());
     })));
 }
