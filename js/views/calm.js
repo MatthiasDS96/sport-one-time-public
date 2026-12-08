@@ -209,14 +209,14 @@ function deskSession(ex) {
         tabbar(false); go(0);
       } }, icon('play'), 'START'));
     const s = ex.items[i];
-    page.replaceChildren(top(`Oefening ${i + 1} van ${ex.items.length}`), progress(i / ex.items.length, 'var(--blue)'),
+    page.replaceChildren(...[top(`Oefening ${i + 1} van ${ex.items.length}`), progress(i / ex.items.length, 'var(--blue)'),
       h('div', { class: 'wo-name' }, s.name),
       h('p', { class: 'calm-step' }, s.text),
       s.sides ? h('div', { class: 'center muted small' }, 'Links en rechts') : null,
-      timedHelper(s.sec, null, s.sides || 1),
+      s.hold ? timedHelper(s.hold, null, s.sides || 1) : h('div', { class: 'center muted wo-simple' }, 'In je eigen tempo'),
       h('button', { class: 'btn primary wide big-btn', onclick: () => go(i + 1) }, icon('check'), i === ex.items.length - 1 ? 'KLAAR' : 'VOLGENDE'),
       s.video ? h('a', { class: 'btn ghost wide', href: youtube(s.video), target: '_blank', rel: 'noopener' }, icon('play'), 'Voorbeeldvideo') : null,
-      i > 0 ? h('button', { class: 'btn ghost wide', onclick: () => go(i - 1) }, icon('back'), 'Vorige oefening') : null);
+      i > 0 ? h('button', { class: 'btn ghost wide', onclick: () => go(i - 1) }, icon('back'), 'Vorige oefening') : null].filter(Boolean));
   };
   const finish = () => {
     const min = leavingCalm();

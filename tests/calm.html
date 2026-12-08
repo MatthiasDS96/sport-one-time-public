@@ -25,12 +25,14 @@ f.onload = async () => {
     f.contentWindow.location.hash = '#/rust/nek'; await sleep(300);
     const sub = () => doc.querySelector('.wo-title .small')?.textContent;
     btn('START').click(); await sleep(100);
-    const first = sub(), video = !!doc.querySelector('a[href*="youtube"]');
-    btn('VOLGENDE').click(); await sleep(50); btn('Vorige oefening').click(); await sleep(50);
+    const first = sub(), video = !!doc.querySelector('a[href*="youtube"]'), clean = !/\bnull\b/.test(doc.body.innerText) && !doc.querySelector('.timed');
+    btn('VOLGENDE').click(); await sleep(50);
+    const holdClock = !!doc.querySelector('.timed'); // 2: nek zijwaarts = aanhouden → klok
+    btn('Vorige oefening').click(); await sleep(50);
     const backOk = sub() === first;
     for (let i = 0; i < 4; i++) { (btn('VOLGENDE') || btn('KLAAR')).click(); await sleep(50); }
-    const desk = first === 'Oefening 1 van 4' && video && backOk && doc.body.innerText.includes('Mooi zo');
-    out.textContent += `\n${desk ? 'BUREAU OK' : 'BUREAU MISLUKT'} · ${first} · video ${video} · terug ${backOk}`;
+    const desk = first === 'Oefening 1 van 4' && video && clean && holdClock && backOk && doc.body.innerText.includes('Mooi zo');
+    out.textContent += `\n${desk ? 'BUREAU OK' : 'BUREAU MISLUKT'} · ${first} · video ${video} · terug ${backOk} · geen null/klok ${clean} · klok bij aanhouden ${holdClock}`;
   } catch (e) { out.textContent = 'CALM MISLUKT: ' + e.message; }
 };
 </script>
