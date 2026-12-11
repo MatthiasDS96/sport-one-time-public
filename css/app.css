@@ -165,6 +165,11 @@ h3 { margin: 0; font-size: 18px; }
 .recipe-card { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: var(--radius); padding: 12px; }
 .recipe-card.off { opacity: 0.5; }
 .recipe-link { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; }
+.search { position: relative; margin-bottom: 12px; }
+.search input { padding-right: 44px; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.shop-item .stepper b { min-width: 62px; text-align: center; }
 .recipe-art { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; }
 .recipe-art .icon { width: 26px; height: 26px; }
 .t-ontbijt { background: linear-gradient(135deg, #3a2f12, #2a2414); color: #FFC94D; }

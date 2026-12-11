@@ -51,7 +51,12 @@ export function renderRecipes(rerender) {
   };
   // zoekveld blijft staan (anders sluit iOS bij elke letter het toetsenbord), enkel de lijst wisselt
   const grid = h('div', { class: 'grid' });
+  const clear = h('button', { class: 'icon-btn small-btn search-clear', 'aria-label': 'Zoekterm wissen', hidden: !search,
+    onclick: () => { search = ''; input.value = ''; draw(); input.focus(); } }, icon('x'));
+  const input = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: scampi, pasta, rijst, ...', enterkeyhint: 'search', value: search,
+    oninput: () => { search = input.value; draw(); } });
   const draw = () => {
+    clear.hidden = !search;
     const found = matchFoods(search, RECIPES.filter(fn), recipeText);
     grid.replaceChildren(...(found.length ? found.map(card) : [h('p', { class: 'muted' }, 'Geen recepten gevonden.')]));
   };
@@ -59,8 +64,7 @@ export function renderRecipes(rerender) {
   return h('div', { class: 'page' },
     foodTabs('#/recepten'),
     pageHead(`${RECIPES.length} recepten`, 'Recepten'),
-    h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: scampi, pasta, rijst, ...', enterkeyhint: 'search', value: search,
-      oninput: (e) => { search = e.target.value; draw(); } }),
+    h('div', { class: 'search' }, input, clear),
     h('div', { class: 'chips scroll' }, FILTERS.map(([key, label]) => h('button', {
       class: `chip-btn ${key === activeFilter ? 'on' : ''}`, onclick: () => { activeFilter = key; rerender(); },
     }, label))),

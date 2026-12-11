@@ -1,7 +1,7 @@
 import { h, icon, pageHead, progress, segmented, tile, infoBtn, decimal, foodTabs, stepper } from '../ui.js';
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
-import { shoppingList, shoppingTrips, recipeShopping, recipeById } from '../nutrition/planner.js';
+import { shoppingList, shoppingTrips, recipeShopping, recipeById, cookMax } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { STORES, storeCost, compareStores, euro, searchUrl } from '../nutrition/prices.js';
 import { mondayOf, addDays, shortDate, dayIndex, today } from '../dates.js';
@@ -106,16 +106,18 @@ export function renderCookList(rerender) {
       h('a', { class: 'btn wide', href: '#/recepten' }, 'Naar recepten'));
   }
   const change = (fn) => { fs.setCook(fn); rerender(); };
-  const setDays = (n) => { if (n >= 1 && n <= 7) change((x) => { x.days = n; }); };
+  const days = (r) => fs.cookCount(c, r);
+  const setDays = (r, n) => { if (n >= 1 && n <= cookMax(r)) change((x) => { x.n = { ...x.n, [r.id]: n }; }); };
+  const kind = (r) => (r.mealprep ? `meal prep · max. ${cookMax(r)} dagen` : r.type === 'snack' ? 'tussendoortje' : r.type === 'ontbijt' ? 'ontbijt' : 'vers klaarmaken');
   const row = (item) => shopRow(item, c.checked[item.id], () => change((x) => { x.checked = { ...x.checked, [item.id]: !x.checked[item.id] }; }));
-  const { nodes } = checkList(recipeShopping(c.ids, c.days), (i) => c.checked[i.id], row);
-  const portions = `${c.days} ${c.days === 1 ? 'portie' : 'porties'}`;
+  const { nodes } = checkList(recipeShopping(recipes.map((r) => [r.id, days(r)])), (i) => c.checked[i.id], row);
   return h('div', { class: 'page' }, ...head,
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h2', {}, 'Voor hoeveel dagen?'), stepper(h('b', {}, `${c.days} ${c.days === 1 ? 'dag' : 'dagen'}`), (d) => setDays(c.days + d))),
-      h('p', { class: 'small muted' }, `Eén portie per gerecht per dag: ${portions} van elk.`),
+      h('h2', {}, 'Voor hoeveel dagen?'),
+      h('p', { class: 'small muted' }, 'Eén portie per dag. Meal prep zolang het goed blijft in de koelkast, vers koken voor 1 dag, tussendoortjes mogen langer.'),
       recipes.map((r) => h('div', { class: 'shop-item' },
-        h('a', { class: 'shop-main', href: recipeLink(r.id, 1, c.days) }, h('span', { class: 'shop-name' }, r.name, h('span', { class: 'shop-qty' }, portions))),
+        h('a', { class: 'shop-main', href: recipeLink(r.id, 1, days(r)) }, h('span', { class: 'shop-name' }, r.name, h('span', { class: 'shop-qty' }, kind(r)))),
+        stepper(h('b', {}, `${days(r)} ${days(r) === 1 ? 'dag' : 'dagen'}`), (d) => setDays(r, days(r) + d)),
         h('button', { class: 'icon-btn small-btn', 'aria-label': `${r.name} weghalen`, onclick: () => change((x) => { x.ids = x.ids.filter((id) => id !== r.id); }) }, icon('x'))))),
     nodes,
     h('button', {

@@ -7,7 +7,7 @@ import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
-  shoppingTrips, recipeShopping, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -200,9 +200,11 @@ test('kantoorlunch gebruikt gekozen optie', () => {
 test('kooklijst: porties per dag, zoeken op ingrediënt', () => {
   const r = RECIPES.find((x) => x.type === 'hoofd');
   const [id, base] = r.ingredients[0];
-  const one = recipeShopping([r.id], 1).groups.flatMap((g) => g.items).find((i) => i.id === id);
-  const three = recipeShopping([r.id, 'bestaat-niet'], 3).groups.flatMap((g) => g.items).find((i) => i.id === id);
+  const one = recipeShopping([[r.id, 1]]).groups.flatMap((g) => g.items).find((i) => i.id === id);
+  const three = recipeShopping([[r.id, 3], ['bestaat-niet', 2]]).groups.flatMap((g) => g.items).find((i) => i.id === id);
   ok(one && three && three.amount >= one.amount * 2 && one.amount >= base, 'porties niet geschaald');
+  const prep = RECIPES.find((x) => x.mealprep), fresh = RECIPES.find((x) => x.type === 'hoofd' && !x.mealprep), snack = RECIPES.find((x) => x.type === 'snack');
+  eq(cookDays(fresh), 1); eq(cookDays(snack), 3); eq(cookDays(prep), 2); eq(cookMax(prep), prep.keeps);
   ok(matchFoods('scampi', RECIPES, (x) => x.name + x.ingredients.map(([i]) => FOODS[i].name).join(' ')).length > 0, 'scampi niet gevonden');
 });
 

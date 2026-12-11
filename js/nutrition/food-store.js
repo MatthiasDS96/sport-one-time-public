@@ -1,7 +1,7 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
+import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween, movementOn } from '../training/training-store.js';
 import { freeWeek, freeTotals, freeDay, proteinAllowance, eatenItem } from './free.js';
@@ -288,6 +288,7 @@ export function proteinGoal(date) {
 export const usesAirfryer = () => !!foodSettings().airfryer;
 export const setAirfryer = (on) => store.update((s) => { s.food = { ...s.food, airfryer: on }; });
 
-// Kooklijst: zelf gekozen recepten → boodschappenlijst ({ ids, days, checked })
-export const cookList = () => ({ ids: [], days: 3, checked: {}, ...store.get().cook });
+// Kooklijst: zelf gekozen recepten → boodschappenlijst ({ ids, n: { id → dagen }, checked })
+export const cookList = () => ({ ids: [], n: {}, checked: {}, ...store.get().cook });
+export const cookCount = (c, r) => c.n[r.id] ?? cookDays(r);
 export const setCook = (fn) => store.update((s) => { s.cook = cookList(); fn(s.cook); });

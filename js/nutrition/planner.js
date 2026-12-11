@@ -605,10 +605,14 @@ export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan
   return formatList(totals);
 }
 
-/** Boodschappen voor zelf gekozen recepten (kooklijst): `portions` basisporties per recept. */
-export function recipeShopping(ids, portions) {
+/** Kooklijst: standaard en maximum aantal dagen per recept (meal prep zolang het goed blijft, vers 1 dag, tussendoortjes langer). */
+export const cookDays = (r) => (r.mealprep ? Math.min(2, r.keeps || 2) : r.type === 'snack' ? 3 : 1);
+export const cookMax = (r) => (r.mealprep ? r.keeps || 3 : 7);
+
+/** Boodschappen voor zelf gekozen recepten (kooklijst): [[id, porties]], basisportie. */
+export function recipeShopping(entries) {
   const totals = new Map();
-  for (const r of ids.map(recipeById).filter(Boolean)) addRecipe(totals, r, 1, portions);
+  for (const [id, n] of entries) if (recipeById(id)) addRecipe(totals, recipeById(id), 1, n);
   return formatList(totals);
 }
 
