@@ -1,9 +1,10 @@
-import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn, infoBtn } from '../ui.js';
+import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn, infoBtn, stepper, listRow } from '../ui.js';
 import * as store from '../store.js';
 import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
 import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan } from '../nutrition/planner.js';
 import * as fs from '../nutrition/food-store.js';
+import { matchFoods } from '../nutrition/free.js';
 
 export function recipeLink(id, factor = 1, portions = 1) {
   const q = [factor !== 1 && `f=${factor}`, portions !== 1 && `n=${portions}`].filter(Boolean);
@@ -25,27 +26,48 @@ const FILTERS = [
   ['kantoor', 'Meeneembaar', (r) => r.office],
 ];
 let activeFilter = 'alles';
+let search = ''; // zoekterm (blijft staan bij terugkeren)
+const recipeText = (r) => `${r.name} ${r.ingredients.map(([id]) => FOODS[id].name).join(' ')}`;
+const toggleCook = (id) => fs.setCook((c) => { c.ids = toggleIn(c.ids, id); });
 const excludedIds = () => store.get().food?.excluded || [];
 
 export function renderRecipes(rerender) {
   const excluded = excludedIds();
+  const picked = fs.cookList().ids;
   const fn = FILTERS.find((f) => f[0] === activeFilter)[2];
-  return h('div', { class: 'page' },
-    foodTabs('#/recepten'),
-    pageHead(`${RECIPES.length} recepten`, 'Recepten'),
-    h('div', { class: 'chips scroll' }, FILTERS.map(([key, label]) => h('button', {
-      class: `chip-btn ${key === activeFilter ? 'on' : ''}`, onclick: () => { activeFilter = key; rerender(); },
-    }, label))),
-    h('div', { class: 'grid' }, RECIPES.filter(fn).map((r) => {
-      const m = recipeMacros(r);
-      const off = excluded.includes(r.id);
-      return h('a', { class: `recipe-card ${off ? 'off' : ''}`, href: recipeLink(r.id) },
+  const card = (r) => {
+    const m = recipeMacros(r);
+    const off = excluded.includes(r.id);
+    const on = picked.includes(r.id);
+    return h('div', { class: `recipe-card ${off ? 'off' : ''}` },
+      h('a', { class: 'recipe-link', href: recipeLink(r.id) },
         h('div', { class: `recipe-art t-${r.type}` }, icon(r.type === 'snack' ? 'heart' : r.mealprep ? 'box' : r.type === 'ontbijt' ? 'today' : 'flame')),
         h('div', {},
           h('div', { class: 'recipe-name' }, r.name),
           h('div', { class: 'meal-meta' }, `${nl(m.kcal)} kcal · ${m.p} g eiwit`, r.minutes ? ` · ${r.totalMinutes || r.minutes} min` : ''),
-          off ? h('div', { class: 'small warn' }, 'Wordt niet voorgesteld') : null));
-    })));
+          off ? h('div', { class: 'small warn' }, 'Wordt niet voorgesteld') : null)),
+      h('button', { class: `check ${on ? 'on' : ''}`, 'aria-label': on ? 'Van kooklijst halen' : 'Op kooklijst zetten',
+        onclick: () => { toggleCook(r.id); rerender(); } }, icon('check')));
+  };
+  // zoekveld blijft staan (anders sluit iOS bij elke letter het toetsenbord), enkel de lijst wisselt
+  const grid = h('div', { class: 'grid' });
+  const draw = () => {
+    const found = matchFoods(search, RECIPES.filter(fn), recipeText);
+    grid.replaceChildren(...(found.length ? found.map(card) : [h('p', { class: 'muted' }, 'Geen recepten gevonden.')]));
+  };
+  draw();
+  return h('div', { class: 'page' },
+    foodTabs('#/recepten'),
+    pageHead(`${RECIPES.length} recepten`, 'Recepten'),
+    h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: scampi, pasta, rijst, ...', enterkeyhint: 'search', value: search,
+      oninput: (e) => { search = e.target.value; draw(); } }),
+    h('div', { class: 'chips scroll' }, FILTERS.map(([key, label]) => h('button', {
+      class: `chip-btn ${key === activeFilter ? 'on' : ''}`, onclick: () => { activeFilter = key; rerender(); },
+    }, label))),
+    picked.length ? h('div', { class: 'card' }, listRow('#/kooklijst', `${picked.length} ${picked.length === 1 ? 'recept' : 'recepten'} gekozen`,
+      'Bekijk wat je moet kopen', icon('cart', 'accent')))
+      : h('p', { class: 'small muted' }, 'Vink recepten aan om er een boodschappenlijst van te maken.'),
+    grid);
 }
 
 export function renderRecipe(rerender, id, query) {
@@ -54,6 +76,7 @@ export function renderRecipe(rerender, id, query) {
   const factor = Number(query.get('f')) || 1;
   let portions = Number(query.get('n')) || 1;
   const off = excludedIds().includes(r.id);
+  const picked = fs.cookList().ids.includes(r.id);
 
   const ingWrap = h('div');
   const portionLabel = h('b', {});
@@ -84,14 +107,13 @@ export function renderRecipe(rerender, id, query) {
     macroTiles(recipeMacros(r, factor)),
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Ingrediënten'),
-        h('div', { class: 'stepper' },
-          h('button', { class: 'icon-btn', 'aria-label': 'Minder', onclick: () => setPortions(portions - 1) }, '−'),
-          portionLabel,
-          h('button', { class: 'icon-btn', 'aria-label': 'Meer', onclick: () => setPortions(portions + 1) }, '+'))),
+        stepper(portionLabel, (d) => setPortions(portions + d))),
       ingWrap),
     h('div', { class: 'card' }, h('h2', {}, 'Bereiding'), h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, s)))),
     r.tip ? h('div', { class: 'card tip' }, h('b', {}, 'Tip '), r.tip) : null,
     r.stomachTip && fs.foodSettings().stomach ? h('div', { class: 'card tip' }, r.stomachTip) : null,
+    h('button', { class: 'btn wide', onclick: () => { toggleCook(r.id); rerender(); } },
+      icon(picked ? 'x' : 'cart'), picked ? 'Van kooklijst halen' : 'Op kooklijst zetten'),
     h('button', {
       class: 'btn ghost wide',
       onclick: () => {

@@ -1,5 +1,6 @@
 // Kleine DOM-hulpjes, iconen en herbruikbare componenten.
 import { addDays, shortDate, dayShort } from './dates.js';
+import { get } from './store.js';
 
 /** h('div', { class: 'card', onclick: fn }, 'tekst', kindElement, [lijst]) */
 export function h(tag, attrs = {}, ...children) {
@@ -139,8 +140,14 @@ export function dateInput(value = '', attrs = {}) {
   return input;
 }
 
-/** Tabjes bovenaan het eetgedeelte. */
-export const foodTabs = (active, week = 'Weekmenu') => tabs([['#/week', week], ['#/recepten', 'Recepten']], active);
+/** Tabjes bovenaan het eetgedeelte (Kooklijst enkel als er recepten gekozen zijn). */
+export const foodTabs = (active, week = 'Weekmenu') =>
+  tabs([['#/week', week], ['#/recepten', 'Recepten'], get().cook?.ids?.length && ['#/kooklijst', 'Kooklijst']].filter(Boolean), active);
+
+/** Min/plus-knoppen rond een label; change(-1 of +1). */
+export const stepper = (label, change) => h('div', { class: 'stepper' },
+  h('button', { class: 'icon-btn', 'aria-label': 'Minder', onclick: () => change(-1) }, '−'), label,
+  h('button', { class: 'icon-btn', 'aria-label': 'Meer', onclick: () => change(1) }, '+'));
 
 // ---------------------------------------------------------------- bouwstenen voor schermen
 

@@ -164,6 +164,7 @@ h3 { margin: 0; font-size: 18px; }
 @media (min-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
 .recipe-card { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: var(--radius); padding: 12px; }
 .recipe-card.off { opacity: 0.5; }
+.recipe-link { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; }
 .recipe-art { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; }
 .recipe-art .icon { width: 26px; height: 26px; }
 .t-ontbijt { background: linear-gradient(135deg, #3a2f12, #2a2414); color: #FFC94D; }

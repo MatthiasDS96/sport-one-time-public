@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { renderToday } from './views/today.js';
 import { renderWeek } from './views/week.js';
 import { renderRecipes, renderRecipe, renderPrep } from './views/recipes.js';
-import { renderShopping } from './views/shopping.js';
+import { renderShopping, renderCookList } from './views/shopping.js';
 import { renderProfile, renderWelcome } from './views/profile.js';
 import { renderTrainingWeek, renderTrainingDay } from './views/training.js';
 import { renderExercises, renderExercise } from './views/exercises.js';
@@ -29,7 +29,7 @@ const TABS = [
 ];
 
 // routes die onder een tab horen
-const TAB_OF = { recepten: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust' };
+const TAB_OF = { recepten: 'week', kooklijst: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust' };
 
 const main = document.getElementById('main');
 const nav = document.getElementById('tabs');
@@ -64,6 +64,7 @@ function render() {
     else if (route === 'recept') view = renderRecipe(render, arg, query);
     else if (route === 'mealprep') view = renderPrep(arg, arg2);
     else if (route === 'boodschappen') view = renderShopping(render, arg);
+    else if (route === 'kooklijst') view = renderCookList(render);
     else if (route === 'rust') view = arg ? renderCalmSession(render, arg) : renderCalm();
     else if (route === 'profiel') view = renderProfile(render);
     else if (route === 'evaluatie') view = renderReview(render, arg);

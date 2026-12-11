@@ -287,3 +287,7 @@ export function proteinGoal(date) {
 /** Laatste keuze pan of airfryer bij gerechten met `orAirfryer` (afvinken). */
 export const usesAirfryer = () => !!foodSettings().airfryer;
 export const setAirfryer = (on) => store.update((s) => { s.food = { ...s.food, airfryer: on }; });
+
+// Kooklijst: zelf gekozen recepten → boodschappenlijst ({ ids, days, checked })
+export const cookList = () => ({ ids: [], days: 3, checked: {}, ...store.get().cook });
+export const setCook = (fn) => store.update((s) => { s.cook = cookList(); fn(s.cook); });

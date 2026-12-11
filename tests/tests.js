@@ -7,7 +7,7 @@ import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
-  shoppingTrips, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  shoppingTrips, recipeShopping, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -196,6 +196,14 @@ test('gegeten telt enkel afgevinkte maaltijden + extra', () => {
 test('kantoorlunch gebruikt gekozen optie', () => {
   const d1 = dayTotals(plan, '2026-11-10', { eaten: { middag: true }, office: 'kfc' });
   eq(d1.eaten.kcal, 1000);
+});
+test('kooklijst: porties per dag, zoeken op ingrediënt', () => {
+  const r = RECIPES.find((x) => x.type === 'hoofd');
+  const [id, base] = r.ingredients[0];
+  const one = recipeShopping([r.id], 1).groups.flatMap((g) => g.items).find((i) => i.id === id);
+  const three = recipeShopping([r.id, 'bestaat-niet'], 3).groups.flatMap((g) => g.items).find((i) => i.id === id);
+  ok(one && three && three.amount >= one.amount * 2 && one.amount >= base, 'porties niet geschaald');
+  ok(matchFoods('scampi', RECIPES, (x) => x.name + x.ingredients.map(([i]) => FOODS[i].name).join(' ')).length > 0, 'scampi niet gevonden');
 });
 
 test('boodschappenlijst bevat meal-prepporties', () => {

@@ -78,10 +78,10 @@ export const freeTotals = (items = []) => items.reduce((s, x) => ({ kcal: s.kcal
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // zonder accenten
 
-/** Voedingsmiddelen waarvan alle woorden van de zoekterm in de naam staan (lege zoekterm: alles). */
-export function matchFoods(query, list) {
+/** Items waarvan alle woorden van de zoekterm in de tekst (standaard de naam) staan (lege zoekterm: alles). */
+export function matchFoods(query, list, text = (x) => x.name) {
   const words = norm(query).split(/\s+/).filter(Boolean);
-  return list.filter((x) => words.every((w) => norm(x.name).includes(w)));
+  return list.filter((x) => words.every((w) => norm(text(x)).includes(w)));
 }
 
 /** Tekens buiten het Latijnse schrift (bv. cyrillisch, Chinees)? Leestekens zoals '–' en '…' mogen. */

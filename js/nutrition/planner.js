@@ -569,10 +569,10 @@ export function dayTotals(plan, date, dayLog = {}) {
 // Boodschappenlijst
 // ---------------------------------------------------------------------------
 
-const addEntry = (totals, e) => {
-  if (!e || outside(e)) return;
-  for (const ing of scaledIngredients(recipeById(e.recipe), e.factor, 1)) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
+const addRecipe = (totals, r, factor, portions = 1) => {
+  for (const ing of scaledIngredients(r, factor, portions)) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
 };
+const addEntry = (totals, e) => { if (e && !outside(e)) addRecipe(totals, recipeById(e.recipe), e.factor); };
 
 /** totalen { id → hoeveelheid } → { groups: [{ cat, label, items: [{ id, qty, name, amount, tip }] }], pantry: [...] } */
 function formatList(totals) {
@@ -602,6 +602,13 @@ export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan
   for (const [date, day] of Object.entries(plan.days)) {
     if (date >= fromDate && date <= toDate) for (const slot of SLOTS) addEntry(totals, day[slot]);
   }
+  return formatList(totals);
+}
+
+/** Boodschappen voor zelf gekozen recepten (kooklijst): `portions` basisporties per recept. */
+export function recipeShopping(ids, portions) {
+  const totals = new Map();
+  for (const r of ids.map(recipeById).filter(Boolean)) addRecipe(totals, r, 1, portions);
   return formatList(totals);
 }
 
