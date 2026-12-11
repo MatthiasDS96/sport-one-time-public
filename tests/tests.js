@@ -8,6 +8,7 @@ import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
   shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  recipeFoods,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -291,6 +292,8 @@ test('vrije modus: budget krijgt de helft van extra beweging, vervangen training
 });
 test('vrije modus: zoeken, portie, product per 100 g', () => {
   ok(matchFoods('choco boterham', QUICK_FOODS).some((x) => x.name === '3 boterhammen met choco'), 'choco niet gevonden');
+  const scampi = matchFoods('scampi', recipeFoods());
+  ok(scampi.length > 0 && scampi.every((x) => x.k > 0 && x.name), 'gerechten van de app niet te zoeken');
   eq(mealAt(8), 'ontbijt'); eq(mealAt(12.5), 'middag'); eq(mealAt(19), 'avond');
   const f = fromProduct({ product_name: 'Granola chocolade', brands: ['xx:Delhaize'], serving_quantity: 50, nutriments: { 'energy-kcal_100g': 430, proteins_100g: 9, carbohydrates_100g: 60, fat_100g: 15 } });
   eq(f.name, 'Granola chocolade (Delhaize)'); eq(f.g, 50);

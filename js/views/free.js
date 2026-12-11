@@ -3,7 +3,7 @@ import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segm
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES } from '../nutrition/planner.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES, recipeFoods } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
@@ -59,14 +59,28 @@ function quickAdd(date, x, meal, rerender) {
   toast(`Toegevoegd: ${item.name}`); rerender();
 }
 
-/** Snel toevoegen: wat je onlangs at, met één tik. */
+/** Alles om in te zoeken: recent, veelgegeten en de gerechten van de app (zonder dubbels). */
+function searchable() {
+  const recent = fs.recentFoods();
+  return [...recent, ...[...QUICK_FOODS, ...recipeFoods()].filter((x) => !recent.some((r) => r.name === x.name))];
+}
+
+/** Snel toevoegen: wat je onlangs at of zoekt (ook gerechten van de app), met één tik. */
 function quickCard(date, meal, rerender) {
   const recent = fs.recentFoods().slice(0, 8);
-  if (!recent.length) return null;
+  const pills = h('div', { class: 'quick' });
+  const show = (q) => {
+    const list = q ? matchFoods(q, searchable()).slice(0, 12) : recent;
+    pills.replaceChildren(...list.length ? list.map((x) => h('button', { class: 'pill-btn', onclick: () => quickAdd(date, x, meal, rerender) }, x.name))
+      : [h('span', { class: 'small muted' }, q ? 'Niets gevonden. Probeer "Eten toevoegen" hieronder.' : 'Zoek iets of tik op "Eten toevoegen".')]);
+  };
+  // zoekveld blijft staan (iOS-toetsenbord), enkel de knoppen wisselen
+  const search = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek: skyr, wrap, scampi, ...', enterkeyhint: 'search', oninput: () => show(search.value.trim()) });
+  show('');
   return h('div', { class: 'card' },
     h('div', { class: 'row-title' }, icon('plus', 'accent'), h('b', {}, 'Snel toevoegen')),
     h('p', { class: 'small muted' }, `Eén tik = je gewone portie bij ${MEALS.find(([k]) => k === meal)[1].toLowerCase()}. Tik daarna op de rij om aan te passen.`),
-    h('div', { class: 'quick' }, recent.map((x) => h('button', { class: 'pill-btn', onclick: () => quickAdd(date, x, meal, rerender) }, x.name))));
+    search, pills);
 }
 
 /** Gevoelige maag: korte tip als iets van vandaag zuur kan geven (nooit een verbod). */
@@ -246,8 +260,7 @@ export function foodSheet(date, rerender, extra) {
   function list() {
     const q = search.value.trim();
     const recent = fs.recentFoods();
-    const all = [...recent, ...QUICK_FOODS.filter((x) => !recent.some((r) => r.name === x.name))];
-    const found = q ? matchFoods(q, all).slice(0, 30) : null;
+    const found = q ? matchFoods(q, searchable()).slice(0, 30) : null;
     if (!body.contains(search)) body.replaceChildren(search, results);
     results.replaceChildren(...[
       q || v.meal !== 'tussendoor' ? null : h('div', { class: 'label' }, 'Goede tussendoortjes', choices(QUICK_FOODS.filter((x) => x.ok).sort((a, b) => !!b.top - !!a.top).map(option))),

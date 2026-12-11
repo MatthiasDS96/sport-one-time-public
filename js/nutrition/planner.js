@@ -97,6 +97,12 @@ export function recipeMacros(recipe, factor = 1) {
   return roundMacros(sum);
 }
 
+/** Gerechten van de app als product om zelf in te geven (1 gewone portie); tussendoortjes tellen als goed tussendoortje. */
+export const recipeFoods = () => RECIPES.map((r) => {
+  const m = recipeMacros(r);
+  return { name: r.name, k: m.kcal, p: m.p, c: m.c, f: m.f, ...(r.type === 'snack' ? { ok: true } : {}) };
+});
+
 /** Gerecht dat je per stuk eet (wraps): { id, n: stuks per portie, one, many, kcal: kcal van één stuk } of null. */
 export function piecesOf(recipe, factor = 1) {
   const ing = scaledIngredients(recipe, factor).find((i) => i.food.count);
