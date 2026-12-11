@@ -114,8 +114,8 @@ test('weekplan heeft alle maaltijden', () => {
   for (const d of dates) for (const s of SLOTS) {
     const office = ['2026-11-10', '2026-11-12'].includes(d);
     if (!s.startsWith('snack')) ok(plan.days[d][s], `${d} ${s}`);
-    if (office) ok(!plan.days[d].snack1, `${d}: geen tussendoortje op kantoor`);
-    else ok(plan.days[d].snack1 && !plan.days[d].snack2, `${d}: één tussendoortje`);
+    ok(plan.days[d].snack1 && !plan.days[d].snack2, `${d}: één tussendoortje`);
+    if (office) ok(recipeById(plan.days[d].snack1.recipe).office, `${d}: meeneembaar tussendoortje op kantoor`);
   }
 });
 
@@ -585,7 +585,15 @@ test('voeding: herstelsnack op trainingsdagen', () => {
   const p = generateWeek('2026-11-09', settings, t, { seed: 1, trainingDates: ['2026-11-09', '2026-11-11', '2026-11-13'] });
   ok(recipeById(p.days['2026-11-09'].snack2.recipe).postWorkout, 'na de training');
   ok(!p.days['2026-11-14'].snack2, 'niet op rustdag');
-  ok(!p.days['2026-11-10'].snack2, 'kantoordag zonder tussendoortje');
+  ok(!p.days['2026-11-10'].snack2, 'geen herstelsnack op een rustdag');
+  ok(!generateWeek('2026-11-09', { ...settings, snacksAtOffice: false }, t, { seed: 1 }).days['2026-11-10'].snack1, 'kantoor zonder tussendoortje (instelling)');
+});
+
+test('tussendoortjes: twee verschillende duos per week', () => {
+  for (const seed of [1, 2, 3]) {
+    const ids = Object.values(generateWeek('2026-11-09', settings, t, { seed }).days).map((d) => d.snack1?.recipe).filter(Boolean);
+    ok(new Set(ids).size >= 4, `seed ${seed}: ${[...new Set(ids)]}`);
+  }
 });
 
 test('voeding: tussendoortjes met fruit naar keuze krijgen voorrang', () => {
@@ -678,7 +686,7 @@ test('meal prep: max. 1 uur per beurt, tussendoortjes op kantoor instelbaar', ()
       for (const s of prepSessions(generateWeek('2026-11-30', { ...settings, prep }, t, { seed }))) ok(s.minutes <= PREP_MAX_MINUTES, `${prep} ${s.when}: ${s.minutes} min`);
     }
   }
-  ok(generateWeek('2026-11-30', { ...settings, officeSnacks: true }, t, { seed: 1 }).days['2026-12-01'].snack1, 'met tussendoortje');
+  ok(generateWeek('2026-11-30', { ...settings, snacksAtOffice: true }, t, { seed: 1 }).days['2026-12-01'].snack1, 'met tussendoortje');
 });
 
 test('boterhammen enkel op kantoordagen, anders vaak chocoladegranola', () => {
@@ -752,7 +760,7 @@ test('afwisseling: niet twee keer na elkaar hetzelfde, weinig kip en skyr', () =
 test('tussendoortjes per dag instelbaar', () => {
   const n = (snacks) => Object.values(generateWeek('2026-11-30', { ...settings, snacks }, t, { seed: 1 }).days)
     .reduce((s, d) => s + (d.snack1 ? 1 : 0) + (d.snack2 ? 1 : 0), 0);
-  eq([n(0), n(1), n(2)], [0, 5, 10]);
+  eq([n(0), n(1), n(2)], [0, 7, 14]);
 });
 
 test('seizoen: butternut en asperges enkel als ze in de winkel liggen', () => {

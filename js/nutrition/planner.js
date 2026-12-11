@@ -22,7 +22,7 @@ export const DEFAULT_FOOD_SETTINGS = {
   officeDays: [1, 3],        // dinsdag en donderdag
   officeLunch: 'out',        // 'out' = buiten eten, 'prep' = meal prep meenemen
   prep: 'zo-wo',
-  officeSnacks: false,       // tussendoortjes op kantoordagen
+  snacksAtOffice: true,      // tussendoortjes op kantoordagen, enkel meeneembare (was officeSnacks, standaard uit)
   snacks: 1,                 // tussendoortjes per dag (0–2), herstelsnack na de training komt erbij
   freeMeals: 2,              // vrije maaltijden per week (pizza, restaurant, ...)
   familyDinner: true,        // zondagavond bij familie (pannenkoeken of broodjes)
@@ -251,7 +251,7 @@ function prepRanges(prep) {
 }
 
 /** Verhoog als de regels van de planner veranderen: bestaande weekmenu's worden dan opnieuw gemaakt. */
-export const PLAN_VERSION = 3;
+export const PLAN_VERSION = 4;
 
 /**
  * Maakt een weekplan.
@@ -315,14 +315,21 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const bB = take(cheapest(quick.filter((r) => r !== bA)) || bA);
   const bW = take(cheapest(breakfasts.filter((r) => r !== bA && r !== bB)) || bA);
 
-  // --- tussendoortjes: 0, 1 of 2 per dag (niet op kantoor, tenzij ingesteld) + herstel na de training ---
+  // --- tussendoortjes: 0, 1 of 2 per dag + herstel na de training. Afwisseling: een duo (eiwit + iets anders) voor ma–wo
+  // en een ander duo voor do–zo; op kantoordagen (instelbaar) enkel iets meeneembaars (office). ---
   const snacks = pool.filter((r) => r.type === 'snack' && !r.postWorkout);
-  const portable = (r) => !s.officeSnacks || !s.officeDays.length || r.office;
   const post = cheapest(pool.filter((r) => r.postWorkout));
   if (post && trainingDates.size) take(post);
   const fav = (r) => (r.prefer ? -6 : 0); // favorieten (skyr/rijstwafels met fruit) voorrang
-  const s1 = s.snacks ? take(cheapest(snacks.filter((r) => r.protein && portable(r)), fav) || cheapest(snacks, fav)) : null;
-  const s2 = s.snacks ? take(cheapest(snacks.filter((r) => !r.protein && portable(r)), fav) || s1) : null;
+  const picked = new Set();
+  const pickSnack = (ok) => {
+    const r = cheapest(snacks.filter((x) => ok(x) && !picked.has(x)), fav) || cheapest(snacks.filter(ok), fav);
+    if (r) { picked.add(r); take(r); }
+    return r;
+  };
+  const duos = s.snacks ? [0, 1].map(() => [pickSnack((r) => r.protein), pickSnack((r) => !r.protein)].filter(Boolean)) : [];
+  let officeSnack = null;
+  const snackOn = (r, day) => (!isOffice(day) || r.office ? r : (officeSnack ??= pickSnack((x) => x.office)));
 
   // vrije maaltijden: standaard avonden (za, vr, zo, wo, ...); de andere maaltijden worden iets kleiner (ook bij familie)
   if (!keep) [5, 4, 6, 2, 0, 1, 3].filter((day) => !days[dates[day]].avond).slice(0, Math.min(7, s.freeMeals || 0))
@@ -335,9 +342,10 @@ export function generateWeek(monday, settings, t, opts = {}) {
   let snackDays = 0;
   dates.forEach((date, day) => {
     const d = days[date], k = keptDay(date);
-    if (!k && (!isOffice(day) || s.officeSnacks)) {
-      if (s.snacks === 1) d.snack1 = { recipe: (snackDays++ % 2 ? s2 : s1).id, factor: 1 };
-      if (s.snacks >= 2) { d.snack1 = { recipe: s1.id, factor: 1 }; d.snack2 = { recipe: s2.id, factor: 1 }; }
+    if (!k && duos[0]?.length && (!isOffice(day) || s.snacksAtOffice)) {
+      const duo = duos[day <= 2 ? 0 : 1];
+      const list = s.snacks === 1 ? [duo[snackDays++ % duo.length]] : duo;
+      list.forEach((r, i) => { const x = snackOn(r, day); if (x) d[`snack${i + 1}`] = { recipe: x.id, factor: 1 }; });
     }
     if (!k && post && trainingDates.has(date)) d.snack2 = { recipe: post.id, factor: 1, post: true };
     const kcal = ['snack1', 'snack2'].reduce((sum, k) => sum + (d[k] ? recipeMacros(recipeById(d[k].recipe)).kcal : 0), 0);

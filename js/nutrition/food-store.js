@@ -30,12 +30,13 @@ const recent = (monday) => [-7, -14].flatMap((d) => { const p = planFor(addDays(
 const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || e.free || e.family || recipeById(e.recipe)));
 
 /**
- * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van deze en volgende weken
- * van een oudere plannerversie (of met verwijderde recepten) worden opnieuw gemaakt; afgevinkte maaltijden blijven.
+ * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van volgende weken van een oudere
+ * plannerversie (en plannen met verwijderde recepten) worden opnieuw gemaakt; de lopende week blijft zoals ze is.
  */
 export function ensurePlan(monday) {
   const existing = planFor(monday);
-  if (existing && valid(existing) && monday < mondayOf(today())) return existing;
+  const now = mondayOf(today());
+  if (existing && valid(existing) && (monday < now || (monday === now && existing.v !== PLAN_VERSION))) return existing;
   if (existing && valid(existing) && existing.v === PLAN_VERSION) {
     if (existing.lunchbox && existing.family) return existing;
     // eenmalige aanpassingen, de rest blijft: boterhammen op kantoordagen, zondagavond bij familie
