@@ -899,6 +899,50 @@ export default {
       "description": "Start in de hoge plank op gestrekte armen. Breng rustig je rechterknie naar je borst, terug, en dan links. Hou je heupen laag en stil.",
       "tips": ["Traag en gecontroleerd: dit is buikwerk, geen sprint.", "Handen op de bank maakt het makkelijker."],
       "mistakes": ["Billen hoog in de lucht.", "Doorzakken in je onderrug."]
+    },
+    {
+      "code": "INCLINE_PUSHUP_HIGH_CLOSE", "name": "Schuin opdrukken (hoog), smalle handen", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "INCLINE_PUSHUP_HIGH", "min": 8, "max": 15,
+      "muscles": "Triceps, borst, voorste schouders",
+      "description": "Handen op een aanrecht of vensterbank, net smaller dan je schouders. Lichaam in een rechte lijn. Zak met je ellebogen langs je ribben tot je borst bijna de rand raakt en duw terug.",
+      "tips": ["Ellebogen naar achter, niet opzij: zo werken je triceps meer."],
+      "mistakes": ["Doorzakken in je heupen."]
+    },
+    {
+      "code": "INCLINE_PUSHUP_BENCH_WIDE", "name": "Schuin opdrukken op de bank, brede handen", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "INCLINE_PUSHUP_BENCH", "min": 8, "max": 15,
+      "equipment": ["BENCH"],
+      "muscles": "Borst, voorste schouders, triceps",
+      "description": "Handen anderhalve schouderbreedte uit elkaar op de rand van de bank. Lichaam in een rechte lijn van hoofd tot hielen. Zak tot je borst de bank bijna raakt en duw terug.",
+      "tips": ["Brede handen leggen meer nadruk op je borst."],
+      "mistakes": ["Ellebogen helemaal haaks naar buiten.", "Heupen omhoog."]
+    },
+    {
+      "code": "INCLINE_PUSHUP_BENCH_PAUSE", "name": "Schuin opdrukken op de bank met pauze", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "KNEE_PUSHUP", "min": 6, "max": 12,
+      "equipment": ["BENCH"],
+      "muscles": "Borst, triceps, voorste schouders, core",
+      "description": "Gewoon schuin opdrukken op de bank, maar zak in 3 tellen en hou 2 tellen vast met je borst net boven de bank. Duw dan krachtig terug.",
+      "tips": ["De pauze onderaan maakt het zwaarder zonder dat je lager moet."],
+      "mistakes": ["Pauze overslaan als het zwaar wordt."]
+    },
+    {
+      "code": "PUSHUP_WIDE", "name": "Opdrukken met brede handen", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "PUSHUP", "min": 8, "max": 15,
+      "muscles": "Borst, voorste schouders, triceps",
+      "description": "Gewone pomp met je handen anderhalve schouderbreedte uit elkaar. Lichaam recht van hoofd tot hielen. Zak tot je borst bijna de grond raakt en duw terug.",
+      "tips": ["Lukt het niet meer? Laat je knieën zakken voor de laatste herhalingen."],
+      "mistakes": ["Billen naar achter duwen."]
+    },
+    {
+      "code": "PUSHUP_PAUSE", "name": "Opdrukken met pauze onderaan", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "DIAMOND_PUSHUP", "min": 5, "max": 10,
+      "muscles": "Borst, triceps, voorste schouders, core",
+      "description": "Gewone pomp, maar zak in 3 tellen en hou 2 tellen vast met je borst een vuist boven de grond. Duw dan in één beweging terug omhoog.",
+      "tips": ["Blijf je buik en billen aanspannen tijdens de pauze."],
+      "mistakes": ["Op de grond gaan liggen tijdens de pauze."]
+    },
+    {
+      "code": "T_PUSHUP", "name": "T-push-up (opdrukken met draai)", "category": "ACCESSORY", "role": "PUSH_H", "variantOf": "DECLINE_PUSHUP", "min": 6, "max": 10, "perSide": true,
+      "muscles": "Borst, schouders, schuine buikspieren, triceps",
+      "description": "Doe een gewone pomp. Draai bovenaan je lichaam open naar de zijkant en steek je arm naar het plafond, tot je een T vormt. Terug, nog een pomp, en draai naar de andere kant.",
+      "tips": ["Draai je hele lichaam als één blok."],
+      "mistakes": ["Heupen laten doorzakken bij het draaien."]
     }
   ]
 }

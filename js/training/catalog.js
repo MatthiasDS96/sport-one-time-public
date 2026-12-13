@@ -44,6 +44,7 @@ export const EXERCISES = DATA.exercises.map((j) => ({
   name: j.name,
   chain: j.chain || null,
   role: j.role || j.chain || null, // spiergroep/beweging: wat deze oefening kan vervangen
+  variantOf: j.variantOf || null, // zelfde moeilijkheid als deze oefening uit de keten (andere pomp op de B-dag)
   category: j.category || (j.chain ? 'STRENGTH' : 'ACCESSORY'),
   level: j.chain ? j.level : 0,
   measure: j.measure || 'REPS',
@@ -138,6 +139,10 @@ export function alternatives(ex, equipment, levels = {}) {
   const l = availableLadder(role, equipment);
   const cur = levels[role] && byCode(levels[role].code);
   const i = l.findIndex((e) => e.code === (ex.chain ? ex.code : cur?.code));
-  const out = [cur, i > 0 && l[i - 1], ...EXERCISES.filter((e) => e.role === role && !e.chain)];
+  const near = (e) => !e.variantOf || !cur || Math.abs(byCode(e.variantOf).level - cur.level) <= 1; // varianten rond je niveau
+  const out = [cur, i > 0 && l[i - 1], ...EXERCISES.filter((e) => e.role === role && !e.chain && near(e))];
   return [...new Map(out.filter((e) => e && e.code !== ex.code && hasEquipment(e, equipment)).map((e) => [e.code, e])).values()];
 }
+
+/** Andere variant van dezelfde moeilijkheid (bv. brede pomp i.p.v. gewone), of null. */
+export const variantFor = (code, equipment) => EXERCISES.find((e) => e.variantOf === code && hasEquipment(e, equipment)) || null;

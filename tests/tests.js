@@ -894,6 +894,9 @@ test('training: boven/onder A en B, alternatieven, vast vervangen', () => {
     eq(resolve(day(wo, 'B'), levels, gear).title.endsWith(' B'), true);
   }
   ok(!EXERCISES.some((e) => e.code === 'BAND_GOOD_MORNING' && e.role), 'good morning (elastiek rond de nek) wordt niet voorgesteld');
+  const push = resolve(day('UPPER', 'B'), levels, gear).items.find((i) => i.exercise.role === 'PUSH_H').exercise;
+  ok(push.variantOf === levels.PUSH_H.code, `B-dag: andere pomp van hetzelfde niveau (${push.code})`);
+  ok(alternatives(exByCode('INCLINE_PUSHUP_BENCH'), gear, levels).every((e) => !e.variantOf || e.variantOf !== 'DECLINE_PUSHUP'), 'geen veel zwaardere pompen');
   for (const wo of ['UPPER', 'LOWER', 'FULL_B']) ok(!codes(resolve(day(wo, 'A'), levels, gear)).includes('BAND_GOOD_MORNING'), `${wo}: geen elastiek rond de nek`);
   // zonder rugzak: de oefening van je niveau
   const noBag = gear.filter((g) => g !== 'BACKPACK');

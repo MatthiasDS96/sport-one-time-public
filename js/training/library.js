@@ -1,7 +1,7 @@
 // Trainingsschema: 13 weken (3 fases van 4 weken + testweek), sjablonen, omzetten naar concrete oefeningen
 // en dubbele progressie. Rechtstreeks overgezet van de desktopversie (PlanGenerator, WorkoutLibrary,
 // PlanService.resolve, ProgressionService). Pure logica: geen DOM, geen opslag.
-import { byCode, hasEquipment, availableLadder, BANDS, BAND_LABELS } from './catalog.js';
+import { byCode, hasEquipment, availableLadder, variantFor, BANDS, BAND_LABELS } from './catalog.js';
 import { addDays, dayIndex, mondayOf } from '../dates.js';
 
 export const WEEKS = 13;
@@ -252,8 +252,8 @@ function buildWorkout(code, phase, finisher, variant) {
     case 'UPPER':
       warmup(s);
       if (variant === 'B') {
-        description = 'Bovenlichaam B: andere oefeningen voor dezelfde spieren (rugzak, flessen, elastiek). Opdrukken blijft voor je progressie.';
-        s.push(S.chain('PUSH_H', 4, 90), S.alt('BACKPACK_ROW', 'PULL_H', 4, 90, 'BACKPACK_ROW_SINGLE'),
+        description = 'Bovenlichaam B: andere oefeningen voor dezelfde spieren (rugzak, flessen, elastiek) en een andere pomp van hetzelfde niveau.';
+        s.push({ ...S.chain('PUSH_H', 4, 90), variant: true }, S.alt('BACKPACK_ROW', 'PULL_H', 4, 90, 'BACKPACK_ROW_SINGLE'),
           S.alt('BACKPACK_OVERHEAD_PRESS', 'PUSH_V', 3, 90, 'BOTTLE_LATERAL_RAISE'), S.alt('BAND_STRAIGHT_ARM_PULLDOWN', 'PULL_V', 3, 60, 'TOWEL_PULLDOWN'),
           S.ex('MAIN', 'BAND_REVERSE_FLY', 3, 60, 'REVERSE_SNOW_ANGEL'), S.alt('BACKPACK_TRICEPS_OVERHEAD', 'TRICEPS', 3, 60, 'BAND_TRICEPS_KICKBACK'),
           S.ex('MAIN', 'BOTTLE_HAMMER_CURL', 2, 45, 'BACKPACK_CURL'), S.ex('MAIN', 'PALLOF_PRESS', 2, 45, 'BIRD_DOG'));
@@ -360,7 +360,7 @@ export function resolve(day, levels, equipment, replace = {}) {
     let level = null;
     if (s.chain) {
       level = levels[s.chain];
-      exercise = level && byCode(level.code);
+      exercise = level && ((s.variant && variantFor(level.code, equipment)) || byCode(level.code));
     } else {
       const main = byCode(s.code);
       const fb = s.fallback && byCode(s.fallback);
@@ -371,7 +371,7 @@ export function resolve(day, levels, equipment, replace = {}) {
     const band = exercise.band && level ? { band: level.band, steps: level.steps } : null;
     let item = {
       block: s.block, exercise, sets: s.sets, min: s.min ?? exercise.min, max: s.max ?? exercise.max,
-      rest: s.rest, work: s.work ?? null, note: s.note ?? null, chain: s.chain ?? (level ? exercise.chain : null), ...band,
+      rest: s.rest, work: s.work ?? null, note: s.note ?? null, chain: level?.code === exercise.code ? exercise.chain : null, ...band,
     };
     const other = byCode(replace[exercise.code]);
     if (other && hasEquipment(other, equipment)) item = { ...replaceItem(item, other, levels), replaced: exercise.code };

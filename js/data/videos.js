@@ -115,6 +115,12 @@ export default {
   "MINI_BAND_SIDE_WALK": "mini band lateral walk",
   "MINI_BAND_CLAMSHELL": "mini band clamshell",
   "BACKPACK_CALF_RAISE": "weighted calf raise on step at home",
-  "MOUNTAIN_CLIMBER_SLOW": "slow mountain climbers proper form"
+  "MOUNTAIN_CLIMBER_SLOW": "slow mountain climbers proper form",
+  "INCLINE_PUSHUP_HIGH_CLOSE": "close grip incline push up counter",
+  "INCLINE_PUSHUP_BENCH_WIDE": "wide grip incline push up bench",
+  "INCLINE_PUSHUP_BENCH_PAUSE": "pause incline push up",
+  "PUSHUP_WIDE": "wide grip push up proper form",
+  "PUSHUP_PAUSE": "pause push up proper form",
+  "T_PUSHUP": "t push up proper form"
 }
 ;
