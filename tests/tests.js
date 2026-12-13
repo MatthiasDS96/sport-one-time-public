@@ -461,7 +461,7 @@ test('datums', () => {
 
 // ================= training =================
 import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
-import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment } from '../js/training/catalog.js';
+import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment, alternatives } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
 
@@ -881,6 +881,32 @@ test('houding: oefeningen bestaan, met dosis, niets aan een deur hangen of met r
     ok(!ex || !ex.equipment.some((x) => /BAR|TABLE/.test(x)), `materiaal ${e.code}`);
     ok(!/hang|rekstok|tafel|deurkader/i.test(`${e.how || ''} ${ex?.name || ''}`), `geen hangen: ${e.code || e.name}`);
   }
+});
+
+test('training: boven/onder A en B, alternatieven, vast vervangen', () => {
+  const gear = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH', 'MINI_BAND', 'BACKPACK', 'BOTTLES'];
+  const levels = initialLevels('BEGINNER', gear);
+  const day = (workout, variant) => ({ date: '2026-12-14', week: 2, phase: 2, type: 'STRENGTH', workout, variant, finisher: { rounds: 0 } });
+  const codes = (w) => w.items.filter((i) => i.block === 'MAIN').map((i) => i.exercise.code);
+  for (const wo of ['UPPER', 'LOWER']) {
+    const a = codes(resolve(day(wo, 'A'), levels, gear)), b = codes(resolve(day(wo, 'B'), levels, gear));
+    ok(b.filter((c) => !a.includes(c)).length >= 5, `${wo}: B heeft andere oefeningen (${b})`);
+    eq(resolve(day(wo, 'B'), levels, gear).title.endsWith(' B'), true);
+  }
+  ok(!EXERCISES.some((e) => e.code === 'BAND_GOOD_MORNING' && e.role), 'good morning (elastiek rond de nek) wordt niet voorgesteld');
+  for (const wo of ['UPPER', 'LOWER', 'FULL_B']) ok(!codes(resolve(day(wo, 'A'), levels, gear)).includes('BAND_GOOD_MORNING'), `${wo}: geen elastiek rond de nek`);
+  // zonder rugzak: de oefening van je niveau
+  const noBag = gear.filter((g) => g !== 'BACKPACK');
+  ok(codes(resolve(day('UPPER', 'B'), initialLevels('BEGINNER', noBag), noBag)).includes(levels.PULL_H.code), 'zonder rugzak terug naar je keten');
+  const alt = alternatives(exByCode(levels.PULL_H.code), gear, levels).map((e) => e.code);
+  ok(alt.includes('BACKPACK_ROW') && !alt.includes(levels.PULL_H.code), `alternatieven roeien: ${alt}`);
+  ok(alternatives(exByCode(levels.PULL_H.code), ['BAND', 'DOOR_ANCHOR'], levels).every((e) => hasEquipment(e, ['BAND', 'DOOR_ANCHOR'])), 'enkel met je materiaal');
+  for (const e of EXERCISES.filter((x) => x.role && x.category === 'ACCESSORY')) {
+    ok(!e.equipment.includes('PULLUP_BAR') && !e.equipment.includes('TABLE'), `${e.code}: geen rekstok/tafel`);
+  }
+  const w = resolve(day('UPPER', 'A'), levels, gear, { [levels.PUSH_H.code]: 'BAND_CHEST_PRESS' });
+  const it = w.items.find((i) => i.exercise.code === 'BAND_CHEST_PRESS');
+  ok(it && it.replaced === levels.PUSH_H.code && it.min === exByCode('BAND_CHEST_PRESS').min, 'altijd vervangen');
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

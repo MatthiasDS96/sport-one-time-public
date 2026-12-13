@@ -20,7 +20,10 @@ export const CATEGORIES = {
 };
 
 export const EQUIPMENT = {
-  BAND: 'Weerstandselastiek',
+  BAND: 'Weerstandselastiek met handvatten',
+  MINI_BAND: 'Weerstandsbanden (lus rond voeten/knieën)',
+  BACKPACK: 'Rugzak (met boeken of flessen)',
+  BOTTLES: 'Flessen water van 1 liter',
   DOOR_ANCHOR: 'Deuranker voor elastiek',
   PUNCHING_BAG: 'Bokszak',
   BENCH: 'Bank',
@@ -40,6 +43,7 @@ export const EXERCISES = DATA.exercises.map((j) => ({
   code: j.code,
   name: j.name,
   chain: j.chain || null,
+  role: j.role || j.chain || null, // spiergroep/beweging: wat deze oefening kan vervangen
   category: j.category || (j.chain ? 'STRENGTH' : 'ACCESSORY'),
   level: j.chain ? j.level : 0,
   measure: j.measure || 'REPS',
@@ -122,4 +126,18 @@ export function targetText(exercise) {
   const range = exercise.min === exercise.max ? `${exercise.min}` : `${exercise.min}–${exercise.max}`;
   const unit = { REPS: 'herh.', TIME: 's', ROUNDS: 'rondes', MIN: 'min' }[exercise.measure];
   return `${range} ${unit}${exercise.perSide ? ' per kant' : ''}`;
+}
+
+/**
+ * Oefeningen die `ex` kunnen vervangen (zelfde beweging of spiergroep) met je materiaal: eerst de oefening van je
+ * niveau in die keten en één makkelijkere stap, dan de andere oefeningen met dezelfde rol.
+ */
+export function alternatives(ex, equipment, levels = {}) {
+  const role = ex.role;
+  if (!role) return [];
+  const l = availableLadder(role, equipment);
+  const cur = levels[role] && byCode(levels[role].code);
+  const i = l.findIndex((e) => e.code === (ex.chain ? ex.code : cur?.code));
+  const out = [cur, i > 0 && l[i - 1], ...EXERCISES.filter((e) => e.role === role && !e.chain)];
+  return [...new Map(out.filter((e) => e && e.code !== ex.code && hasEquipment(e, equipment)).map((e) => [e.code, e])).values()];
 }

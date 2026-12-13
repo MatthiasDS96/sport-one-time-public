@@ -461,7 +461,7 @@ export default {
     },
 
     {
-      "code": "BAND_PULL_APART", "name": "Band pull-apart", "category": "ACCESSORY", "min": 15, "max": 20, "band": true,
+      "code": "BAND_PULL_APART", "name": "Band pull-apart", "category": "ACCESSORY", "role": "REAR", "min": 15, "max": 20, "band": true,
       "equipment": ["BAND"],
       "muscles": "Achterste schouders, bovenrug",
       "description": "Hou het elastiek met gestrekte armen voor je op schouderhoogte. Trek het uit elkaar tot het je borst raakt.",
@@ -469,7 +469,7 @@ export default {
       "mistakes": ["Schouders optrekken."]
     },
     {
-      "code": "BAND_FACE_PULL", "name": "Elastiek face pull", "category": "ACCESSORY", "min": 12, "max": 15, "band": true,
+      "code": "BAND_FACE_PULL", "name": "Elastiek face pull", "category": "ACCESSORY", "role": "REAR", "min": 12, "max": 15, "band": true,
       "equipment": ["BAND", "DOOR_ANCHOR"],
       "muscles": "Achterste schouders, rotatorenmanchet, bovenrug",
       "description": "Anker op ooghoogte. Trek het elastiek naar je gezicht met je ellebogen hoog en draai je handen naar buiten (dubbele biceps-pose).",
@@ -477,14 +477,14 @@ export default {
       "mistakes": ["Ellebogen te laag."]
     },
     {
-      "code": "REVERSE_SNOW_ANGEL", "name": "Reverse snow angels", "category": "ACCESSORY", "min": 10, "max": 12,
+      "code": "REVERSE_SNOW_ANGEL", "name": "Reverse snow angels", "category": "ACCESSORY", "role": "REAR", "min": 10, "max": 12,
       "muscles": "Bovenrug, achterste schouders",
       "description": "Lig op je buik, armen langs je zij, voorhoofd net boven de grond. Beweeg je armen boven de grond in een boog naar boven je hoofd en terug.",
       "tips": ["Duimen naar het plafond."],
       "mistakes": ["Armen raken de grond."]
     },
     {
-      "code": "YTW_RAISE", "name": "Y-T-W-heffingen", "category": "ACCESSORY", "min": 8, "max": 10,
+      "code": "YTW_RAISE", "name": "Y-T-W-heffingen", "category": "ACCESSORY", "role": "REAR", "min": 8, "max": 10,
       "equipment": ["BENCH"],
       "muscles": "Onderste trapezius, achterste schouders",
       "description": "Lig met je buik op de bank (of op de vloer). Hef je armen in de vorm van een Y, dan een T, dan een W: telkens 1 s vasthouden.",
@@ -492,14 +492,14 @@ export default {
       "mistakes": ["Hoofd optillen."]
     },
     {
-      "code": "SUPERMAN_HOLD", "name": "Superman hold", "category": "ACCESSORY", "measure": "TIME", "min": 20, "max": 30,
+      "code": "SUPERMAN_HOLD", "name": "Superman hold", "category": "ACCESSORY", "role": "HINGE", "measure": "TIME", "min": 20, "max": 30,
       "muscles": "Onderrug, billen, bovenrug",
       "description": "Lig op je buik en hef armen en benen tegelijk een paar cm van de grond.",
       "tips": ["Kijk naar de grond."],
       "mistakes": ["Nek overstrekken."]
     },
     {
-      "code": "BAND_CURL", "name": "Elastiek biceps curl", "category": "ACCESSORY", "min": 12, "max": 15, "band": true,
+      "code": "BAND_CURL", "name": "Elastiek biceps curl", "category": "ACCESSORY", "role": "BICEPS", "min": 12, "max": 15, "band": true,
       "equipment": ["BAND"],
       "muscles": "Biceps",
       "description": "Sta op het elastiek, grepen in je handen, handpalmen naar voren. Buig je ellebogen en breng je handen naar je schouders.",
@@ -507,7 +507,7 @@ export default {
       "mistakes": ["Zwaaien met je romp."]
     },
     {
-      "code": "BAND_TRICEPS_EXTENSION", "name": "Elastiek triceps pushdown", "category": "ACCESSORY", "min": 12, "max": 15, "band": true,
+      "code": "BAND_TRICEPS_EXTENSION", "name": "Elastiek triceps pushdown", "category": "ACCESSORY", "role": "TRICEPS", "min": 12, "max": 15, "band": true,
       "equipment": ["BAND", "DOOR_ANCHOR"],
       "muscles": "Triceps",
       "description": "Anker bovenaan de deur. Ellebogen tegen je zij, duw de grepen naar beneden tot gestrekte armen.",
@@ -523,14 +523,14 @@ export default {
       "mistakes": ["Rug bol."]
     },
     {
-      "code": "SIDE_PLANK", "name": "Zijplank", "category": "ACCESSORY", "measure": "TIME", "min": 20, "max": 40, "perSide": true,
+      "code": "SIDE_PLANK", "name": "Zijplank", "category": "ACCESSORY", "role": "CORE", "measure": "TIME", "min": 20, "max": 40, "perSide": true,
       "muscles": "Schuine buikspieren",
       "description": "Lig op je zij, steun op je onderarm en de zijkant van je voet. Hef je heupen tot een rechte lijn.",
       "tips": ["Te zwaar: steun op je knie."],
       "mistakes": ["Heup zakt."]
     },
     {
-      "code": "SIDE_PLANK_HIP_DIP", "name": "Zijplank met heupheffing", "category": "ACCESSORY", "min": 8, "max": 12, "perSide": true,
+      "code": "SIDE_PLANK_HIP_DIP", "name": "Zijplank met heupheffing", "category": "ACCESSORY", "role": "CORE", "min": 8, "max": 12, "perSide": true,
       "muscles": "Schuine buikspieren",
       "description": "In zijplank je heup laten zakken tot net boven de grond en terug omhoog duwen.",
       "tips": ["Gecontroleerd, geen schokken."],
@@ -695,6 +695,210 @@ export default {
       "muscles": "Nek, schouderbladheffer",
       "description": "Zit rechtop en hou met je ene hand de zijkant van de bank vast. Draai je hoofd een beetje weg en kijk naar je andere oksel. Leg je vrije hand op je achterhoofd en trek zacht mee naar beneden tot je een rek voelt in je nek en bovenaan je schouderblad.",
       "tips": ["Zacht rekken, nooit pijn.", "Rustig uitademen en je schouder laten zakken."], "mistakes": ["Hard trekken met je hand.", "Je schouder optrekken."]
+    },
+    {
+      "code": "BACKPACK_ROW", "name": "Roeien met rugzak (voorovergebogen)", "category": "ACCESSORY", "role": "PULL_H", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Rug, brede rugspier, achterste schouders, biceps",
+      "description": "Vul je rugzak met boeken of flessen en hou hem met beide handen aan de schouderbanden. Buig voorover vanuit je heupen tot je romp bijna horizontaal is, knieën licht gebogen, rug recht. Trek de rugzak naar je navel en knijp je schouderbladen samen. Laat gecontroleerd zakken.",
+      "tips": ["Alle sets op de bovengrens? Doe er een fles of boek bij.", "Kijk naar de grond een halve meter voor je voeten, zo blijft je nek recht."],
+      "mistakes": ["Rug bol maken.", "Trekken met je armen in plaats van je schouderbladen."]
+    },
+    {
+      "code": "BACKPACK_ROW_SINGLE", "name": "Eenarmig roeien met rugzak op de bank", "category": "ACCESSORY", "role": "PULL_H", "min": 10, "max": 15, "perSide": true,
+      "equipment": ["BACKPACK", "BENCH"],
+      "muscles": "Brede rugspier, rug, achterste schouders, biceps",
+      "description": "Zet je linkerknie en linkerhand op de bank, rechtervoet op de grond. Neem de rugzak aan het handvat in je rechterhand. Trek hem langs je zij naar je heup, elleboog dicht bij je lichaam. Laat langzaam zakken tot je arm gestrekt is.",
+      "tips": ["Denk aan je elleboog naar je broekzak trekken.", "Zwaarder: meer gewicht in de rugzak of 3 tellen laten zakken."],
+      "mistakes": ["Je romp opendraaien om te helpen.", "Schouder optrekken naar je oor."]
+    },
+    {
+      "code": "BAND_STRAIGHT_ARM_PULLDOWN", "name": "Pulldown met gestrekte armen (elastiek)", "category": "ACCESSORY", "role": "PULL_V", "min": 12, "max": 15, "band": true,
+      "equipment": ["BAND", "DOOR_ANCHOR"],
+      "muscles": "Brede rugspier, achterste schouders, core",
+      "description": "Deuranker bovenaan de deur. Neem de handvatten, stap achteruit tot er spanning is en buig licht voorover. Duw met gestrekte armen de handvatten in een boog naar je dijen. Langzaam terug tot je armen boven ooghoogte zijn.",
+      "tips": ["Armen blijven gestrekt, ellebogen licht gebogen.", "Meer spanning: een stap verder van de deur."],
+      "mistakes": ["Ellebogen buigen (dan wordt het een triceps-oefening).", "Holle rug."]
+    },
+    {
+      "code": "TOWEL_PULLDOWN", "name": "Buiklig pulldown met handdoek", "category": "ACCESSORY", "role": "PULL_V", "min": 12, "max": 15,
+      "muscles": "Brede rugspier, bovenrug, achterste schouders",
+      "description": "Lig op je buik en hou een handdoek breed vast met gestrekte armen voor je. Trek de handdoek strak uit elkaar en til je armen en borst een paar centimeter op. Trek de handdoek naar je nek tot je ellebogen naast je ribben zijn, blijf uit elkaar trekken. Terug naar voren.",
+      "tips": ["Hou de handdoek de hele tijd strak gespannen.", "Zwaarder: 2 seconden pauze onderaan."],
+      "mistakes": ["Je hoofd in je nek gooien.", "Handdoek los laten hangen."]
+    },
+    {
+      "code": "BACKPACK_OVERHEAD_PRESS", "name": "Schouderpress met rugzak", "category": "ACCESSORY", "role": "PUSH_V", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Voorste schouders, triceps, bovenrug, core",
+      "description": "Sta rechtop met je voeten op heupbreedte. Hou de rugzak aan de zijkanten vast voor je borst. Duw hem recht omhoog boven je hoofd tot je armen gestrekt zijn en laat gecontroleerd terug zakken tot je kin.",
+      "tips": ["Span je buik en billen aan, dan maak je geen holle rug.", "Te makkelijk? Meer gewicht in de rugzak."],
+      "mistakes": ["Achterover leunen.", "Halve herhalingen."]
+    },
+    {
+      "code": "BOTTLE_LATERAL_RAISE", "name": "Zijwaarts heffen met flessen", "category": "ACCESSORY", "role": "PUSH_V", "min": 12, "max": 20,
+      "equipment": ["BOTTLES"],
+      "muscles": "Schouders, bovenrug",
+      "description": "Sta rechtop met in elke hand een fles van 1 liter. Hef je armen zijwaarts met licht gebogen ellebogen tot schouderhoogte. Laat langzaam zakken in 3 tellen.",
+      "tips": ["Traag werken maakt een lichte fles zwaar.", "Pinken een tikje hoger dan je duimen."],
+      "mistakes": ["Zwaaien met je romp.", "Hoger dan je schouders heffen."]
+    },
+    {
+      "code": "BAND_CHEST_PRESS", "name": "Borstpress met elastiek (deuranker)", "category": "ACCESSORY", "role": "PUSH_H", "min": 12, "max": 15, "band": true,
+      "equipment": ["BAND", "DOOR_ANCHOR"],
+      "muscles": "Borst, voorste schouders, triceps",
+      "description": "Deuranker op borsthoogte, met je rug naar de deur. Neem de handvatten naast je borst, stap naar voren tot er spanning is, één voet voor de andere. Duw de handvatten recht vooruit tot je armen gestrekt zijn en laat langzaam terugkomen.",
+      "tips": ["Meer spanning: een stap verder van de deur.", "Handen komen voor je borst bijna samen."],
+      "mistakes": ["Ellebogen hoog naast je oren.", "Meeleunen met je lichaam."]
+    },
+    {
+      "code": "BOTTLE_FLOOR_PRESS", "name": "Floor press met flessen", "category": "ACCESSORY", "role": "PUSH_H", "min": 15, "max": 20,
+      "equipment": ["BOTTLES"],
+      "muscles": "Borst, triceps, voorste schouders",
+      "description": "Lig op je rug met gebogen knieën, in elke hand een fles van 1 liter boven je borst. Laat je ellebogen zakken tot ze zacht de grond raken (op 45 graden van je lichaam). Duw de flessen terug omhoog en breng ze bovenaan bijna samen.",
+      "tips": ["Lichte flessen: werk traag, 3 tellen omlaag.", "Fijne afwisseling met opdrukken."],
+      "mistakes": ["Ellebogen haaks van je lichaam.", "Met je ellebogen op de grond stuiteren."]
+    },
+    {
+      "code": "BACKPACK_TRICEPS_OVERHEAD", "name": "Triceps boven het hoofd met rugzak", "category": "ACCESSORY", "role": "TRICEPS", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Triceps, schouders, core",
+      "description": "Zit op de bank of sta rechtop. Hou de rugzak met beide handen boven je hoofd. Buig je ellebogen en laat de rugzak achter je hoofd zakken, ellebogen naar voren gericht. Strek je armen terug.",
+      "tips": ["Ellebogen dicht bij je hoofd houden.", "Begin licht: dit voel je snel."],
+      "mistakes": ["Ellebogen naar buiten laten wijken.", "Holle rug."]
+    },
+    {
+      "code": "BAND_TRICEPS_KICKBACK", "name": "Triceps kickback met elastiek", "category": "ACCESSORY", "role": "TRICEPS", "min": 12, "max": 15, "perSide": true, "band": true,
+      "equipment": ["BAND"],
+      "muscles": "Triceps, achterste schouders",
+      "description": "Sta op het midden van het elastiek en buig licht voorover. Neem een handvat, elleboog naast je zij op 90 graden. Strek je arm volledig naar achter en kom langzaam terug. Hou je bovenarm stil.",
+      "tips": ["Bovenaan 1 tel vasthouden.", "Kort het elastiek in voor meer spanning."],
+      "mistakes": ["Je bovenarm laten zwaaien."]
+    },
+    {
+      "code": "BACKPACK_CURL", "name": "Biceps curl met rugzak", "category": "ACCESSORY", "role": "BICEPS", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Biceps, grip",
+      "description": "Sta rechtop en hou de rugzak aan het handvat bovenaan of aan beide schouderbanden, handpalmen naar voor. Buig je ellebogen en breng de rugzak naar je borst. Laat langzaam zakken tot je armen gestrekt zijn.",
+      "tips": ["Ellebogen blijven tegen je zij.", "3 tellen laten zakken."],
+      "mistakes": ["Zwaaien met je rug."]
+    },
+    {
+      "code": "BOTTLE_HAMMER_CURL", "name": "Hamer-curl met flessen", "category": "ACCESSORY", "role": "BICEPS", "min": 15, "max": 20,
+      "equipment": ["BOTTLES"],
+      "muscles": "Biceps, grip",
+      "description": "Sta rechtop met in elke hand een fles van 1 liter, duimen naar voor. Buig je ellebogen tot de flessen aan je schouders zijn, om beurt of samen. Laat in 3 tellen zakken.",
+      "tips": ["Hou de fles bij de hals vast, dan is het zwaarder voor je grip."],
+      "mistakes": ["Ellebogen naar voren laten schuiven."]
+    },
+    {
+      "code": "BAND_REVERSE_FLY", "name": "Reverse fly met elastiek", "category": "ACCESSORY", "role": "REAR", "min": 12, "max": 15, "band": true,
+      "equipment": ["BAND"],
+      "muscles": "Achterste schouders, bovenrug",
+      "description": "Sta op het midden van het elastiek met je voeten op heupbreedte en buig voorover met een rechte rug. Neem de handvatten gekruist (links in rechts, rechts in links). Hef je armen zijwaarts tot schouderhoogte met licht gebogen ellebogen. Langzaam terug.",
+      "tips": ["Denk aan je schouderbladen naar je achterzakken trekken."],
+      "mistakes": ["Schouders optrekken.", "Rug bol maken."]
+    },
+    {
+      "code": "PALLOF_PRESS", "name": "Pallof press met elastiek", "category": "ACCESSORY", "role": "CORE", "min": 10, "max": 12, "perSide": true, "band": true,
+      "equipment": ["BAND", "DOOR_ANCHOR"],
+      "muscles": "Schuine buikspieren, buik, core",
+      "description": "Deuranker op borsthoogte, ga zijwaarts naast de deur staan. Hou beide handvatten tegen je borst en stap weg tot er spanning is. Duw je handen recht vooruit en hou 2 tellen vast zonder te draaien. Terug naar je borst.",
+      "tips": ["Het elastiek wil je draaien: dat tegenhouden is de oefening.", "Knieën licht gebogen, billen aangespannen."],
+      "mistakes": ["Meedraaien met je romp.", "Te snel."]
+    },
+    {
+      "code": "BIRD_DOG", "name": "Bird dog", "category": "ACCESSORY", "role": "CORE", "min": 8, "max": 12, "perSide": true,
+      "muscles": "Core, onderrug, billen, schouders",
+      "description": "Op handen en knieën, handen onder je schouders, knieën onder je heupen. Strek tegelijk je rechterarm naar voor en je linkerbeen naar achter tot ze horizontaal zijn. Hou 2 tellen vast, terug en wissel.",
+      "tips": ["Stel je een glas water op je onderrug voor: niet morsen.", "Zwaarder: met een minibandje rond je voeten."],
+      "mistakes": ["Draaien met je heup.", "Holle rug."]
+    },
+    {
+      "code": "BACKPACK_GOBLET_SQUAT", "name": "Goblet squat met rugzak", "category": "ACCESSORY", "role": "SQUAT", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Dijen, billen, core",
+      "description": "Hou de rugzak tegen je borst met beide armen. Voeten iets breder dan je heupen, tenen licht naar buiten. Zak door je knieën tot je dijen minstens horizontaal zijn, borst omhoog. Duw door je hielen terug omhoog.",
+      "tips": ["Knieën volgen je tenen.", "Alle sets op de bovengrens? Meer gewicht in de rugzak of 3 tellen zakken."],
+      "mistakes": ["Hielen van de grond.", "Knieën naar binnen."]
+    },
+    {
+      "code": "BACKPACK_REVERSE_LUNGE", "name": "Achterwaartse lunge met rugzak", "category": "ACCESSORY", "role": "SQUAT", "min": 8, "max": 12, "perSide": true,
+      "equipment": ["BACKPACK"],
+      "muscles": "Dijen, billen, hamstrings",
+      "description": "Doe de rugzak aan. Stap met één been een grote stap naar achter en zak tot je achterste knie net boven de grond is. Duw met je voorste voet terug naar recht. Eerst alle herhalingen met één been, dan het andere.",
+      "tips": ["Achterwaarts is zachter voor je knieën dan voorwaarts.", "Steun met een hand tegen de muur als je wiebelt."],
+      "mistakes": ["Voorste knie ver voorbij je tenen.", "Romp ver voorover."]
+    },
+    {
+      "code": "STEP_UP", "name": "Step-up op de bank", "category": "ACCESSORY", "role": "SQUAT", "min": 8, "max": 12, "perSide": true,
+      "equipment": ["BENCH"],
+      "muscles": "Dijen, billen",
+      "description": "Zet je volledige voet op de bank. Duw je omhoog met dat been tot je rechtop staat, zonder af te zetten met je onderste voet. Zak gecontroleerd terug. Eerst alle herhalingen met één been.",
+      "tips": ["Zwaarder: met de rugzak op je rug.", "Staat de bank stevig? Eerst testen."],
+      "mistakes": ["Afstoten met je onderste been.", "Knie naar binnen."]
+    },
+    {
+      "code": "WALL_SIT", "name": "Muurzit", "category": "ACCESSORY", "role": "SQUAT", "measure": "TIME", "min": 30, "max": 60,
+      "muscles": "Dijen, billen",
+      "description": "Leun met je rug tegen de muur en schuif naar beneden tot je knieën op 90 graden staan, als op een onzichtbare stoel. Voeten op heupbreedte, knieën boven je enkels. Hou vast.",
+      "tips": ["Zwaarder: met de rugzak op je schoot."],
+      "mistakes": ["Handen op je dijen duwen.", "Te hoog blijven zitten."]
+    },
+    {
+      "code": "BACKPACK_RDL", "name": "Roemeense deadlift met rugzak", "category": "ACCESSORY", "role": "HINGE", "min": 10, "max": 15,
+      "equipment": ["BACKPACK"],
+      "muscles": "Hamstrings, billen, onderrug",
+      "description": "Sta rechtop en hou de rugzak aan de schouderbanden voor je dijen. Knieën licht gebogen. Duw je billen naar achter en laat de rugzak langs je benen zakken tot net onder je knieën, rug recht. Kom omhoog door je heupen naar voren te duwen.",
+      "tips": ["Je voelt het achteraan in je dijen: zo hoort het.", "Vervangt de good morning met het elastiek rond je nek."],
+      "mistakes": ["Rug bol maken.", "Door je knieën zakken zoals bij een squat."]
+    },
+    {
+      "code": "SINGLE_LEG_RDL", "name": "Eenbenige deadlift met fles", "category": "ACCESSORY", "role": "HINGE", "min": 8, "max": 12, "perSide": true,
+      "equipment": ["BOTTLES"],
+      "muscles": "Hamstrings, billen, core",
+      "description": "Sta op je linkerbeen met een fles in je rechterhand. Kantel voorover vanuit je heup terwijl je rechterbeen gestrekt naar achter gaat, tot je romp bijna horizontaal is. Kom gecontroleerd terug. Eerst alle herhalingen, dan wisselen.",
+      "tips": ["Raak de muur met je vrije hand als je evenwicht verliest.", "Heupen blijven recht naar de grond gericht."],
+      "mistakes": ["Heup opendraaien.", "Rug bol maken."]
+    },
+    {
+      "code": "MINI_BAND_GLUTE_BRIDGE", "name": "Bilbrug met band rond de knieën", "category": "ACCESSORY", "role": "HINGE", "min": 12, "max": 20,
+      "equipment": ["MINI_BAND"],
+      "muscles": "Billen, hamstrings",
+      "description": "Doe de weerstandsband net boven je knieën. Lig op je rug, voeten plat op heupbreedte. Duw je knieën licht naar buiten tegen de band en hef je heupen tot je lichaam een rechte lijn vormt. Knijp 2 tellen in je billen en zak.",
+      "tips": ["Zwaarder: de rugzak op je heupen."],
+      "mistakes": ["Knieën naar binnen laten zakken.", "Holle rug bovenaan."]
+    },
+    {
+      "code": "MINI_BAND_SIDE_WALK", "name": "Zijwaarts stappen met weerstandsband", "category": "ACCESSORY", "role": "GLUTE", "min": 10, "max": 15, "perSide": true,
+      "equipment": ["MINI_BAND"],
+      "muscles": "Billen, heupen",
+      "description": "Doe de band rond je enkels (of net boven je knieën). Zak in een halve squat. Stap zijwaarts met kleine passen en hou de band de hele tijd gespannen. Tel de stappen naar één kant, dan terug.",
+      "tips": ["Blijf laag en rechtop.", "Rond je voeten is zwaarder dan rond je knieën."],
+      "mistakes": ["Voeten samen laten komen.", "Wiebelen met je bovenlichaam."]
+    },
+    {
+      "code": "MINI_BAND_CLAMSHELL", "name": "Clamshell met weerstandsband", "category": "ACCESSORY", "role": "GLUTE", "min": 15, "max": 20, "perSide": true,
+      "equipment": ["MINI_BAND"],
+      "muscles": "Billen, heupen",
+      "description": "Lig op je zij met de band net boven je knieën, knieën gebogen en voeten op elkaar. Open je bovenste knie zo ver je kan zonder je heup naar achter te kantelen. 1 tel vasthouden en langzaam sluiten.",
+      "tips": ["Hand op je heup: die mag niet bewegen."],
+      "mistakes": ["Heup naar achter rollen.", "Te snel."]
+    },
+    {
+      "code": "BACKPACK_CALF_RAISE", "name": "Kuitheffen met rugzak", "category": "ACCESSORY", "role": "CALF", "min": 15, "max": 20,
+      "equipment": ["BACKPACK"],
+      "muscles": "Kuiten",
+      "description": "Doe de rugzak aan en ga met je voorvoeten op een trede of de rand van een dik boek staan, hand tegen de muur. Kom zo hoog mogelijk op je tenen, hou 1 tel vast en zak tot je hielen onder de rand komen.",
+      "tips": ["Traag zakken in 3 tellen."],
+      "mistakes": ["Op en neer veren."]
+    },
+    {
+      "code": "MOUNTAIN_CLIMBER_SLOW", "name": "Trage mountain climbers", "category": "ACCESSORY", "role": "CORE", "min": 10, "max": 16, "perSide": true,
+      "muscles": "Buik, heupbuigers, schouders",
+      "description": "Start in de hoge plank op gestrekte armen. Breng rustig je rechterknie naar je borst, terug, en dan links. Hou je heupen laag en stil.",
+      "tips": ["Traag en gecontroleerd: dit is buikwerk, geen sprint.", "Handen op de bank maakt het makkelijker."],
+      "mistakes": ["Billen hoog in de lucht.", "Doorzakken in je onderrug."]
     }
   ]
 }

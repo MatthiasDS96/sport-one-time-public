@@ -194,6 +194,8 @@ const S = {
   chain: (chain, sets, rest) => ({ block: 'MAIN', chain, sets, rest }),
   ex: (block, code, sets, rest, fallback = null) => ({ block, code, fallback, sets, rest }),
   intervals: (block, code, fallback, r, work, rest) => ({ block, code, fallback, sets: r, rest, work }),
+  /** Andere oefening voor dezelfde spieren (B-dag); zonder het materiaal: de oefening van je niveau in `chain`. */
+  alt: (code, chain, sets, rest, fallback = null) => ({ block: 'MAIN', code, fallback, altChain: chain, sets, rest }),
 };
 
 function warmup(list) {
@@ -218,7 +220,8 @@ function basicInPhase1(list, phase) {
   if (phase === 1) list.forEach((s) => { if (s.block === 'MAIN') s.sets = Math.min(s.sets, 3); });
 }
 
-function buildWorkout(code, phase, finisher) {
+/** @param variant 'B' = tweede boven-/onderdag: andere oefeningen voor dezelfde spieren (opdrukken en squat blijven voor de progressie). */
+function buildWorkout(code, phase, finisher, variant) {
   const s = [];
   let description;
   switch (code) {
@@ -234,7 +237,7 @@ function buildWorkout(code, phase, finisher) {
       warmup(s);
       s.push(S.chain('PUSH_H', 3, 90), S.chain('PULL_V', 3, 90), S.ex('MAIN', 'BAND_FACE_PULL', 2, 60),
         S.ex('MAIN', phase >= 2 ? 'BULGARIAN_SPLIT_SQUAT' : 'SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'),
-        S.ex('MAIN', 'BAND_GOOD_MORNING', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('TRICEPS', 3, 60),
+        S.ex('MAIN', 'BACKPACK_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('TRICEPS', 3, 60),
         S.ex('MAIN', 'SIDE_PLANK', 2, 45), S.ex('MAIN', 'BAND_CURL', 2, 45));
       heavierInPhase3(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
@@ -247,19 +250,35 @@ function buildWorkout(code, phase, finisher) {
       addFinisher(s, finisher); cooldown(s);
       break;
     case 'UPPER':
-      description = 'Bovenlichaam: duwen, trekken, schouders en armen. Je benen rusten vandaag.';
       warmup(s);
-      s.push(S.chain('PUSH_H', 4, 90), S.chain('PULL_H', 4, 90), S.chain('PUSH_V', 3, 90), S.chain('PULL_V', 3, 90),
-        S.ex('MAIN', 'BAND_FACE_PULL', 3, 60), S.chain('TRICEPS', 3, 60), S.ex('MAIN', 'BAND_CURL', 2, 45),
-        S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      if (variant === 'B') {
+        description = 'Bovenlichaam B: andere oefeningen voor dezelfde spieren (rugzak, flessen, elastiek). Opdrukken blijft voor je progressie.';
+        s.push(S.chain('PUSH_H', 4, 90), S.alt('BACKPACK_ROW', 'PULL_H', 4, 90, 'BACKPACK_ROW_SINGLE'),
+          S.alt('BACKPACK_OVERHEAD_PRESS', 'PUSH_V', 3, 90, 'BOTTLE_LATERAL_RAISE'), S.alt('BAND_STRAIGHT_ARM_PULLDOWN', 'PULL_V', 3, 60, 'TOWEL_PULLDOWN'),
+          S.ex('MAIN', 'BAND_REVERSE_FLY', 3, 60, 'REVERSE_SNOW_ANGEL'), S.alt('BACKPACK_TRICEPS_OVERHEAD', 'TRICEPS', 3, 60, 'BAND_TRICEPS_KICKBACK'),
+          S.ex('MAIN', 'BOTTLE_HAMMER_CURL', 2, 45, 'BACKPACK_CURL'), S.ex('MAIN', 'PALLOF_PRESS', 2, 45, 'BIRD_DOG'));
+      } else {
+        description = 'Bovenlichaam: duwen, trekken, schouders en armen. Je benen rusten vandaag.';
+        s.push(S.chain('PUSH_H', 4, 90), S.chain('PULL_H', 4, 90), S.chain('PUSH_V', 3, 90), S.chain('PULL_V', 3, 90),
+          S.ex('MAIN', 'BAND_FACE_PULL', 3, 60), S.chain('TRICEPS', 3, 60), S.ex('MAIN', 'BAND_CURL', 2, 45),
+          S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      }
       basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'LOWER':
-      description = 'Onderlichaam en core. Je armen rusten vandaag.';
       warmup(s);
-      s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', phase >= 2 ? 'BULGARIAN_SPLIT_SQUAT' : 'SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'),
-        S.chain('HINGE', 3, 90), S.ex('MAIN', 'BAND_GOOD_MORNING', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('CALF', 3, 45),
-        S.chain('CORE', 3, 45), S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      if (variant === 'B') {
+        description = 'Onderlichaam B: andere oefeningen voor dezelfde spieren (rugzak, weerstandsband). De squat blijft voor je progressie.';
+        s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', 'BACKPACK_REVERSE_LUNGE', 3, 90, 'STEP_UP'),
+          S.alt('MINI_BAND_GLUTE_BRIDGE', 'HINGE', 3, 90), S.ex('MAIN', 'SINGLE_LEG_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'),
+          S.ex('MAIN', 'MINI_BAND_SIDE_WALK', 2, 45, 'MINI_BAND_CLAMSHELL'), S.alt('BACKPACK_CALF_RAISE', 'CALF', 3, 45),
+          S.alt('BIRD_DOG', 'CORE', 3, 45));
+      } else {
+        description = 'Onderlichaam en core. Je armen rusten vandaag.';
+        s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', phase >= 2 ? 'BULGARIAN_SPLIT_SQUAT' : 'SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'),
+          S.chain('HINGE', 3, 90), S.ex('MAIN', 'BACKPACK_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('CALF', 3, 45),
+          S.chain('CORE', 3, 45), S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+      }
       basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'BAG':
@@ -316,16 +335,25 @@ function buildWorkout(code, phase, finisher) {
   if (phase === DELOAD_PHASE && code !== 'TEST') {
     s.forEach((x) => { if (x.block === 'MAIN' || x.block === 'CONDITIONING') x.sets = Math.max(1, Math.floor((x.sets + 1) / 2)); });
   }
-  return { code, name: workoutName(code), description, slots: s };
+  const name = variant && SWAP[code] ? `${workoutName(code)} ${variant}` : workoutName(code);
+  return { code, name, description, slots: s };
 }
 
 // ---------------------------------------------------------------- omzetten
+/** Andere oefening op de plaats van een item (zelfde sets en rust; band/stappen van je niveau als het je keten is). */
+export function replaceItem(item, exercise, levels = {}) {
+  const level = exercise.chain && levels[exercise.chain];
+  const band = exercise.band && level ? { band: level.band, steps: level.steps } : { band: undefined, steps: undefined };
+  return { ...item, exercise, min: exercise.min, max: exercise.max, chain: exercise.chain || null, ...band };
+}
+
 /**
  * Zet een geplande dag om naar concrete oefeningen.
  * @param levels { CHAIN: { code, band, steps } }
+ * @param replace { code: andere code } = oefeningen die je altijd vervangt (bv. geen materiaal of last)
  */
-export function resolve(day, levels, equipment) {
-  const t = buildWorkout(day.workout, day.phase, day.finisher);
+export function resolve(day, levels, equipment, replace = {}) {
+  const t = buildWorkout(day.workout, day.phase, day.finisher, day.variant);
   const items = [];
   for (const s of t.slots) {
     let exercise = null;
@@ -337,13 +365,17 @@ export function resolve(day, levels, equipment) {
       const main = byCode(s.code);
       const fb = s.fallback && byCode(s.fallback);
       exercise = (main && hasEquipment(main, equipment) && main) || (fb && hasEquipment(fb, equipment) && fb) || null;
+      if (!exercise && s.altChain) { level = levels[s.altChain]; exercise = level && byCode(level.code); }
     }
     if (!exercise) continue;
     const band = exercise.band && level ? { band: level.band, steps: level.steps } : null;
-    items.push({
+    let item = {
       block: s.block, exercise, sets: s.sets, min: s.min ?? exercise.min, max: s.max ?? exercise.max,
-      rest: s.rest, work: s.work ?? null, note: s.note ?? null, chain: s.chain ?? null, ...band,
-    });
+      rest: s.rest, work: s.work ?? null, note: s.note ?? null, chain: s.chain ?? (level ? exercise.chain : null), ...band,
+    };
+    const other = byCode(replace[exercise.code]);
+    if (other && hasEquipment(other, equipment)) item = { ...replaceItem(item, other, levels), replaced: exercise.code };
+    items.push(item);
   }
   return { date: day.date, code: t.code, title: t.name, description: t.description, type: day.type,
     week: day.week, phase: day.phase, items };

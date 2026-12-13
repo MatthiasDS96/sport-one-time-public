@@ -1,7 +1,8 @@
 // Uitvoermodus: stap voor stap door de training, sets loggen, rusttimer en intervaltimer.
 import { h, icon, ring, progress, choiceSheet } from '../ui.js';
 import * as ts from '../training/training-store.js';
-import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS } from '../training/library.js';
+import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS, replaceItem } from '../training/library.js';
+import { alternatives, byCode, exName, targetText } from '../training/catalog.js';
 import { skippedCard } from './training.js';
 import { bodyMap } from './body.js';
 
@@ -74,13 +75,12 @@ export function renderWorkout(rerender, date) {
   stopTimer();
   const day = ts.dayOn(date);
   if (!day) return h('div', { class: 'page' }, h('p', {}, 'Geen training op deze dag.'));
-  const w = ts.resolveDay(day);
-
   if (!run || run.date !== date) {
     const draft = loadDraft(date);
     run = draft || { date, workout: day.workout, started: new Date().toISOString(), pos: 0, sets: [], values: {},
       phase: 'work', restUntil: null, finished: false };
   }
+  const w = withToday(ts.resolveDay(day));
   run.steps = buildSteps(w);
   keepAwake();
 
@@ -207,6 +207,8 @@ function workScreen(w, step, item, rerender) {
       h('button', { class: 'btn primary wide big-btn', onclick: () => { mark(); next(rerender, item.rest); } }, icon('check'), 'KLAAR'));
   }
   content.push(h('a', { class: 'btn ghost wide', href: `#/oefening/${ex.code}` }, 'Uitleg en video'),
+    isSet && alternatives(ex, ts.training().equipment, ts.training().levels).length
+      ? h('button', { class: 'btn ghost wide', onclick: () => swapSheet(step.idx, item, rerender) }, icon('swap'), 'Andere oefening') : null,
     h('button', { class: 'btn ghost wide', onclick: () => skipSheet(item, rerender) }, 'Oefening overslaan'));
   return shell(w, content, rerender);
 }
@@ -402,4 +404,35 @@ export function renderResult(rerender, date) {
 
 export function leavingWorkout() {
   stopTimer();
+}
+
+/** Vandaag vervangen oefeningen (run.replace = { itemIndex: code }) toepassen. */
+function withToday(w) {
+  const t = ts.training();
+  return { ...w, items: w.items.map((it, i) => (run.replace?.[i] ? replaceItem(it, byCode(run.replace[i]), t.levels) : it)) };
+}
+
+/**
+ * Andere oefening voor dezelfde spieren: kies er een, daarna enkel vandaag of altijd (bv. geen materiaal of last).
+ * Altijd = training.replace; een eerder vast vervangen oefening kan je hier ook terugzetten.
+ */
+function swapSheet(idx, item, rerender) {
+  const t = ts.training();
+  const use = (code, always) => {
+    if (always) { ts.setReplace(item.replaced || item.exercise.code, code === item.replaced ? null : code); delete run.replace?.[idx]; }
+    else run.replace = { ...run.replace, [idx]: code };
+    run.values = {};
+    saveDraft(); rerender();
+  };
+  const ask = (ex) => choiceSheet(ex.name, [
+    { title: 'Enkel vandaag', sub: 'Volgende keer krijg je weer de gewone oefening.', onClick: () => use(ex.code, false) },
+    { title: 'Altijd vervangen', sub: `Voortaan ${ex.name} in de plaats van ${exName(item.replaced || item.exercise.code)}.`, onClick: () => use(ex.code, true) },
+  ]);
+  const back = item.replaced && byCode(item.replaced);
+  choiceSheet('Andere oefening', [
+    back ? { title: `Terug naar ${back.name}`, sub: 'Je vaste vervanging ongedaan maken.', onClick: () => use(back.code, true) } : null,
+    ...alternatives(item.exercise, t.equipment, t.levels).map((ex) => ({
+      title: ex.name, sub: `${targetText(ex)} · ${ex.muscles}`, onClick: () => setTimeout(() => ask(ex), 300),
+    })),
+  ]);
 }

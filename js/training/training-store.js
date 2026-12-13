@@ -4,23 +4,26 @@
 //   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...], days: [0, 2, 4], cardio: [1, 3, 5] (cardiodagen),
 //   plan: { start, created, days: [{ date, week, phase, type, workout, finisher }] },
 //   levels: { CHAIN: { code, band?, steps? } },
+//   replace: { code: andere code } (oefeningen die je altijd vervangt), gear: 2 = rugzak, flessen en lusbanden toegevoegd
 //   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...], kcal? (cardio) } },
 //   activities: [{ id, date, type, intensity, minutes, kcal, replaces }]
 // }
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
 
 const CARDIO_GEAR = ['CROSSTRAINER', 'TREADMILL', 'TRAMPOLINE'];
+const HOME_GEAR = ['MINI_BAND', 'BACKPACK', 'BOTTLES'];
 
 export const DEFAULT_TRAINING = {
   level: 'BEGINNER',
-  equipment: ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH', ...CARDIO_GEAR],
+  equipment: ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH', ...HOME_GEAR, ...CARDIO_GEAR],
   days: [0, 2, 4],
   cardio: [1, 3, 5],
+  gear: 2,
 };
 
 const DAYS_FOR_COUNT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
@@ -36,6 +39,9 @@ export function ensureTraining() {
   const t = s.training;
   const todayIso = today();
   if (t?.plan && planEnd(t.plan) >= todayIso) {
+    if (!t.gear) { // rugzak, flessen en lusbanden (13/12/2026); uit te zetten in Profiel → Materiaal
+      store.update((st) => { st.training.equipment = [...new Set([...st.training.equipment, ...HOME_GEAR])]; st.training.gear = 2; });
+    }
     if (t.plan.layout !== LAYOUT) {
       store.update((st) => {
         const tr = st.training;
@@ -99,10 +105,23 @@ export function trainingDatesBetween(from, to) {
   return (training()?.plan.days || []).filter((d) => d.date >= from && d.date <= to && d.type !== 'CARDIO').map((d) => d.date);
 }
 
+/** Boven-/onderdagen wisselen af tussen A en B (andere oefeningen), geteld over het hele schema. */
+export function variantOf(plan, day) {
+  if (!SWAP[day.workout]) return null;
+  return plan.days.filter((d) => d.workout === day.workout && d.date < day.date).length % 2 ? 'B' : 'A';
+}
+
 export function resolveDay(day) {
   const t = training();
-  return resolve(day, t.levels, t.equipment);
+  return resolve({ ...day, variant: variantOf(t.plan, day) }, t.levels, t.equipment, t.replace);
 }
+
+/** Oefening altijd vervangen door een andere (null = terug naar de oorspronkelijke). */
+export const setReplace = (code, other) => store.update((st) => {
+  const r = { ...st.training.replace };
+  if (other) r[code] = other; else delete r[code];
+  st.training.replace = r;
+});
 
 export function sessionOn(date) {
   return training()?.sessions?.[date] || null;

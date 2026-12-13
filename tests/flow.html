@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 f.onload = async () => {
   const doc = f.contentDocument;
   const log = [];
-  let backed = false, backOk = false;
+  let backed = false, backOk = false, swapped = false, swapOk = false;
   const stepNo = () => Number(doc.querySelector('.wo-title .small')?.textContent.match(/Stap (\d+)/)?.[1]);
   try {
     for (let i = 0; i < 400; i++) {
@@ -29,6 +29,13 @@ f.onload = async () => {
         backed = true; const before = stepNo(); by('Vorige stap').click(); await sleep(50);
         backOk = stepNo() === before - 1 && !!doc.querySelector('.wo-stepper'); log.push('terug'); continue;
       }
+      if (!swapped && by('Andere oefening')) { // één keer een andere oefening kiezen (enkel vandaag)
+        swapped = true; const name = () => doc.querySelector('.wo-name')?.textContent; const before = name();
+        by('Andere oefening').click(); await sleep(400);
+        const pick = () => { const o = doc.querySelector('.sheet-wrap:not(.gone) .option'); o.closest('.sheet-wrap').classList.add('gone'); o.click(); };
+        pick(); await sleep(700); pick(); await sleep(100);
+        swapOk = name() !== before; log.push(`andere oefening: ${before} → ${name()}`); continue;
+      }
       const round = buttons.find((x) => /^(START RONDE|RONDE KLAAR)/.test(x.textContent.trim())); // bokszakrondes echt doorklikken
       const b = by('SET KLAAR') || by('KLAAR') || round || by('Overslaan') || by('Oefening overslaan') || by('START') || by('Stop en bewaar rondes');
       if (!b) throw new Error('Geen knop op stap ' + i + ': ' + doc.body.innerText.slice(0, 200));
@@ -40,7 +47,7 @@ f.onload = async () => {
     const okHash = f.contentWindow.location.hash.startsWith('#/training/klaar/');
     const sets = log.filter((x) => x === 'SET KLAAR').length;
     const rounds = log.filter((x) => x === 'RONDE KLAAR').length;
-    out.textContent = (okHash && text.includes('Opgeslagen') && backOk ? 'FLOW OK' : 'FLOW MISLUKT') +
+    out.textContent = (okHash && text.includes('Opgeslagen') && backOk && swapOk ? 'FLOW OK' : 'FLOW MISLUKT') + ` · ${log.find((x) => x.startsWith('andere')) || 'geen andere oefening'}` +
       ` · terug ${backOk ? 'ok' : 'MISLUKT'} · ${sets} sets gelogd · ${rounds} rondes · ${log.length} klikken\n` + text.slice(0, 400);
   } catch (e) { out.textContent = 'FLOW MISLUKT: ' + e.message; }
 };
