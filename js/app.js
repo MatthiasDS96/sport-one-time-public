@@ -18,6 +18,7 @@ import { renderCalendar } from './views/calendar.js';
 import { renderPosture } from './views/posture.js';
 import { ensureTraining } from './training/training-store.js';
 import { isFree } from './nutrition/food-store.js';
+import { applySwaps } from './nutrition/planner.js';
 
 const TABS = [
   ['vandaag', 'Vandaag', 'today'],
@@ -49,6 +50,7 @@ function render() {
   if (!(route === 'training' && arg === 'doe')) leavingWorkout();
   leavingCalm();
   const hasProfile = !!store.get().profile;
+  applySwaps(store.get().food?.swaps); // vervangen ingrediënten (Recept) gelden overal
   if (hasProfile) ensureTraining();
   let view;
   try {

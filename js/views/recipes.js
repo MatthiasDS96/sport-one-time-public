@@ -1,8 +1,8 @@
-import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn, infoBtn, stepper, listRow } from '../ui.js';
+import { h, icon, chip, nl, toast, foodTabs, back, pageHead, macroTiles, toggleIn, infoBtn, stepper, listRow, sheet, segmented, choices, submit, numInput, decimal } from '../ui.js';
 import * as store from '../store.js';
 import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
-import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan } from '../nutrition/planner.js';
+import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan, swapOptions, swapAmount } from '../nutrition/planner.js';
 import * as fs from '../nutrition/food-store.js';
 import { matchFoods } from '../nutrition/free.js';
 
@@ -27,7 +27,7 @@ const FILTERS = [
 ];
 let activeFilter = 'alles';
 let search = ''; // zoekterm (blijft staan bij terugkeren)
-const recipeText = (r) => `${r.name} ${r.ingredients.map(([id]) => FOODS[id].name).join(' ')}`;
+const recipeText = (r) => `${r.name} ${r.ingredients.map(([id]) => FOODS[id].n).join(' ')}`;
 const toggleCook = (id) => fs.setCook((c) => { c.ids = toggleIn(c.ids, id); });
 const excludedIds = () => store.get().food?.excluded || [];
 
@@ -74,6 +74,58 @@ export function renderRecipes(rerender) {
     grid);
 }
 
+/** Stap met de kookstand (inductie 1–14) in het vet. */
+const stepText = (s) => s.split(/(stand \d+(?:–\d+)?)/).map((p, i) => (i % 2 ? h('b', { class: 'heat' }, p) : p));
+
+/** "± 3 wortels" bij iets dat je in gram afweegt maar ook kan tellen. */
+function pcHint(food, amount) {
+  if (!food.pc || food.unit === 'stuk') return null;
+  const n = Math.round((amount / food.pc[2]) * 2) / 2;
+  return n >= 0.5 ? `± ${nl(n, n % 1 ? 1 : 0)} ${n > 1 ? food.pc[1] : food.pc[0]}` : null;
+}
+
+/** Onderblad bij een ingrediënt: zelf de hoeveelheid ingeven (gram of stuks) en/of vervangen door iets anders. */
+function ingredientSheet(r, ing, i, factor, portions, done) {
+  const { food } = ing;
+  const units = [food.unit !== 'stuk' && ['g', food.unit === 'ml' ? 'ml' : 'gram'],
+    (food.unit === 'stuk' || food.pc) && ['pc', food.unit === 'stuk' ? food.pieces || 'stuks' : food.pc[1]]].filter(Boolean);
+  let unit = units[0][0];
+  const per = () => (unit === 'pc' && food.unit !== 'stuk' ? food.pc[2] : 1); // ingegeven eenheid → gram/ml/stuks van het product
+  const fmt = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  const input = numInput(fmt(ing.amount));
+  const planned = scaledIngredients({ ...r, exact: null }, factor, portions)[i].amount;
+  const custom = fs.recipeAmounts(r.id)[ing.id] != null;
+  const err = h('div', { class: 'error' });
+  const finish = (msg) => { close(); if (msg) toast(msg); done(); };
+  const base = r.base?.[i] || r.ingredients[i];
+  const option = (x) => {
+    const m = recipeMacros({ ...r, exact: null, ingredients: r.ingredients.map((e, j) => (j === i ? [x, swapAmount(base[0], x, base[1])] : e)) }, factor);
+    return { title: FOODS[x].n, sub: `${x === ing.orig ? 'Origineel · ' : ''}${nl(m.kcal)} kcal · ${m.p} g eiwit per portie`,
+      onClick: () => { fs.setSwap(r.id, ing.orig, ing.id, x); finish(`${FOODS[x].n} in de plaats van ${FOODS[ing.id].n}`); } };
+  };
+  const opts = [...(ing.orig !== ing.id ? [ing.orig] : []), ...swapOptions(ing.orig).filter((x) => x !== ing.id)];
+  const best = opts.slice(0, ing.orig !== ing.id ? 4 : 3);
+  const close = sheet(food.n, h('div', { class: 'form' },
+    h('label', {}, `Hoeveel voor ${portions} ${portions === 1 ? 'portie' : 'porties'}?`, input),
+    units.length > 1 ? segmented(units, (v) => v === unit, (v) => {
+      const x = decimal(input.value);
+      if (x > 0) input.value = fmt((x * per()) / (v === 'pc' && food.unit !== 'stuk' ? food.pc[2] : 1));
+      unit = v;
+    }) : null,
+    h('p', { class: 'small muted' }, `Volgens het recept: ${displayAmount(ing.id, planned).qty}${pcHint(food, planned) ? ` (${pcHint(food, planned)})` : ''}. `,
+      'Kcal en eiwit worden berekend met wat je ingeeft (bv. het hele pak van 235 g).'),
+    err,
+    submit('Bewaren', err, () => {
+      const x = decimal(input.value);
+      if (!(x > 0 && x < 10000)) throw new Error('Geef een hoeveelheid in.');
+      fs.setAmount(r.id, ing.id, (x * per()) / portions);
+      finish();
+    }),
+    custom ? h('button', { class: 'btn ghost wide', onclick: () => { fs.setAmount(r.id, ing.id, null); finish(); } }, 'Terug naar de hoeveelheid van het recept') : null,
+    opts.length ? [h('h3', {}, ing.orig !== ing.id ? `Vervangt ${FOODS[ing.orig].n}` : 'Vervangen door'), choices(best.map(option)),
+      opts.length > best.length ? h('details', { class: 'more' }, h('summary', {}, 'Meer keuze'), choices(opts.slice(best.length).map(option))) : null] : null));
+}
+
 export function renderRecipe(rerender, id, query) {
   const r = recipeById(id);
   if (!r) return h('div', { class: 'page' }, back(), h('p', {}, 'Recept niet gevonden.'));
@@ -81,20 +133,28 @@ export function renderRecipe(rerender, id, query) {
   let portions = Number(query.get('n')) || 1;
   const off = excludedIds().includes(r.id);
   const picked = fs.cookList().ids.includes(r.id);
+  const mine = fs.withAmounts(r), custom = mine !== r;
 
   const ingWrap = h('div');
   const portionLabel = h('b', {});
   const draw = () => {
     portionLabel.textContent = `${portions} ${portions === 1 ? 'portie' : 'porties'}`;
-    ingWrap.replaceChildren(h('ul', { class: 'ingredients' }, scaledIngredients(r, factor, portions).map((ing) => {
+    ingWrap.replaceChildren(h('ul', { class: 'ingredients' }, scaledIngredients(mine, factor, portions).map((ing, i) => {
       const d = displayAmount(ing.id, ing.amount);
       const tip = FOODS[ing.id].tip;
-      const opt = r.optional?.includes(ing.id) ? h('span', { class: 'muted small' }, ' (mag minder of weg)') : null;
-      return h('li', {}, h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty), h('span', { class: 'ing-name' }, d.name, opt), tip ? infoBtn(d.name, tip) : null);
+      const own = mine.exact?.[ing.id] != null;
+      const note = [r.optional?.includes(ing.id) && 'mag minder of weg', ing.orig !== ing.id && `i.p.v. ${FOODS[ing.orig].n}`, own && 'zelf ingegeven']
+        .filter(Boolean).join(' · ');
+      const body = [h('span', { class: 'qty' }, d.free ? 'naar smaak' : d.qty, pcHint(ing.food, ing.amount) ? h('span', { class: 'pc' }, pcHint(ing.food, ing.amount)) : null),
+        h('span', { class: 'ing-name' }, d.name, note ? h('span', { class: `small ${own || ing.orig !== ing.id ? 'accent' : 'muted'}` }, ` (${note})`) : null)];
+      return h('li', {}, d.free ? body : h('button', { class: 'ing-btn', onclick: () => ingredientSheet(mine, ing, i, factor, portions, rerender) },
+        body, icon('chevronR', 'muted')), tip ? infoBtn(d.name, tip) : null);
     })));
   };
   const setPortions = (n) => { if (n >= 1 && n <= 8) { portions = n; draw(); } };
   draw();
+  const source = r.source ? h('a', { class: 'btn ghost wide', href: r.source, target: '_blank', rel: 'noopener' }, icon('book'), `Origineel recept (${new URL(r.source).hostname.replace(/^www\./, '')})`)
+    : h('a', { class: 'btn ghost wide', href: `https://www.google.com/search?q=${encodeURIComponent(`recept ${r.name}`)}`, target: '_blank', rel: 'noopener' }, icon('book'), 'Gelijkaardige recepten online');
 
   return h('div', { class: 'page recipe' }, back(),
     h('div', { class: `recipe-hero t-${r.type}` },
@@ -107,15 +167,21 @@ export function renderRecipe(rerender, id, query) {
         r.office ? chip([icon('office', 'tiny'), ' meeneembaar']) : null,
         r.airfryer ? chip([icon('flame', 'tiny'), ' airfryer']) : null,
         r.fresh ? chip('vers koken') : null)),
-    h('div', { class: 'small muted' }, factor !== 1 ? `Per portie, aangepast aan jouw doel (× ${nl(factor, 2)})` : 'Per portie'),
-    macroTiles(recipeMacros(r, factor)),
+    h('div', { class: 'small muted' }, custom ? 'Per portie, met jouw hoeveelheden'
+      : factor !== 1 ? `Per portie, aangepast aan jouw doel (× ${nl(factor, 2)})` : 'Per portie'),
+    macroTiles(recipeMacros(mine, factor)),
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Ingrediënten'),
         stepper(portionLabel, (d) => setPortions(portions + d))),
-      ingWrap),
-    h('div', { class: 'card' }, h('h2', {}, 'Bereiding'), h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, s)))),
+      h('p', { class: 'small muted' }, 'Tik op een ingrediënt om zelf de hoeveelheid in te geven of het te vervangen.'),
+      ingWrap,
+      custom ? h('button', { class: 'btn ghost wide', onclick: () => { fs.resetAmounts(r.id); rerender(); } }, 'Hoeveelheden van het recept terugzetten') : null),
+    h('div', { class: 'card' }, h('h2', {}, 'Bereiding'),
+      h('p', { class: 'small muted' }, 'Stand = je inductievuur: 1 is het laagst, 14 het hoogst.'),
+      h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, stepText(s))))),
     r.tip ? h('div', { class: 'card tip' }, h('b', {}, 'Tip '), r.tip) : null,
     r.stomachTip && fs.foodSettings().stomach ? h('div', { class: 'card tip' }, r.stomachTip) : null,
+    source,
     h('button', { class: 'btn wide', onclick: () => { toggleCook(r.id); rerender(); } },
       icon(picked ? 'x' : 'cart'), picked ? 'Van kooklijst halen' : 'Op kooklijst zetten'),
     h('button', {
@@ -139,5 +205,5 @@ export function renderPrep(monday, when) {
     shared.length ? h('div', { class: 'card' }, h('h2', {}, 'In één keer'), h('ul', { class: 'shared' }, shared.map((s) =>
       h('li', {}, h('b', {}, s.name), ` ${s.parts.join(' + ')}. `, h('span', { class: 'muted' }, s.hint))))) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Werkwijze'), h('ol', { class: 'steps' }, steps.map((s) =>
-      h('li', {}, h('div', { class: 'small muted' }, s.recipe), s.text)))));
+      h('li', {}, h('div', { class: 'small muted' }, s.recipe), stepText(s.text))))));
 }

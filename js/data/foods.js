@@ -8,6 +8,7 @@
 // months: enkel in de winkel (seizoen) in deze maanden → recepten ermee worden enkel dan voorgesteld
 // free: naar smaak, telt niet mee in kcal en wordt niet geschaald
 // tip: welk product je best koopt (getoond bij de boodschappen en in het recept)
+// pc: [enkelvoud, meervoud, gram per stuk] = ook in stuks in te geven op de receptpagina (wortels, schijfjes komkommer)
 
 export const CATEGORIES = [
   ['groenten', 'Groenten & fruit'],
@@ -24,15 +25,15 @@ export const CATEGORIES = [
 
 export const FOODS = {
   // ---------- vlees & vis ----------
-  kipfilet:        { n: 'kipfilet', k: 110, p: 23, c: 0, f: 1.5, unit: 'g', cat: 'vlees' },
-  kippendij:       { n: 'kippendijfilet (zonder vel)', k: 125, p: 19, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
+  kipfilet:        { n: 'kipfilet', k: 110, p: 23, c: 0, f: 1.5, unit: 'g', cat: 'vlees', pc: ['filet', 'filets', 150] },
+  kippendij:       { n: 'kippendijfilet (zonder vel)', k: 125, p: 19, c: 0, f: 5.5, unit: 'g', cat: 'vlees', pc: ['dijfilet', 'dijfilets', 110] },
   kipgehakt:       { n: 'kipgehakt', k: 130, p: 20, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
   rundgehakt:      { n: 'mager rundsgehakt (5% vet)', k: 135, p: 21, c: 0, f: 5.5, unit: 'g', cat: 'vlees' },
-  biefstuk:        { n: 'biefstuk (mager)', k: 125, p: 22, c: 0, f: 4, unit: 'g', cat: 'vlees' },
+  biefstuk:        { n: 'biefstuk (mager)', k: 125, p: 22, c: 0, f: 4, unit: 'g', cat: 'vlees', pc: ['biefstuk', 'biefstukken', 180] },
   varkenshaas:     { n: 'varkenshaasje', k: 120, p: 22, c: 0, f: 3.5, unit: 'g', cat: 'vlees' },
   varkensreepjes:  { n: 'magere varkensreepjes (wok)', k: 130, p: 21, c: 0, f: 5, unit: 'g', cat: 'vlees' },
-  scampi:          { n: 'scampi (gepeld, diepvries)', k: 75, p: 17, c: 0, f: 0.8, unit: 'g', cat: 'diepvries' },
-  kabeljauw:       { n: 'kabeljauwfilet', k: 80, p: 18, c: 0, f: 0.7, unit: 'g', cat: 'vlees' },
+  scampi:          { n: 'scampi (gepeld, diepvries)', k: 75, p: 17, c: 0, f: 0.8, unit: 'g', cat: 'diepvries', pc: ['scampi', 'scampi', 12] },
+  kabeljauw:       { n: 'kabeljauwfilet', k: 80, p: 18, c: 0, f: 0.7, unit: 'g', cat: 'vlees', pc: ['filet', 'filets', 150] },
   hambeleg:        { n: 'magere ham (beleg)', k: 110, p: 19, c: 1, f: 3.5, unit: 'g', cat: 'vlees' },
   kipbeleg:        { n: 'kipfilet (beleg)', k: 105, p: 20, c: 1.5, f: 2, unit: 'g', cat: 'vlees' },
 
@@ -63,6 +64,11 @@ export const FOODS = {
   // ---------- pasta, rijst & wereldkeuken ----------
   rijst:           { n: 'basmatirijst (droog)', k: 355, p: 8, c: 78, f: 0.6, unit: 'g', cat: 'droog' },
   pasta:           { n: 'volkoren pasta (droog)', k: 350, p: 13, c: 65, f: 2.5, unit: 'g', cat: 'droog' },
+  pastawit:        { n: 'gewone pasta (droog)', k: 355, p: 12, c: 71, f: 1.5, unit: 'g', cat: 'droog' },
+  risottorijst:    { n: 'risottorijst (arborio)', k: 350, p: 7, c: 78, f: 0.6, unit: 'g', cat: 'droog' },
+  rijstnoedels:    { n: 'rijstnoedels (droog)', k: 360, p: 6, c: 80, f: 0.6, unit: 'g', cat: 'droog' },
+  gnocchi:         { n: 'gnocchi (koeling)', k: 150, p: 3.5, c: 32, f: 0.4, unit: 'g', cat: 'droog',
+    tip: 'Verse gnocchi uit de koeling (bij de verse pasta), bv. Delhaize of Rana. Kunnen rechtstreeks in de pan.' },
   mie:             { n: 'mie-noedels (droog)', k: 360, p: 11, c: 72, f: 2, unit: 'g', cat: 'droog' },
   kokosmelk:       { n: 'lichte kokosmelk', k: 75, p: 0.8, c: 2, f: 7, unit: 'ml', cat: 'droog' },
   currypasta:      { n: 'gele currypasta', k: 120, p: 2, c: 10, f: 8, unit: 'g', cat: 'droog',
@@ -83,16 +89,19 @@ export const FOODS = {
   maizena:         { n: 'maizena', k: 380, p: 0.3, c: 91, f: 0.1, unit: 'g', cat: 'kruiden', pantry: true },
 
   // ---------- groenten & fruit ----------
-  broccoli:        { n: 'broccoli', k: 34, p: 2.8, c: 4, f: 0.4, unit: 'g', cat: 'groenten' },
-  bloemkool:       { n: 'bloemkool', k: 25, p: 1.9, c: 3, f: 0.3, unit: 'g', cat: 'groenten' },
-  wortel:          { n: 'wortelen', k: 41, p: 0.9, c: 7.6, f: 0.2, unit: 'g', cat: 'groenten' },
-  witteasperges:   { n: 'witte asperges', k: 18, p: 1.9, c: 2, f: 0.1, unit: 'g', cat: 'groenten', months: [4, 5, 6] },
+  broccoli:        { n: 'broccoli', k: 34, p: 2.8, c: 4, f: 0.4, unit: 'g', cat: 'groenten', pc: ['roosje', 'roosjes', 15] },
+  bloemkool:       { n: 'bloemkool', k: 25, p: 1.9, c: 3, f: 0.3, unit: 'g', cat: 'groenten', pc: ['roosje', 'roosjes', 20] },
+  wortel:          { n: 'wortelen', k: 41, p: 0.9, c: 7.6, f: 0.2, unit: 'g', cat: 'groenten', pc: ['wortel', 'wortels', 80] },
+  witteasperges:   { n: 'witte asperges', k: 18, p: 1.9, c: 2, f: 0.1, unit: 'g', cat: 'groenten', months: [4, 5, 6], pc: ['asperge', 'asperges', 60] },
   butternut:       { n: 'butternut', k: 45, p: 1, c: 10, f: 0.1, unit: 'g', cat: 'groenten', months: [9, 10, 11, 12, 1, 2] },
-  courgette:       { n: 'courgette', k: 17, p: 1.2, c: 2.2, f: 0.3, unit: 'g', cat: 'groenten' },
-  komkommer:       { n: 'komkommer', k: 15, p: 0.7, c: 2.6, f: 0.1, unit: 'g', cat: 'groenten' },
-  champignons:     { n: 'champignons', k: 22, p: 3.1, c: 1.6, f: 0.3, unit: 'g', cat: 'groenten' },
-  aardappel:       { n: 'aardappelen (vastkokend)', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
-  krieltjes:       { n: 'krieltjes', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten' },
+  courgette:       { n: 'courgette', k: 17, p: 1.2, c: 2.2, f: 0.3, unit: 'g', cat: 'groenten', pc: ['courgette', 'courgettes', 250] },
+  komkommer:       { n: 'komkommer', k: 15, p: 0.7, c: 2.6, f: 0.1, unit: 'g', cat: 'groenten', pc: ['schijfje', 'schijfjes', 8] },
+  paprika:         { n: 'paprika (rood of geel)', k: 31, p: 1, c: 6, f: 0.3, unit: 'g', cat: 'groenten', pc: ['paprika', "paprika's", 160] },
+  paksoi:          { n: 'paksoi', k: 13, p: 1.5, c: 2.2, f: 0.2, unit: 'g', cat: 'groenten', pc: ['kropje', 'kropjes', 150] },
+  tauge:           { n: 'taugé (sojascheuten)', k: 30, p: 3, c: 4, f: 0.2, unit: 'g', cat: 'groenten' },
+  champignons:     { n: 'champignons', k: 22, p: 3.1, c: 1.6, f: 0.3, unit: 'g', cat: 'groenten', pc: ['champignon', 'champignons', 20] },
+  aardappel:       { n: 'aardappelen (vastkokend)', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten', pc: ['aardappel', 'aardappelen', 150] },
+  krieltjes:       { n: 'krieltjes', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten', pc: ['krieltje', 'krieltjes', 30] },
   citroen:         { n: 'citroen', k: 29, p: 1, c: 9, f: 0.3, unit: 'stuk', pieceG: 100, half: true, cat: 'groenten' },
   lenteui:         { n: 'lente-ui', k: 32, p: 1.8, c: 7, f: 0.2, unit: 'g', cat: 'groenten' },
   banaan:          { n: 'banaan', k: 89, p: 1.1, c: 23, f: 0.3, unit: 'stuk', pieceG: 120, half: true, cat: 'groenten' },
@@ -100,15 +109,17 @@ export const FOODS = {
   mandarijn:       { n: 'mandarijn', k: 53, p: 0.8, c: 13, f: 0.3, unit: 'stuk', pieceG: 70, cat: 'groenten', months: [10, 11, 12, 1, 2, 3] },
   fruit:           { n: 'fruit naar keuze (banaan, appel, mandarijnen)', k: 65, p: 0.8, c: 16, f: 0.2, unit: 'stuk', pieceG: 130, piece: 'stuk', pieces: 'stuks', cat: 'groenten',
     tip: 'Wat je in huis hebt of in promo is, mag gemengd: 1 stuk = 1 banaan, 1 appel of 2 mandarijnen.' },
-  aardbeien:       { n: 'aardbeien', k: 32, p: 0.7, c: 7.7, f: 0.3, unit: 'g', cat: 'groenten' },
+  aardbeien:       { n: 'aardbeien', k: 32, p: 0.7, c: 7.7, f: 0.3, unit: 'g', cat: 'groenten', pc: ['aardbei', 'aardbeien', 15] },
 
   // ---------- diepvries ----------
   spinazie:        { n: 'spinazie (diepvries)', k: 23, p: 2.9, c: 1.4, f: 0.4, unit: 'g', cat: 'diepvries' },
   erwten:          { n: 'erwtjes (diepvries)', k: 81, p: 5.4, c: 10, f: 0.4, unit: 'g', cat: 'diepvries' },
+  boontjes:        { n: 'prinsessenboontjes (diepvries)', k: 31, p: 1.8, c: 4.7, f: 0.1, unit: 'g', cat: 'diepvries' },
   bessen:          { n: 'blauwe bessen (diepvries)', k: 57, p: 0.7, c: 14, f: 0.3, unit: 'g', cat: 'diepvries' },
 
   // ---------- snacks ----------
   noten:           { n: 'ongezouten gemengde noten', k: 620, p: 18, c: 12, f: 55, unit: 'g', cat: 'snacks' },
+  cashew:          { n: 'ongezouten cashewnoten', k: 590, p: 18, c: 27, f: 46, unit: 'g', cat: 'snacks' },
   eiwitreep:       { n: 'proteïnereep (60 g)', k: 340, p: 33, c: 33, f: 12, unit: 'stuk', pieceG: 60, cat: 'snacks',
     tip: 'Minstens 15–20 g eiwit per reep en max. ± 250 kcal (bv. Barebells, Grenade of huismerk). Een gewone mueslireep is geen proteïnereep.' },
 
@@ -120,5 +131,30 @@ export const FOODS = {
   kaneel:          { n: 'kaneel', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'kruiden', pantry: true, free: true },
   nootmuskaat:     { n: 'nootmuskaat', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'kruiden', pantry: true, free: true },
   tijm:            { n: 'tijm en laurier', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'kruiden', pantry: true, free: true },
+  salie:           { n: 'salie (vers of gedroogd)', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'kruiden', pantry: true, free: true },
   peperzout:       { n: 'peper en zout', k: 0, p: 0, c: 0, f: 0, unit: 'g', cat: 'kruiden', pantry: true, free: true },
+};
+
+// Vervangen in een recept (receptpagina): ingrediënten die elkaars rol kunnen overnemen. kcal: zelfde kcal i.p.v.
+// zelfde gewicht (rijst ↔ aardappelen). best: de beste voorstellen per ingrediënt (eerst getoond).
+export const SWAPS = [
+  { ids: ['kipfilet', 'kippendij', 'varkensreepjes', 'varkenshaas', 'biefstuk', 'scampi', 'kabeljauw'] },
+  { ids: ['kipgehakt', 'rundgehakt'] },
+  { ids: ['hambeleg', 'kipbeleg'] },
+  { ids: ['pasta', 'pastawit', 'rijst', 'mie', 'rijstnoedels', 'risottorijst', 'gnocchi', 'aardappel', 'krieltjes'], kcal: true },
+  { ids: ['broccoli', 'boontjes', 'bloemkool', 'courgette', 'paprika', 'wortel', 'champignons', 'paksoi', 'erwten', 'spinazie',
+    'tauge', 'komkommer', 'mais', 'butternut', 'witteasperges', 'appel', 'aardbeien'] },
+  { ids: ['fruit', 'banaan', 'appel', 'mandarijn', 'aardbeien', 'bessen'] },
+  { ids: ['skyr', 'yoghurt'] },
+  { ids: ['kookroom', 'kokosmelk', 'melk'] },
+  { ids: ['noten', 'cashew', 'pindakaas', 'sesam'] },
+  { ids: ['rijstwafel', 'brood'], kcal: true },
+];
+export const SWAP_BEST = {
+  pasta: ['pastawit'], pastawit: ['pasta'], rijst: ['mie', 'pasta'], mie: ['rijstnoedels', 'rijst'], aardappel: ['krieltjes', 'rijst'],
+  krieltjes: ['aardappel', 'rijst'], komkommer: ['paprika', 'wortel', 'appel'], wortel: ['paprika', 'courgette', 'boontjes'],
+  courgette: ['paprika', 'broccoli', 'champignons'], champignons: ['courgette', 'paprika', 'boontjes'], broccoli: ['boontjes', 'bloemkool', 'paksoi'],
+  bloemkool: ['broccoli', 'boontjes', 'courgette'], spinazie: ['paksoi', 'boontjes', 'broccoli'], erwten: ['boontjes', 'mais', 'broccoli'],
+  paprika: ['wortel', 'courgette', 'komkommer'], paksoi: ['spinazie', 'broccoli', 'courgette'], kipfilet: ['kippendij', 'varkensreepjes', 'scampi'],
+  scampi: ['kipfilet', 'kabeljauw'], kabeljauw: ['scampi', 'kipfilet'], cashew: ['noten'], kookroom: ['melk'],
 };

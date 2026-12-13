@@ -1,7 +1,7 @@
 // Weekplanner voor maaltijden: kiest recepten, schaalt porties naar het kcal-doel, verdeelt meal prep
 // over de week en maakt de boodschappenlijst. Pure logica (geen DOM, geen opslag) zodat ze testbaar is.
 
-import { FOODS, CATEGORIES } from '../data/foods.js';
+import { FOODS, CATEGORIES, SWAPS, SWAP_BEST } from '../data/foods.js';
 import { RECIPES, OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { PRICES } from './prices.js';
 import { addDays, dayIndex, month } from '../dates.js';
@@ -80,14 +80,37 @@ function roundMacros(m) {
 /**
  * Ingrediënten van een recept voor `portions` porties, elke portie geschaald met `factor`.
  * Elke portie wordt apart afgerond (zo klopt wat je afweegt met wat er geteld wordt).
+ * `recipe.exact` = { foodId: hoeveelheid per portie } die je zelf ingaf: niet geschaald of afgerond.
+ * `orig` = het ingrediënt uit het oorspronkelijke recept (anders dan `id` als het vervangen is).
  */
 export function scaledIngredients(recipe, factor = 1, portions = 1) {
-  return recipe.ingredients.map(([id, base]) => {
+  return recipe.ingredients.map(([id, base], i) => {
     const food = FOODS[id];
     if (!food) throw new Error(`Onbekend ingrediënt '${id}' in ${recipe.id}`);
-    const perPortion = roundAmount(food, base * (recipe.fixed?.includes(id) ? 1 : factor));
-    return { id, food, amount: perPortion * portions, perPortion };
+    const perPortion = recipe.exact?.[id] ?? roundAmount(food, base * (recipe.fixed?.includes(id) ? 1 : factor));
+    return { id, food, amount: perPortion * portions, perPortion, orig: recipe.base?.[i]?.[0] ?? id };
   });
+}
+
+const swapGroup = (id) => SWAPS.find((g) => g.ids.includes(id));
+
+/** Hoeveelheid van `to` die `amount` van `from` vervangt: zelfde gewicht, of zelfde kcal bij rijst/pasta/aardappelen. */
+export function swapAmount(from, to, amount) {
+  const a = FOODS[from], b = FOODS[to];
+  const g = gramsOf(a, amount) * (swapGroup(from)?.kcal && b.k ? a.k / b.k : 1);
+  return b.unit === 'stuk' ? g / b.pieceG : g;
+}
+
+/** Waarmee je een ingrediënt kan vervangen: eerst de beste voorstellen, dan de rest van de groep. */
+export const swapOptions = (id) => [...new Set([...(SWAP_BEST[id] || []), ...(swapGroup(id)?.ids || [])])].filter((x) => x !== id && FOODS[x]);
+
+/** Vervangingen gelden overal (weekmenu, boodschappen, kcal): swaps = { receptId: { origineel: vervanging } }. */
+export function applySwaps(swaps = {}) {
+  for (const r of RECIPES) {
+    r.base ??= r.ingredients;
+    const sw = swaps[r.id] || {};
+    r.ingredients = r.base.map(([id, a]) => (FOODS[sw[id]] ? [sw[id], swapAmount(id, sw[id], a)] : [id, a]));
+  }
 }
 
 /** Voedingswaarden van één portie. */
@@ -155,7 +178,7 @@ export function displayAmount(id, amount) {
     const big = (Math.round(amount / 100) / 10).toLocaleString('nl-BE');
     return { qty: `${big} ${unit === 'ml' ? 'l' : 'kg'}`, name: food.n };
   }
-  return { qty: `${amount} ${unit}`, name: food.n };
+  return { qty: `${Math.round(amount)} ${unit}`, name: food.n };
 }
 
 function fraction(x) {

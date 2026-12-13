@@ -186,7 +186,7 @@ function stepper(step, d) {
 function portionSheet(r, factor, add) {
   const pc = piecesOf(r, factor);
   let size = 1, n = pc?.n, kcal = pc && (fs.pieceKcal(pc.id) ?? pc.kcal), airfryer = fs.usesAirfryer();
-  const item = () => eatenPortion(r, factor, { size, n, kcal, airfryer });
+  const item = () => eatenPortion(fs.withAmounts(r), factor, { size, n, kcal, airfryer }); // eigen hoeveelheden (Recept) tellen mee
   const preview = h('div', { class: 'big-note' }), err = h('div', { class: 'error' });
   const show = () => { const x = item(); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
   const num = pc && numInput(kcal, 'kcal');

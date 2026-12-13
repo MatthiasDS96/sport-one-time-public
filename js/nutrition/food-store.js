@@ -293,3 +293,24 @@ export const setAirfryer = (on) => store.update((s) => { s.food = { ...s.food, a
 export const cookList = () => ({ ids: [], n: {}, checked: {}, ...store.get().cook });
 export const cookCount = (c, r) => c.n[r.id] ?? cookDays(r);
 export const setCook = (fn) => store.update((s) => { s.cook = cookList(); fn(s.cook); });
+
+// ---- recept aanpassen: vervangen ingrediënten (gelden overal) en eigen hoeveelheden per portie (receptpagina + afvinken)
+const tweak = (key, rid) => store.get().food?.[key]?.[rid] || {};
+export const recipeSwaps = (rid) => tweak('swaps', rid);
+export const recipeAmounts = (rid) => tweak('amounts', rid);
+const setTweak = (key, rid, fn) => store.update((s) => {
+  const all = { ...s.food?.[key] }, cur = { ...all[rid] };
+  fn(cur);
+  if (Object.keys(cur).length) all[rid] = cur; else delete all[rid];
+  s.food = { ...s.food, [key]: all };
+});
+/** Eigen hoeveelheid per portie (null = terug naar het recept). */
+export const setAmount = (rid, id, perPortion) => setTweak('amounts', rid, (a) => { if (perPortion == null) delete a[id]; else a[id] = perPortion; });
+export const resetAmounts = (rid) => setTweak('amounts', rid, (a) => { for (const k in a) delete a[k]; });
+/** `orig` vervangen door `to` (null of orig = terug naar het origineel); eigen hoeveelheden van beide vervallen. */
+export function setSwap(rid, orig, cur, to) {
+  setTweak('amounts', rid, (a) => { delete a[cur]; delete a[to]; });
+  setTweak('swaps', rid, (sw) => { if (!to || to === orig) delete sw[orig]; else sw[orig] = to; });
+}
+/** Recept met je eigen hoeveelheden (voor de voedingswaarden). */
+export const withAmounts = (r) => { const a = recipeAmounts(r.id); return Object.keys(a).length ? { ...r, exact: a } : r; };

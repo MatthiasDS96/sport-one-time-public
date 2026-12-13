@@ -27,6 +27,8 @@ export const PRICES = {
   krieltjes: [1000, 2.99], citroen: [1, 0.49], banaan: [1, 0.3], appel: [1, 0.45], mandarijn: [1, 0.2], fruit: [1, 0.35],
   aardbeien: [250, 2.99], erwten: [1000, 2.49], bessen: [500, 3.99], noten: [200, 3.49], eiwitreep: [1, 1.99],
   olie: [1000, 6.99],
+  pastawit: [500, 0.99], risottorijst: [500, 2.49], rijstnoedels: [250, 1.99], gnocchi: [500, 1.99], paprika: [500, 2.49],
+  paksoi: [300, 1.99], tauge: [200, 0.99], boontjes: [1000, 2.29], cashew: [150, 2.99],
 };
 
 /** Producten die een winkel (meestal) niet heeft. */

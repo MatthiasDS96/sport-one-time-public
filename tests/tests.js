@@ -8,7 +8,7 @@ import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
   shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
-  recipeFoods,
+  recipeFoods, applySwaps, swapAmount, swapOptions,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -132,13 +132,31 @@ test('gekookte eieren horen bij de meal prep', () => {
   ok(!prepSessions({ ...p, prep: 'geen' }).length, 'geen meal prep: vers koken');
 });
 
+test('recept aanpassen: eigen hoeveelheden en vervangen', () => {
+  const r = recipeById('pasta-bolognese');
+  const own = { ...r, exact: { rundgehakt: 117.5 } };
+  eq(scaledIngredients(own, 1.2, 2).find((i) => i.id === 'rundgehakt').amount, 235);
+  eq(displayAmount('rundgehakt', 235).qty, '235 g');
+  ok(recipeMacros(own, 1).kcal < recipeMacros(r, 1).kcal, 'minder gehakt = minder kcal');
+  eq(swapOptions('pasta')[0], 'pastawit');
+  ok(swapOptions('komkommer').slice(0, 3).includes('appel'), 'komkommer → ook fruit');
+  ok(Math.abs(swapAmount('rijst', 'aardappel', 75) * FOODS.aardappel.k - 75 * FOODS.rijst.k) < 1, 'rijst ↔ aardappel: zelfde kcal');
+  eq(swapAmount('komkommer', 'paprika', 80), 80);
+  applySwaps({ 'pasta-bolognese': { pasta: 'pastawit' } });
+  const sw = scaledIngredients(recipeById('pasta-bolognese'));
+  ok(sw.some((i) => i.id === 'pastawit' && i.orig === 'pasta') && !sw.some((i) => i.id === 'pasta'), 'vervangen');
+  applySwaps({});
+  ok(recipeById('pasta-bolognese').ingredients.some(([id]) => id === 'pasta'), 'terugzetten');
+  for (const x of RECIPES) if (x.source) ok(/^https:\/\//.test(x.source), `${x.id}: bron`);
+});
+
 test('meal prep: werkwijze in één keer', () => {
   for (const r of RECIPES.filter((x) => x.type === 'hoofd' && x.mealprep)) {
     ok(r.phases && r.phases.length === r.steps.length && /^[OWSBPA]+$/.test(r.phases), `${r.id}: fases ${r.phases}`);
   }
   const item = (id) => ({ recipe: recipeById(id), batch: { factor: 1 }, portions: 2 });
   const pp = prepPlan({ items: [item('pasta-kip-champignons'), item('butternut-kip')], eggs: 4 });
-  eq(pp.steps.length, 5 + 7 + 1 + 1);
+  eq(pp.steps.length, 6 + 8 + 1 + 1);
   ok(pp.steps[0].text.includes('oven') && pp.steps[1].text.includes('bakplaat'), 'butternut eerst in de oven');
   ok(pp.steps.findIndex((s) => s.recipe === 'Eieren') < pp.steps.findIndex((s) => s.text.startsWith('Bak de kip')), 'eieren bij het water');
   eq(pp.steps.at(-1).recipe, 'Opbergen');

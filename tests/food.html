@@ -103,6 +103,23 @@ f.onload = async () => {
     w.confirm = () => true;
     doc.querySelector('#main .meal .icon-btn').click(); await sleep(350);
     check('product verwijderd', !prod().includes('Banaan groot'), prod().join(', '));
+    // 8. recept: eigen hoeveelheid (hele pak gehakt voor 2 porties) en vervangen
+    w.location.hash = '#/recept/pasta-bolognese?n=2'; await sleep(350);
+    const kcal = () => doc.querySelector('#main .tile-value').textContent;
+    const ings = () => [...doc.querySelectorAll('#main .ingredients li')].map((x) => x.textContent);
+    const k0 = kcal();
+    doc.querySelector('#main .ing-btn').click(); await sleep(350);
+    type(sheet().querySelector('input'), '235');
+    await click('Bewaren', sheet());
+    check('recept: eigen gewicht', ings()[0].startsWith('235 g') && ings()[0].includes('zelf ingegeven') && kcal() !== k0, `${ings()[0]} · ${k0} → ${kcal()}`);
+    doc.querySelectorAll('#main .ing-btn')[1].click(); await sleep(350);
+    const pick = async (t) => { [...sheet().querySelectorAll('button.option')].find((b) => b.querySelector('b').textContent === t).click(); await sleep(350); };
+    await pick('gewone pasta (droog)');
+    check('recept: pasta vervangen', ings()[1].includes('gewone pasta') && ings()[1].includes('i.p.v.'), ings()[1]);
+    await click('Hoeveelheden van het recept terugzetten');
+    doc.querySelectorAll('#main .ing-btn')[1].click(); await sleep(350);
+    await pick('volkoren pasta (droog)');
+    check('recept: terug zoals het was', !ings()[0].includes('zelf') && ings()[1].includes('volkoren'), ings().slice(0, 2).join(' | '));
   } catch (e) { res.push('FOUT ' + e.message); }
   const fails = res.filter((r) => r.startsWith('FOUT')).length;
   out.textContent = `${fails ? `ETEN: ${fails} FOUT` : 'ETEN OK'}\n${res.join('\n')}`;
