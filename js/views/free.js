@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs, decimal, numInput, infoBtn, submit } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, UNITS, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
+import { MEALS, unitsFor, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES, recipeFoods } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -291,7 +291,8 @@ export function foodSheet(date, rerender, extra) {
 function amountForm(food, add) {
   const preview = h('div', { class: 'big-note' });
   const err = h('div', { class: 'error' });
-  let unit = food.u || 'g';
+  const units = unitsFor(food), piece = units.find(([id]) => id === 'stuk');
+  let unit = food.u || (piece ? 'stuk' : 'g');
   let n = food.per ? (unit === 'g' ? food.g : 1) : 1;
   const show = () => { const p = portion(food, n, unit); preview.replaceChildren(h('b', {}, nl(p.kcal)), ` kcal · ${p.p} g eiwit`); };
   const num = numInput(n);
@@ -300,10 +301,10 @@ function amountForm(food, add) {
   const [one, many] = food.count || ['portie', 'porties'];
   const step = (x) => { n = Math.max(d, n + x); show(); return `${String(n).replace('.', ',')} ${n > 1 ? many : one}`; };
   return [h('h3', {}, food.name),
-    food.per ? [h('div', { class: 'label' }, 'Eenheid', segmented(UNITS.map(([id, one]) => [id, id === 'g' ? 'gram' : one]), (x) => unit === x,
-      (x) => { unit = x; n = x === 'g' ? food.g : 1; num.value = String(n); show(); })),
+    food.per ? [h('div', { class: 'label' }, 'Eenheid', segmented(units.map(([id, one]) => [id, id === 'g' ? 'gram' : one]), (x) => unit === x,
+      (x) => { unit = x; n = x === 'g' ? food.g : 1; num.value = String(n); show(); }, !!piece)),
     h('label', {}, 'Hoeveel', num),
-    h('p', { class: 'small muted' }, 'Sneetje ± 35 g, soeplepel ± 15 g, koffielepel ± 5 g.')]
+    h('p', { class: 'small muted' }, `Sneetje ± 35 g, soeplepel ± 15 g, koffielepel ± 5 g${piece ? `, stuk ± ${piece[3]} g (zonder schil)` : ''}.`)]
       : stepper(step, d),
     preview, err,
     submit('Toevoegen', err, () => {

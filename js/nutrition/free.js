@@ -106,15 +106,26 @@ export function fromProduct(hit) {
 }
 
 /** Eenheden voor voedingsmiddelen per 100 g: [id, enkelvoud, meervoud, gram]. */
-export const UNITS = [['g', 'gram', 'gram', 1], ['sneetje', 'sneetje', 'sneetjes', 35], ['soeplepel', 'soeplepel', 'soeplepels', 15],
+const UNITS = [['g', 'gram', 'gram', 1], ['sneetje', 'sneetje', 'sneetjes', 35], ['soeplepel', 'soeplepel', 'soeplepels', 15],
   ['koffielepel', 'koffielepel', 'koffielepels', 5]];
+
+/** Fruit met schil: gram eetbaar per stuk (zonder schil/klokhuis). */
+const PIECES = [[/\bsinaasappel(s|en)?\b|\bappelsien/, 140], [/\b(grapefruit|pompelmoes)/, 200], [/\b(mandarijn|clementine)(en|s)?\b/, 60],
+  [/\b(banaan|bananen)\b/, 120], [/\bappels?\b/, 150], [/\b(peer|peren)\b/, 150], [/\bkiwi(s)?\b/, 75], [/\b(perzik|nectarine)(en|s)?\b/, 130],
+  [/\bmango(s)?\b/, 250], [/\bavocado(s)?\b/, 140], [/\bpruim(en)?\b/, 55]];
+
+/** Eenheden voor dit voedingsmiddel: UNITS, plus 'stuk' bij fruit met schil. */
+export function unitsFor(food) {
+  const hit = PIECES.find(([re]) => re.test(norm(food.name || '')));
+  return hit ? [...UNITS, ['stuk', 'stuk', 'stuks', hit[1]]] : UNITS;
+}
 
 /**
  * Wat je at: portie × voedingsmiddel. Met `per` (100 g) is `amount` het aantal gram (of eenheden van `unit`:
  * sneetje, soeplepel, ...), anders het aantal porties.
  */
 export function portion(food, amount, unit = 'g') {
-  const u = UNITS.find((x) => x[0] === unit) || UNITS[0];
+  const u = unitsFor(food).find((x) => x[0] === unit) || UNITS[0];
   const n = String(amount).replace('.', ',');
   const x = food.per ? (amount * u[3]) / food.per : amount;
   const label = food.per ? `${food.name} · ${n} ${u[0] === 'g' ? 'g' : amount === 1 ? u[1] : u[2]}` : amount === 1 ? food.name : `${food.name} × ${n}`;

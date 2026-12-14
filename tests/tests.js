@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, unitsFor, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -320,6 +320,9 @@ test('vrije modus: zoeken, portie, product per 100 g', () => {
   const mayo = QUICK_FOODS.find((x) => x.name === 'Mayonaise');
   eq([portion(mayo, 2, 'soeplepel').kcal, portion(mayo, 2, 'soeplepel').name], [204, 'Mayonaise · 2 soeplepels']);
   eq(portion(f, 1, 'sneetje').name, 'Granola chocolade (Delhaize) · 1 sneetje');
+  const orange = { name: 'Sinaasappel (Delhaize)', k: 47, p: 1, c: 12, f: 0, per: 100, g: 100 };
+  eq([portion(orange, 2, 'stuk').kcal, portion(orange, 2, 'stuk').name], [132, 'Sinaasappel (Delhaize) · 2 stuks']);
+  eq([unitsFor(orange).at(-1)[0], unitsFor({ name: 'Appelsap' }).some(([id]) => id === 'stuk')], ['stuk', false]);
   eq(fromProduct({ product_name: 'x', nutriments: {} }), null);
 });
 test('vrije modus: ingegeven eten controleren', () => {

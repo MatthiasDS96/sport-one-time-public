@@ -2,6 +2,8 @@
 // ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. count = per stuk (wraps: 1 stuk = 1 portie). Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
 import { EXTRA_FOODS } from './recipes.js';
 
+const PC = ['stuk', 'stuks']; // fruit: per stuk
+
 const OWN = [
   // ontbijt en brood
   { name: '3 boterhammen met choco', k: 500, p: 13, c: 75, f: 17 },
@@ -54,9 +56,13 @@ const OWN = [
   { name: 'Fastfoodmenu (burger, friet, frisdrank)', k: 1100, p: 35, c: 140, f: 45 },
   { name: 'Fried chicken (3 stukken)', k: 750, p: 55, c: 30, f: 45 },
   // tussendoor
-  { name: 'Banaan', k: 105, p: 1, c: 27, f: 0, ok: true, top: true },
-  { name: 'Appel', k: 80, p: 0, c: 21, f: 0, ok: true },
-  { name: 'Mandarijn', k: 35, p: 1, c: 9, f: 0, ok: true, top: true },
+  { name: 'Banaan', k: 105, p: 1, c: 27, f: 0, ok: true, top: true, count: PC },
+  { name: 'Appel', k: 80, p: 0, c: 21, f: 0, ok: true, count: PC },
+  { name: 'Sinaasappel', k: 65, p: 1, c: 15, f: 0, ok: true, count: PC },
+  { name: 'Peer', k: 90, p: 1, c: 23, f: 0, ok: true, count: PC },
+  { name: 'Kiwi', k: 45, p: 1, c: 10, f: 0, ok: true, count: PC },
+  { name: 'Perzik of nectarine', k: 55, p: 1, c: 13, f: 0, ok: true, count: PC },
+  { name: 'Mandarijn', k: 35, p: 1, c: 9, f: 0, ok: true, top: true, count: PC },
   { name: '2 mandarijnen', k: 70, p: 1, c: 18, f: 0, ok: true, top: true },
   { name: 'Handje noten (25 g)', k: 160, p: 5, c: 4, f: 14, ok: true },
   { name: 'Rijstwafel', k: 30, p: 1, c: 7, f: 0, ok: true, top: true },
