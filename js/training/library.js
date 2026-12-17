@@ -459,7 +459,7 @@ export function evaluate(date, sessions, levels, equipment) {
     const best = Math.max(...sets.map((s) => s.value));
     const prevBest = Math.max(-1, ...historyOf(code, sessions, date).flatMap((h) => h.sets.map((s) => s.value)));
     if (prevBest >= 0 && best > prevBest) records.push({ code, name: ex.name, value: best, measure: ex.measure });
-    if (!ex.chain) continue;
+    if (!ex.chain || sets.some((s) => s.light)) continue;   // lichter door een klacht: geen voorstel
     const level = levels[ex.chain];
     if (!level || level.code !== code) continue;
     const s = suggest(ex, level, sets, sessions, date, equipment);
@@ -474,7 +474,7 @@ function suggest(ex, level, sets, sessions, date, equipment) {
   const allLow = sets.every((s) => s.value < ex.min);
   if (allLow) {
     const prev = historyOf(ex.code, sessions, date)[0];
-    if (prev && prev.sets.every((s) => s.value < ex.min)) {
+    if (prev && !prev.sets.some((s) => s.light) && prev.sets.every((s) => s.value < ex.min)) {
       const l = availableLadder(ex.chain, equipment);
       const i = l.findIndex((e) => e.code === ex.code);
       if (i > 0) {

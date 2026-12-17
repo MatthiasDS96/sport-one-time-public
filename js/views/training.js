@@ -6,11 +6,12 @@ import {
   BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS, SKIP_REASONS,
 } from '../training/library.js';
 import { exName } from '../training/catalog.js';
+import { COMPLAINTS, AREAS, complaintName } from '../training/complaints.js';
 import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse } from '../dates.js';
 
 const STATUS = {
   done: ['Gedaan', 'ok'], partial: ['Deels gedaan', 'ok'], skipped: ['Overgeslagen', 'warn'],
-  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], planned: ['Gepland', ''],
+  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], rested: ['Rust door klacht', ''], planned: ['Gepland', ''],
 };
 const statusChip = (st) => h('span', { class: `status ${STATUS[st][1]}` }, STATUS[st][0]);
 const startButton = (date) => h('a', { class: 'btn primary wide', href: `#/training/doe/${date}` }, icon('dumbbell'), 'START TRAINING');
@@ -83,8 +84,9 @@ export function dayCard(day, big = false, rerender = () => {}) {
 export function renderTrainingDay(rerender, date) {
   const day = ts.dayOn(date);
   if (!day) return h('div', { class: 'page' }, back(), h('h1', {}, 'Rustdag'), h('p', { class: 'muted' }, `Op ${longDate(date)} staat geen training gepland.`));
-  const w = ts.resolveDay(day);
   const st = ts.statusOn(date);
+  const open = ts.isOpen(st) && date >= today();
+  const w = open ? ts.withAdvice(ts.resolveDay(day), date) : ts.resolveDay(day);
   const session = ts.sessionOn(date);
   const sub = ts.activityReplacing(date);
   const act = (fn, msg) => () => { fn(); toast(msg); rerender(); };
@@ -106,6 +108,7 @@ export function renderTrainingDay(rerender, date) {
         st !== 'skipped' ? h('button', { class: 'btn ghost', onclick: () => skipSheet(date, rerender) }, 'Overslaan') : null,
         date >= today() && ts.freeDaysToMove(date).length ? h('button', { class: 'btn ghost', onclick: () => moveSheet(date) }, 'Verplaatsen') : null),
       swapButton(day, rerender) || '',
+      open ? complaintsCard(date, day, rerender) : '',
       h('p', { class: 'hint' }, '"Gedaan" vinkt de training af zonder sets in te geven.'));
   } else {
     const info = sub ? `Vervangen door ${ACTIVITIES[sub.type].label.toLowerCase()} (${sub.minutes} min, ± ${nl(sub.kcal)} kcal).`
@@ -121,7 +124,7 @@ export function renderTrainingDay(rerender, date) {
     const items = w.items.filter((i) => i.block === block);
     if (items.length) {
       page.append(h('h2', { class: 'section' }, label), h('div', { class: 'card list-card' }, items.map((i) => listRow(`#/oefening/${i.exercise.code}`,
-        i.exercise.name, [itemTarget(i), i.note, i.band && bandText(i)].filter(Boolean).join(' · ')))));
+        i.exercise.name, [adviceText(i), itemTarget(i), i.note, i.band && bandText(i)].filter(Boolean).join(' · ')))));
     }
   }
   if (day.finisher?.rounds) page.append(h('p', { class: 'hint' }, `Afsluiter: ${finisherText(day.finisher)}`));
@@ -130,8 +133,45 @@ export function renderTrainingDay(rerender, date) {
 }
 
 function skipSheet(date, rerender) {
-  choiceSheet('Training overslaan', ['Ziek', 'Geen tijd', 'Spierpijn / blessure', 'Op reis', 'Andere reden']
-    .map((r) => ({ title: r, onClick: () => { ts.skip(date, r); rerender(); } })));
+  const rest = 'Telt als rust, niet als gemist';
+  choiceSheet('Training overslaan', [['Ziek', rest], ['Spierpijn of blessure', rest], ['Andere klacht', rest], ['Geen tijd'], ['Op reis'], ['Andere reden']]
+    .map(([r, sub]) => ({ title: r, sub, onClick: () => { ts.skip(date, r); rerender(); } })));
+}
+
+/** "Liever overslaan (reden)" of "Lichter (reden)" bij een oefening met advies door een klacht. */
+export const adviceText = (item) => (item.advice ? `${item.advice.effect === 'skip' ? 'Liever overslaan' : 'Lichter'} (${item.advice.why})` : '');
+
+/** Klacht aanduiden in 2 tikken: soort, dan plek (bekkenbodem → eigen pagina). */
+export function complaintSheet(rerender) {
+  const save = (kind, area) => { ts.addComplaint(kind, area); toast('Je volgende training houdt hier rekening mee'); rerender(); };
+  const areas = (kind) => setTimeout(() => choiceSheet(COMPLAINTS[kind].title,
+    Object.entries(AREAS).map(([area, a]) => ({ title: a.title, onClick: () => save(kind, area) }))), 300);
+  choiceSheet('Last van iets?', [
+    ...Object.entries(COMPLAINTS).map(([kind, c]) => ({ title: c.title, sub: c.sub, onClick: () => (kind === 'sick' ? save(kind) : areas(kind)) })),
+    { title: 'Bekkenbodem', sub: 'Druk, aandrang of steken', onClick: () => { location.hash = '#/bekkenbodem'; } },
+  ]);
+}
+
+/** Klachten op `date`: wat de training aanpast, "Weer goed" per klacht, rustdag bij ziekte. day = trainingsdag of null. */
+export function complaintsCard(date, day, rerender) {
+  const cs = ts.complaintsOn(date);
+  if (!cs.length) return h('button', { class: 'btn ghost wide', onclick: () => complaintSheet(rerender) }, icon('heart'), 'Last van iets?');
+  const open = day && ts.isOpen(ts.statusOn(date));
+  const items = open ? ts.withAdvice(ts.resolveDay(day), date).items.filter((i) => i.advice) : [];
+  const nSkip = items.filter((i) => i.advice.effect === 'skip').length, nLight = items.length - nSkip;
+  const changed = [nSkip && `${nSkip} ${nSkip === 1 ? 'oefening' : 'oefeningen'} overslaan`, nLight && `${nLight} lichter`].filter(Boolean);
+  const gone = (c) => h('button', {
+    class: 'btn ghost small',
+    onclick: () => { if (c.kind === 'pelvic') location.hash = '#/bekkenbodem'; else { ts.endComplaint(c.id); toast('Fijn!'); rerender(); } },
+  }, c.kind === 'pelvic' ? 'Bekijken' : 'Weer goed');
+  return h('div', { class: 'card tip' },
+    h('h2', {}, 'Rekening houden met'),
+    cs.map((c) => h('div', { class: 'fact' }, h('span', {}, complaintName(c), c.until ? h('span', { class: 'muted small' }, ` · t.e.m. ${shortDate(c.until)}`) : null), gone(c))),
+    changed.length ? h('p', { class: 'small' }, `Training aangepast: ${changed.join(', ')}. Je ziet het bij elke oefening.`) : null,
+    open && cs.some((c) => c.kind === 'sick')
+      ? h('button', { class: 'btn primary wide', onclick: () => { ts.skip(date, 'Ziek'); toast('Rustdag, beterschap!'); rerender(); } }, 'Rustdag nemen') : null,
+    h('p', { class: 'small muted' }, 'Overslaan of lichter trainen door een klacht telt niet als gemist. Je eetbudget blijft gelijk: je trainingen zitten verspreid over de week in je dagdoel.'),
+    h('button', { class: 'btn ghost wide', onclick: () => complaintSheet(rerender) }, icon('plus'), 'Nog iets'));
 }
 
 function moveSheet(date) {

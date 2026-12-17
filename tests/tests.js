@@ -924,6 +924,52 @@ test('training: boven/onder A en B, alternatieven, vast vervangen', () => {
   const it = w.items.find((i) => i.exercise.code === 'BAND_CHEST_PRESS');
   ok(it && it.replaced === levels.PUSH_H.code && it.min === exByCode('BAND_CHEST_PRESS').min, 'altijd vervangen');
 });
+
+import { activeComplaints, adviceFor, newComplaint, lighter, complaintName, REST_REASONS } from '../js/training/complaints.js';
+import { estimate, ESTIMATE_KINDS } from '../js/nutrition/free.js';
+test('klachten: overslaan of lichter per oefening, bekkenbodem, duur', () => {
+  const sore = newComplaint('sore', 'legs', '2026-12-17');
+  eq([sore.until, complaintName(sore)], ['2026-12-18', 'Spierpijn · benen of billen']);
+  eq(activeComplaints([sore], '2026-12-19'), []);
+  eq(activeComplaints([sore], '2026-12-18', { rest: false, gentle: true }).map((c) => c.kind), ['sore', 'pelvic']);
+  const ex = (code) => exByCode(code);
+  eq(adviceFor(ex('SQUAT'), [sore])?.effect, 'light');
+  eq(adviceFor(ex('INCLINE_PUSHUP_BENCH'), [sore]), null);
+  const strain = newComplaint('strain', 'arms', '2026-12-17');
+  eq(adviceFor(ex('BAND_ROW_SEATED'), [strain])?.effect, 'light', 'rug als hoofdspier, armen helpen');
+  ok(EXERCISES.some((e) => e.chain === 'TRICEPS' && adviceFor(e, [strain])?.effect === 'skip'), 'triceps overslaan bij verrekte arm');
+  eq(adviceFor(ex('SQUAT_JUMP'), [newComplaint('strain', 'knee', '2026-12-17')])?.effect, 'skip');
+  const pelvic = [{ kind: 'pelvic' }];
+  eq([adviceFor(ex('JUMPING_JACKS'), pelvic)?.effect, adviceFor(ex('BAG_ROUNDS'), pelvic)?.effect, adviceFor(ex('SQUAT'), pelvic)], ['skip', 'light', null]);
+  eq(adviceFor(ex('SQUAT'), [newComplaint('sick', null, '2026-12-17')])?.effect, 'skip');
+  eq([lighter({ sets: 3 }).sets, lighter({ sets: 1 }).sets], [2, 1]);
+  ok(REST_REASONS.includes('Ziek'), 'ziek = rust');
+});
+
+test('weekevaluatie en kalender: rust door klacht telt niet als gemist', () => {
+  const r = weekReview({ today: '2026-12-06', target: { protein: 130, proteinMin: 115 }, activities: [], food: [],
+    trainings: [{ date: '2026-11-30', status: 'done' }, { date: '2026-12-02', status: 'rested' }, { date: '2026-12-04', status: 'done' }] });
+  eq([r.stats.done, r.stats.planned], [2, 2]);
+  ok(r.wins.some((w) => w.includes('rustdag')) && !r.tips.some((t) => t.includes('gemist')), 'geen gemist-tip');
+  eq(monthStats([{ date: '2026-12-02', training: 'rested' }], '2026-12-06').planned, 0);
+});
+
+test('evaluatie: lichtere sets door een klacht geven geen stap terug', () => {
+  const sets = (light) => [1, 2].map((set) => ({ code: 'SQUAT', block: 'MAIN', set, value: 2, targetMax: 15, ...(light ? { light: true } : {}) }));
+  const sessions = { '2026-12-01': { sets: sets(false) }, '2026-12-03': { sets: sets(true) } };
+  const levels = { SQUAT: { code: 'SQUAT' } };
+  eq(evaluate('2026-12-03', sessions, levels, ['BAND']).suggestions, []);
+});
+
+test('eten schatten: soort, grootte en extra', () => {
+  eq(estimate('coffee'), { name: 'Warme drank (schatting)', kcal: 180, p: 8 });
+  const latte = estimate('coffee', 1, ['cream', 'choc']);
+  ok(latte.kcal >= 350 && latte.kcal <= 420 && latte.name.includes('slagroom'), latte.name);
+  const burger = estimate('bun', 1.4, ['sauce']);
+  ok(burger.kcal > 900 && burger.p >= 35 && burger.name.includes('groot'), burger.name);
+  ok(Object.values(ESTIMATE_KINDS).every((k) => k.k > 0 && k.title), 'alle soorten');
+  ok(QUICK_FOODS.some((f) => f.name.startsWith('Hamburger van een kraam')), 'kerstmarkt in de lijst');
+});
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =
   `${results.join('\n')}\n\n${failed ? `${failed} MISLUKT` : `ALLE ${results.length} TESTS OK`}`;

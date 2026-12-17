@@ -1,6 +1,7 @@
 // Weekevaluatie: wat ging goed en wat kan beter (pure logica, zonder DOM of opslag).
 import { SNACK_MAX, fatGrams } from './nutrition/free.js';
 import { exName } from './training/catalog.js';
+import { EXCUSED } from './training/complaints.js';
 import { signedKg } from './measure.js';
 
 export const OVER = 1.1;   // tot 10 % boven het doel telt nog als "rond je doel" (kcal zijn schattingen)
@@ -34,7 +35,7 @@ export function proteinIdea(gap) {
 export function weekReview(w) {
   const wins = [], tips = [];
   // ---- training
-  const past = w.trainings.filter((t) => t.status !== 'planned' && t.status !== 'optional');   // cardio niet gedaan telt niet
+  const past = w.trainings.filter((t) => t.status !== 'planned' && !EXCUSED.includes(t.status));   // cardio niet gedaan of rust door klacht telt niet
   const done = past.filter((t) => ['done', 'partial', 'substituted'].includes(t.status)).length;
   const missed = past.length - done;
   const skipped = w.trainings.flatMap((t) => (t.skipped || []).map((s) => ({ ...s, date: t.date })));
@@ -45,6 +46,8 @@ export function weekReview(w) {
 
   if (past.length && done === past.length) wins.push(`Alle ${n(done, 'training', 'trainingen')} gedaan.`);
   else if (done) wins.push(`${done} van ${n(past.length, 'training', 'trainingen')} gedaan.`);
+  const rested = w.trainings.filter((t) => t.status === 'rested').length;
+  if (rested) wins.push(`${n(rested, 'rustdag', 'rustdagen')} door een klacht: goed dat je naar je lichaam luisterde. Telt niet als gemist en je eetbudget blijft gelijk.`);
   if (missed) tips.push(`${n(missed, 'training', 'trainingen')} gemist of overgeslagen. Kies een vast moment (bv. meteen na het werk) en verplaats een training liever dan ze te laten vallen.`);
   if (records) wins.push(`${n(records, 'nieuw record', 'nieuwe records')}: je wordt sterker.`);
   if (extraMin >= 60) wins.push(`${extraMin} minuten extra bewogen (wandelen, sport).`);

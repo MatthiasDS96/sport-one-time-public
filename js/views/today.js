@@ -6,7 +6,7 @@ import { OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
-import { dayCard, activitySheet } from './training.js';
+import { dayCard, activitySheet, complaintsCard } from './training.js';
 import { freeFood, foodSheet, editSheet, proteinParts, eatMeal } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicRow } from './calm.js';
@@ -45,6 +45,7 @@ export function renderToday(rerender, dateParam) {
   page.append(h('h2', { class: 'section first' }, 'Training'),
     tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
       h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
+    date === today() ? complaintsCard(date, tday, rerender) : null,
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),

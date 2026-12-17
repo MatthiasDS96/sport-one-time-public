@@ -6,7 +6,8 @@
 //   levels: { CHAIN: { code, band?, steps? } },
 //   replace: { code: andere code } (oefeningen die je altijd vervangt), gear: 2 = rugzak, flessen en lusbanden toegevoegd
 //   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...], kcal? (cardio) } },
-//   activities: [{ id, date, type, intensity, minutes, kcal, replaces }]
+//   activities: [{ id, date, type, intensity, minutes, kcal, replaces }],
+//   complaints: [{ id, kind, area?, date, until }] (spierpijn, verrekt, ziek; zie complaints.js)
 // }
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
@@ -14,6 +15,8 @@ import {
   createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf } from '../dates.js';
+import { activeComplaints, adviceFor, lighter, newComplaint, REST_REASONS, EXCUSED } from './complaints.js';
+import { pelvicStatus } from '../calm/calm.js';
 
 const CARDIO_GEAR = ['CROSSTRAINER', 'TREADMILL', 'TRAMPOLINE'];
 const HOME_GEAR = ['MINI_BAND', 'BACKPACK', 'BOTTLES'];
@@ -134,22 +137,26 @@ export function activityReplacing(date) {
 /**
  * 'done' | 'partial' | 'skipped' | 'substituted' | 'missed' | 'planned' | null (geen training)
  * | 'optional' (cardio gemist of overgeslagen: cardio is optioneel en telt dan niet mee)
+ * | 'rested' (overgeslagen door ziekte of een klacht: telt niet als gemist)
  */
 export function statusOn(date) {
   const day = dayOn(date);
   if (!day) return null;
   if (activityReplacing(date)) return 'substituted';
   const s = sessionOn(date);
+  if (s?.status === 'SKIPPED' && REST_REASONS.includes(s.notes)) return 'rested';
   const st = s ? { COMPLETED: 'done', PARTIAL: 'partial', SKIPPED: 'skipped' }[s.status] || 'done' : date < today() ? 'missed' : 'planned';
   return day.type === 'CARDIO' && (st === 'missed' || st === 'skipped') ? 'optional' : st;
 }
 
 /** Training nog te doen (gepland, gemist, overgeslagen of optioneel)? */
-export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional'].includes(status);
+export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional', 'rested'].includes(status);
 /** Telt als gedaan (ook deels of vervangen door een andere sport)? */
 export const isDone = (status) => status === 'done' || status === 'partial' || status === 'substituted';
-/** Telt mee in "x/y deze week": krachttrainingen, cardio enkel als je ze deed. */
-export const counts = (day) => day.type !== 'CARDIO' || isDone(statusOn(day.date));
+/** Telt niet als gemist: cardio niet gedaan, of rust door ziekte of een klacht. */
+export const isExcused = (status) => EXCUSED.includes(status);
+/** Telt mee in "x/y deze week": krachttrainingen (niet bij rust door een klacht), cardio enkel als je ze deed. */
+export const counts = (day) => { const st = statusOn(day.date); return day.type === 'CARDIO' ? isDone(st) : st !== 'rested'; };
 
 /**
  * Bewaart een uitgevoerde training.
@@ -278,7 +285,7 @@ export function streak() {
   for (const d of past) {
     const s = statusOn(d.date);
     if (isDone(s)) n++;
-    else if (s === 'planned' || s === 'optional') continue; // vandaag nog niet gedaan, of cardio niet gedaan
+    else if (s === 'planned' || isExcused(s)) continue; // vandaag nog niet gedaan, cardio niet gedaan of rust door klacht
     else break;
   }
   return n;
@@ -291,4 +298,34 @@ const burn = (day, w, sets) => (day?.type === 'CARDIO' ? { kcal: cardioBurn(w, s
 export function movementOn(date) {
   const kcal = sessionOn(date)?.kcal;
   return [...activitiesOn(date), ...(kcal ? [{ kcal, replaces: null }] : [])];
+}
+
+// ---------------------------------------------------------------- klachten
+/** Klachten die op `date` gelden, ook de bekkenbodem (rustdagen of rustig heropbouwen). */
+export function complaintsOn(date = today()) {
+  const s = store.get();
+  return activeComplaints(s.training?.complaints, date, pelvicStatus(s.calm || [], date, s.pelvicRest));
+}
+
+/** Klacht aanduiden (zelfde soort + plek vervangt de vorige). */
+export function addComplaint(kind, area = null, date = today()) {
+  const c = newComplaint(kind, area, date);
+  store.update((st) => { st.training.complaints = [...(st.training.complaints || []).filter((x) => x.id !== c.id && x.until >= date), c]; });
+}
+
+/** "Weer goed": de klacht geldt niet meer vanaf vandaag. */
+export const endComplaint = (id) => store.update((st) => {
+  st.training.complaints = (st.training.complaints || []).filter((x) => x.id !== id);
+});
+
+/** Training met advies per oefening (item.advice); lichter = 1 set minder (enkel oefeningen met sets). */
+export function withAdvice(w, date) {
+  const cs = complaintsOn(date);
+  if (!cs.length) return w;
+  return { ...w, items: w.items.map((it) => {
+    const advice = adviceFor(it.exercise, cs);
+    if (!advice) return it;
+    const light = advice.effect === 'light' && it.work == null && it.sets > 1;
+    return { ...(light ? lighter(it) : it), advice };
+  }) };
 }

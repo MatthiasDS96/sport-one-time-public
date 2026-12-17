@@ -83,6 +83,18 @@ const OWN = [
   { name: 'Proteïnedrink (flesje 250 ml)', k: 150, p: 25, c: 10, f: 2, ok: true },
   { name: 'Kalkoenfilet (3 sneetjes, 60 g)', k: 65, p: 13, c: 1, f: 1, ok: true },
   { name: 'Grijze garnalen (100 g)', k: 95, p: 20, c: 0, f: 1, ok: true },
+  // kerstmarkt, kermis, frituur (ruim geschat)
+  { name: 'Hamburger van een kraam (broodje, saus)', k: 650, p: 30, c: 45, f: 38 },
+  { name: 'Braadworst met brood', k: 480, p: 18, c: 35, f: 30 },
+  { name: 'Raclettebroodje', k: 550, p: 22, c: 45, f: 31 },
+  { name: 'Tartiflette (bakje)', k: 650, p: 22, c: 45, f: 42 },
+  { name: 'Frietjes met mayonaise (middelgroot pak)', k: 650, p: 7, c: 65, f: 40 },
+  { name: 'Smoutebollen (10 stuks)', k: 480, p: 7, c: 60, f: 23 },
+  { name: 'Wafel met slagroom', k: 480, p: 6, c: 52, f: 27 },
+  { name: 'Crêpe met suiker', k: 260, p: 6, c: 40, f: 8 },
+  { name: 'Latte met slagroom en chocolade', k: 380, p: 9, c: 38, f: 21 },
+  { name: 'Warme chocomelk met slagroom', k: 370, p: 10, c: 42, f: 18 },
+  { name: 'Glühwein (beker)', k: 200, p: 0, c: 22, f: 0 },
   // drank
   { name: 'Cola (33 cl)', k: 140, p: 0, c: 35, f: 0 },
   { name: 'Cola zero (33 cl)', k: 1, p: 0, c: 0, f: 0 },

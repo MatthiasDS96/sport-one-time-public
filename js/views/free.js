@@ -1,8 +1,8 @@
 // Vrije modus: eten zelf ingeven t.o.v. een dagbudget; het weekmenu blijft als voorstel.
-import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs, decimal, numInput, infoBtn, submit } from '../ui.js';
+import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs, decimal, numInput, infoBtn, submit, toggleIn } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, unitsFor, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips } from '../nutrition/free.js';
+import { MEALS, unitsFor, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips, estimate, ESTIMATE_KINDS, ESTIMATE_SIZES, ESTIMATE_EXTRAS } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES, recipeFoods } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -268,7 +268,8 @@ export function foodSheet(date, rerender, extra) {
       h('div', { class: 'label' }, q ? `${found.length ? '' : 'Niets gevonden in de lijst. '}` : 'Veel gegeten', choices((found || QUICK_FOODS).map(option))),
       h('div', { class: 'btn-row' },
         q.length >= 2 ? h('button', { class: 'btn ghost', onclick: () => online(q) }, icon('search'), 'Online zoeken') : null,
-        h('button', { class: 'btn ghost', onclick: () => manual(q) }, icon('plus'), 'Zelf invullen'))].filter(Boolean));
+        h('button', { class: 'btn ghost', onclick: () => manual(q) }, icon('plus'), 'Zelf invullen')),
+      h('button', { class: 'btn ghost wide', onclick: () => guess() }, 'Weet niet wat erin zit? Schatten')].filter(Boolean));
   }
 
   async function online(q) {
@@ -284,6 +285,8 @@ export function foodSheet(date, rerender, extra) {
 
   const amount = (food) => body.replaceChildren(backBtn(), ...amountForm(food, add));
   const manual = (q) => body.replaceChildren(backBtn(), ...manualForm(q, add));
+  const guess = () => body.replaceChildren(backBtn(), h('p', { class: 'small muted' }, 'Wat was het ongeveer?'),
+    choices(Object.entries(ESTIMATE_KINDS).map(([kind, e]) => ({ title: e.title, sub: e.sub, onClick: () => body.replaceChildren(backBtn(), ...estimateForm(kind, add)) }))));
   list();
 }
 
@@ -314,6 +317,24 @@ function amountForm(food, add) {
 }
 
 /** Zelf invullen; de zoekterm is de voorlopige naam. */
+/** Schatten zonder te weten wat erin zat: grootte + wat erbij zat → kcal en eiwit (naam en cijfers nog aan te passen). */
+function estimateForm(kind, add) {
+  const v = { size: 1, extras: [] };
+  const preview = h('div', { class: 'big-note' });
+  const show = () => { const x = estimate(kind, v.size, v.extras); preview.replaceChildren(h('b', {}, nl(x.kcal)), ` kcal · ${x.p} g eiwit`); };
+  const extra = (id) => {
+    const b = h('button', { type: 'button', class: 'chip-btn', onclick: () => { v.extras = toggleIn(v.extras, id); b.classList.toggle('on'); show(); } }, ESTIMATE_EXTRAS[id].title);
+    return b;
+  };
+  show();
+  return [h('h3', {}, ESTIMATE_KINDS[kind].title),
+    h('div', { class: 'label' }, 'Grootte', segmented(ESTIMATE_SIZES, (f) => v.size === f, (f) => { v.size = f; show(); })),
+    h('div', { class: 'label' }, 'Erbij of erop', h('div', { class: 'chips' }, Object.keys(ESTIMATE_EXTRAS).map(extra))),
+    preview,
+    h('p', { class: 'small muted' }, 'Een schatting is goed genoeg: buitenshuis eten is meestal wat vetter, daarom eerder ruim geteld.'),
+    h('button', { class: 'btn primary wide', onclick: () => add(estimate(kind, v.size, v.extras)) }, 'Toevoegen')];
+}
+
 function manualForm(q, add) {
   const f = foodFields({ name: q }, 'Wat', 'bv. broodje smos');
   const err = h('div', { class: 'error' });

@@ -187,3 +187,35 @@ export function stomachTips(items = []) {
   if (items.some((x) => x.p >= 35)) tips.push('Veel eiwit in één keer is zwaar: verdeel het liever over twee momenten.');
   return [...new Set(tips)].slice(0, 2);
 }
+
+// ---------------------------------------------------------------- schatten (je weet niet wat erin zit)
+/** Soorten eten met een gewone portie (k = kcal, p = eiwit): eerder ruim geschat, want buitenshuis is het vaak vetter. */
+export const ESTIMATE_KINDS = {
+  coffee: { title: 'Warme drank', sub: 'Latte, cappuccino, chocomelk', k: 180, p: 8 },
+  drink: { title: 'Glas alcohol of frisdrank', sub: 'Glühwein, bier, cocktail, cola', k: 180, p: 1 },
+  sweet: { title: 'Iets zoets', sub: 'Wafel, crêpe, smoutebollen, gebak, ijs', k: 380, p: 6 },
+  snack: { title: 'Hartige snack', sub: 'Worst, kroket, frietjes, loempia', k: 420, p: 14 },
+  bun: { title: 'Broodje of burger', sub: 'Hamburger, hotdog, kebab, wrap, croque', k: 620, p: 28 },
+  plate: { title: 'Bord eten', sub: 'Pasta, schotel, curry, pizza (½)', k: 750, p: 32 },
+  feast: { title: 'Feestmaal of buffet', sub: 'Alles samen: voorgerecht, hoofdgerecht, dessert', k: 1500, p: 60 },
+};
+export const ESTIMATE_SIZES = [[0.7, 'Klein'], [1, 'Gewoon'], [1.4, 'Groot']];
+/** Wat erbij of erop zat: + kcal en eiwit. */
+export const ESTIMATE_EXTRAS = {
+  cream: { title: 'Slagroom', k: 110, p: 1 },
+  choc: { title: 'Chocolade of siroop', k: 90, p: 1 },
+  sauce: { title: 'Saus of mayonaise', k: 110, p: 0 },
+  cheese: { title: 'Kaas of spek', k: 120, p: 7 },
+  fries: { title: 'Frietjes erbij', k: 450, p: 5 },
+};
+
+/** Schatting → item { name, kcal, p } (afgerond op 10 kcal). */
+export function estimate(kind, size = 1, extras = []) {
+  const e = ESTIMATE_KINDS[kind];
+  const add = extras.map((x) => ESTIMATE_EXTRAS[x]);
+  const kcal = Math.round((e.k * size + add.reduce((s, x) => s + x.k, 0)) / 10) * 10;
+  const p = Math.round(e.p * size + add.reduce((s, x) => s + x.p, 0));
+  const sizeName = ESTIMATE_SIZES.find(([f]) => f === size)?.[1];
+  const name = `${e.title}${size !== 1 && sizeName ? ` (${sizeName.toLowerCase()})` : ''}${add.length ? ` met ${add.map((x) => x.title.toLowerCase()).join(', ')}` : ''} (schatting)`;
+  return { name, kcal, p };
+}

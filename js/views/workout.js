@@ -3,7 +3,7 @@ import { h, icon, ring, progress, choiceSheet } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS, replaceItem } from '../training/library.js';
 import { alternatives, byCode, exName, targetText } from '../training/catalog.js';
-import { skippedCard } from './training.js';
+import { skippedCard, adviceText, complaintSheet } from './training.js';
 import { bodyMap } from './body.js';
 
 const DRAFT_KEY = 'sport-web-draft';
@@ -118,6 +118,13 @@ function skipSheet(item, rerender) {
   })));
 }
 
+/** Advies door een klacht: overslaan met 1 tik, of lichter (1 set minder, telt niet voor de progressie). */
+const adviceCard = (item, rerender) => (item.advice ? h('div', { class: 'card warn-card' },
+  h('b', {}, adviceText(item)),
+  item.advice.effect === 'skip'
+    ? h('button', { class: 'btn primary wide', onclick: () => skipItem(item, 'pain', rerender) }, 'Overslaan')
+    : h('div', { class: 'small muted' }, 'Rustig tempo, stop 3 à 4 herhalingen vóór je limiet. Pijn? Overslaan. Telt niet mee voor je niveau.')) : null);
+
 function skipItem(item, reason, rerender) {
   mark();
   const { idx } = run.steps[run.pos];
@@ -175,6 +182,7 @@ function workScreen(w, step, item, rerender) {
 
   const content = [
     ...exHead(item),
+    adviceCard(item, rerender),
     h('div', { class: 'wo-target' }, isSet ? `Set ${step.set} van ${item.sets} · doel ${item.min === item.max ? item.min : `${item.min}–${item.max}`}${timed ? ' s' : ''}${ex.perSide ? ' per kant' : ''}` : itemTarget(item)),
     item.note ? h('div', { class: 'small muted center' }, item.note) : null,
     item.band ? h('div', { class: 'chip accent wo-band' }, bandText(item)) : null,
@@ -195,7 +203,7 @@ function workScreen(w, step, item, rerender) {
         onclick: () => {
           mark();
           run.sets.push({ code: ex.code, block: item.block, set: step.set, value, targetMax: item.max,
-            band: item.band || null, steps: item.steps ?? null });
+            band: item.band || null, steps: item.steps ?? null, ...(item.advice?.effect === 'light' ? { light: true } : {}) });
           beep(660, 120);
           const lastOfItem = step.set === item.sets;
           next(rerender, lastOfItem ? Math.min(item.rest, 90) : item.rest);
@@ -334,6 +342,7 @@ function intervalScreen(w, item, rerender) {
     ...exHead(item),
     h('div', { class: 'wo-target' }, itemTarget(item)),
     item.note ? h('div', { class: 'small muted center' }, item.note) : null,
+    adviceCard(item, rerender),
     ringWrap, info, btn, stop,
     h('p', { class: 'hint' }, ex.code.startsWith('BAG') ? 'Combinaties: 1-2, 1-2-3, 1-2-3-2. Handen terug naar je gezicht, blijf bewegen.' : ex.tips[0] || ''),
   ], rerender);
@@ -357,6 +366,7 @@ function finishScreen(w, rerender) {
       h('div', { class: 'small muted', style: { marginTop: '8px' } }, '1 = heel licht · 7 = stevig, nog 2–3 herhalingen over · 10 = alles gegeven')),
     skippedCard(run.skipped),
     h('div', { class: 'card' }, notes),
+    h('button', { class: 'btn ghost wide', onclick: () => complaintSheet(() => {}) }, icon('heart'), 'Geforceerd, spierpijn of iets anders?'),
     h('button', {
       class: 'btn primary wide big-btn',
       onclick: () => {
@@ -406,10 +416,10 @@ export function leavingWorkout() {
   stopTimer();
 }
 
-/** Vandaag vervangen oefeningen (run.replace = { itemIndex: code }) toepassen. */
+/** Vandaag vervangen oefeningen (run.replace = { itemIndex: code }) toepassen, plus advies bij klachten (overslaan of lichter). */
 function withToday(w) {
   const t = ts.training();
-  return { ...w, items: w.items.map((it, i) => (run.replace?.[i] ? replaceItem(it, byCode(run.replace[i]), t.levels) : it)) };
+  return ts.withAdvice({ ...w, items: w.items.map((it, i) => (run.replace?.[i] ? replaceItem(it, byCode(run.replace[i]), t.levels) : it)) }, run.date);
 }
 
 /**
