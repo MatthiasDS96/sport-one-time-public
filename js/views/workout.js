@@ -1,34 +1,39 @@
 // Uitvoermodus: stap voor stap door de training, sets loggen, rusttimer en intervaltimer.
-import { h, icon, ring, progress, choiceSheet } from '../ui.js';
+import { h, icon, ring, progress, choiceSheet, segmented } from '../ui.js';
 import * as ts from '../training/training-store.js';
-import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS, replaceItem } from '../training/library.js';
+import { BLOCKS, itemTarget, bandText, previousSets, SKIP_REASONS, replaceItem, shortVersion } from '../training/library.js';
+import { addDays } from '../dates.js';
 import { alternatives, byCode, exName, targetText } from '../training/catalog.js';
 import { skippedCard, adviceText, complaintSheet } from './training.js';
 import { bodyMap } from './body.js';
 
-const DRAFT_KEY = 'sport-web-draft';
+const DRAFT_KEY = 'sport-web-draft'; // + '-' + datum: één klad per training
 let run = null;          // lopende training
 let timer = null;        // setInterval-id
 let wakeLock = null;
 
 function saveDraft() {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...run, steps: undefined })); } catch { /* geen opslag */ }
+  try { localStorage.setItem(`${DRAFT_KEY}-${run.date}`, JSON.stringify({ ...run, steps: undefined })); } catch { /* geen opslag */ }
 }
 function loadDraft(date) {
   try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    const d = JSON.parse(localStorage.getItem(`${DRAFT_KEY}-${date}`) || localStorage.getItem(DRAFT_KEY) || 'null'); // zonder datum: van vóór v70
     return d && d.date === date ? d : null;
   } catch { return null; }
 }
-function clearDraft() {
-  try { localStorage.removeItem(DRAFT_KEY); } catch { /* geen opslag */ }
+/** Klad van deze training weg, en kladden van meer dan een week oud. */
+function clearDraft(date) {
+  try {
+    const old = `${DRAFT_KEY}-${addDays(date, -7)}`;
+    for (const k of Object.keys(localStorage)) if (k === DRAFT_KEY || k === `${DRAFT_KEY}-${date}` || (k.startsWith(`${DRAFT_KEY}-`) && k < old)) localStorage.removeItem(k);
+  } catch { /* geen opslag */ }
 }
 
 /** Zet de training om naar stappen: één per set, per opwarmoefening of per intervalblok. */
 function buildSteps(w) {
   const steps = [];
   w.items.forEach((item, idx) => {
-    if (item.work != null) steps.push({ kind: 'interval', idx });
+    if (item.work != null) steps.push({ kind: 'interval', idx, sec: item.sets * (item.work + item.rest) });
     else if (item.block === 'WARMUP' || item.block === 'COOLDOWN') steps.push({ kind: 'simple', idx });
     else for (let s = 1; s <= item.sets; s++) steps.push({ kind: 'set', idx, set: s });
   });
@@ -71,14 +76,15 @@ export function stopTimer() {
 }
 
 // ---------------------------------------------------------------- scherm
-export function renderWorkout(rerender, date) {
+/** @param short korte versie (± 20 min), zie shortVersion */
+export function renderWorkout(rerender, date, short = false) {
   stopTimer();
   const day = ts.dayOn(date);
   if (!day) return h('div', { class: 'page' }, h('p', {}, 'Geen training op deze dag.'));
   if (!run || run.date !== date) {
     const draft = loadDraft(date);
     run = draft || { date, workout: day.workout, started: new Date().toISOString(), pos: 0, sets: [], values: {},
-      phase: 'work', restUntil: null, finished: false };
+      phase: 'work', restUntil: null, finished: false, short, active: 0, last: Date.now() };
   }
   const w = withToday(ts.resolveDay(day));
   run.steps = buildSteps(w);
@@ -99,13 +105,13 @@ function shell(w, content, rerender) {
         class: 'icon-btn', 'aria-label': 'Stoppen',
         onclick: () => {
           const any = run.sets.length || run.skipped?.length;
-          if (any && confirm('Training stoppen en opslaan wat je al deed?')) { run.finished = true; rerender(); return; }
+          if (any && confirm('Training stoppen en opslaan wat je al deed?')) { run.finished = true; saveDraft(); rerender(); return; }
           if (!any && confirm('Training stoppen zonder op te slaan?')) {
-            stopTimer(); clearDraft(); const d = run.date; run = null; location.hash = `#/training/dag/${d}`;
+            stopTimer(); clearDraft(run.date); const d = run.date; run = null; location.hash = `#/training/dag/${d}`;
           }
         },
       }, icon('x')),
-      h('div', { class: 'wo-title' }, h('b', {}, w.title), h('span', { class: 'muted small' }, `Stap ${Math.min(run.pos + 1, run.steps.length)} van ${run.steps.length}`)),
+      h('div', { class: 'wo-title' }, h('b', {}, run.short ? `${w.title} · kort` : w.title), h('span', { class: 'muted small' }, `Stap ${Math.min(run.pos + 1, run.steps.length)} van ${run.steps.length}`)),
       h('span')),
     progress(run.pos / run.steps.length),
     content, backBtn(rerender));
@@ -140,7 +146,15 @@ function skipItem(item, reason, rerender) {
 
 /** Onthoudt waar je stond vóór je een stap afrondt of overslaat, zodat "Vorige stap" alles terugzet. */
 function mark() {
+  countActive(run.steps[run.pos]?.sec);
   (run.history ||= []).push({ pos: run.pos, sets: run.sets.length, skipped: run.skipped?.length || 0 });
+}
+
+/** Actieve tijd: een pauze van meer dan 15 min (plus de duur van een lang blok, bv. crosstrainer) telt niet mee. */
+function countActive(sec = 0) {
+  const now = Date.now();
+  run.active = (run.active || 0) + Math.min(now - (run.last || Date.parse(run.started)), (15 * 60 + sec) * 1000);
+  run.last = now;
 }
 
 /** Terug naar de vorige stap (per ongeluk op klaar getikt): wat je in die stap bewaarde, vervalt. */
@@ -276,13 +290,25 @@ function restScreen(w, rerender) {
   timer = setInterval(draw, 1000);
   return shell(w, [
     h('div', { class: 'eyebrow wo-block' }, 'Rust'),
-    ringWrap,
+    ringWrap, rirCard(w),
     h('div', { class: 'btn-row' },
       h('button', { class: 'btn ghost', onclick: () => { run.restUntil += 30000; saveDraft(); rerender(); } }, '+30 s'),
       h('button', { class: 'btn primary', onclick: () => { stopTimer(); run.phase = 'work'; saveDraft(); rerender(); } }, 'Overslaan')),
     h('div', { class: 'card next-up' }, h('div', { class: 'small muted' }, 'Hierna'),
       h('b', {}, item.exercise.name), h('div', { class: 'small muted' }, step.kind === 'set' ? `Set ${step.set} van ${item.sets}` : itemTarget(item))),
   ], rerender);
+}
+
+/**
+ * Na de laatste set van een krachtoefening: hoeveel herhalingen had je nog over? (rir op die set: 0, 1 = 1–2, 3 = 3+).
+ * 0 = tot het uiterste → de progressie wacht nog een keer (zie suggest in library.js).
+ */
+function rirCard(w) {
+  const prev = run.steps[run.pos - 1], last = run.sets.at(-1);
+  const item = prev?.kind === 'set' && w.items[prev.idx];
+  if (!item || item.block !== 'MAIN' || prev.set !== item.sets || last?.code !== item.exercise.code) return null;
+  return h('div', { class: 'card' }, h('div', { class: 'small muted' }, `${item.exercise.name}: hoeveel herhalingen had je nog over?`),
+    segmented([[0, '0'], [1, '1–2'], [3, '3 of meer']], (v) => last.rir === v, (v) => { last.rir = v; saveDraft(); }));
 }
 
 function intervalScreen(w, item, rerender) {
@@ -350,7 +376,7 @@ function intervalScreen(w, item, rerender) {
 
 function finishScreen(w, rerender) {
   stopTimer();
-  let rpe = 7;
+  let rpe = null; // optioneel: enkel als je zelf iets aantikt
   const notes = h('input', { type: 'text', placeholder: 'Notitie (mag leeg)' });
   const rpeWrap = h('div', { class: 'rpe' });
   const drawRpe = () => rpeWrap.replaceChildren(...[...Array(10)].map((_, i) => h('button', {
@@ -358,11 +384,12 @@ function finishScreen(w, rerender) {
   }, i + 1)));
   drawRpe();
   const mainSets = run.sets.filter((s) => s.block === 'MAIN').length;
-  const minutes = Math.max(1, Math.round((Date.now() - new Date(run.started)) / 60000));
+  countActive();
+  const minutes = Math.max(1, Math.round(run.active / 60000));
   return h('div', { class: 'page workout' },
     h('div', { class: 'center-box done-hero' }, h('div', { class: 'logo' }, icon('check')), h('h1', {}, 'Goed gedaan!'),
       h('p', { class: 'muted' }, `${w.title} · ${minutes} min${mainSets ? ` · ${mainSets} krachtsets` : ''}`)),
-    h('div', { class: 'card' }, h('h2', {}, 'Hoe zwaar was het?'), rpeWrap,
+    h('div', { class: 'card' }, h('h2', {}, 'Hoe zwaar was het? (mag leeg)'), rpeWrap,
       h('div', { class: 'small muted', style: { marginTop: '8px' } }, '1 = heel licht · 7 = stevig, nog 2–3 herhalingen over · 10 = alles gegeven')),
     skippedCard(run.skipped),
     h('div', { class: 'card' }, notes),
@@ -371,10 +398,10 @@ function finishScreen(w, rerender) {
       class: 'btn primary wide big-btn',
       onclick: () => {
         try {
-          const result = ts.saveSession({ date: run.date, workout: run.workout, started: run.started,
+          const result = ts.saveSession({ date: run.date, workout: run.workout, started: run.started, minutes, short: run.short,
             ended: new Date().toISOString(), rpe, notes: notes.value, sets: run.sets, skipped: run.skipped });
           const date = run.date;
-          clearDraft(); run = null;
+          clearDraft(date); run = null;
           try { wakeLock?.release(); } catch { /* */ }
           showResult(result, date);
         } catch (e) { alert(e.message); }
@@ -416,9 +443,9 @@ export function leavingWorkout() {
   stopTimer();
 }
 
-/** Vandaag vervangen oefeningen (run.replace = { itemIndex: code }) toepassen, plus advies bij klachten (overslaan of lichter). */
-function withToday(w) {
-  const t = ts.training();
+/** Korte versie (run.short), vandaag vervangen oefeningen (run.replace = { itemIndex: code }) toepassen, plus advies bij klachten (overslaan of lichter). */
+function withToday(full) {
+  const t = ts.training(), w = run.short ? shortVersion(full) : full;
   return ts.withAdvice({ ...w, items: w.items.map((it, i) => (run.replace?.[i] ? replaceItem(it, byCode(run.replace[i]), t.levels) : it)) }, run.date);
 }
 

@@ -17,7 +17,6 @@ import { renderProgress } from './views/progress.js';
 import { renderCalendar } from './views/calendar.js';
 import { renderPosture } from './views/posture.js';
 import { ensureTraining } from './training/training-store.js';
-import { isFree } from './nutrition/food-store.js';
 import { applySwaps } from './nutrition/planner.js';
 
 const TABS = [
@@ -25,12 +24,11 @@ const TABS = [
   ['training', 'Training', 'dumbbell'],
   ['rust', 'Rust', 'leaf'],
   ['week', 'Eten', 'book'],
-  ['boodschappen', 'Boodschappen', 'cart'],
   ['profiel', 'Profiel', 'user'],
 ];
 
 // routes die onder een tab horen
-const TAB_OF = { recepten: 'week', kooklijst: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust', bekkenbodem: 'rust' };
+const TAB_OF = { boodschappen: 'week', recepten: 'week', kooklijst: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust', bekkenbodem: 'rust' };
 
 const main = document.getElementById('main');
 const nav = document.getElementById('tabs');
@@ -57,7 +55,7 @@ function render() {
     if (!hasProfile) view = renderWelcome(render);
     else if (route === 'week') view = renderWeek(render, arg);
     else if (route === 'training' && arg === 'dag') view = renderTrainingDay(render, arg2);
-    else if (route === 'training' && arg === 'doe') view = renderWorkout(render, arg2);
+    else if (route === 'training' && arg === 'doe') view = renderWorkout(render, arg2, query.has('kort'));
     else if (route === 'training' && arg === 'klaar') view = renderResult(render, arg2);
     else if (route === 'training') view = renderTrainingWeek(render, arg);
     else if (route === 'oefeningen') view = renderExercises(render);
@@ -88,7 +86,7 @@ function render() {
 
   const active = TAB_OF[route] || (TABS.some((t) => t[0] === route) ? route : 'vandaag');
   nav.hidden = !hasProfile || (route === 'training' && arg === 'doe');
-  nav.replaceChildren(...TABS.filter((tb) => !(tb[0] === 'boodschappen' && hasProfile && isFree())).map(([key, label, ic]) => h('a', {
+  nav.replaceChildren(...TABS.map(([key, label, ic]) => h('a', {
     href: `#/${key}`, class: key === active ? 'on' : '',
   }, icon(ic), h('span', {}, label))));
 }

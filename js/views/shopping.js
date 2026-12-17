@@ -3,6 +3,7 @@ import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
 import { shoppingList, shoppingTrips, recipeShopping, recipeById, cookMax } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
+import { noMenu } from './week.js';
 import { STORES, storeCost, compareStores, euro, searchUrl } from '../nutrition/prices.js';
 import { mondayOf, addDays, shortDate, dayIndex, today } from '../dates.js';
 
@@ -35,6 +36,7 @@ export function renderShopping(rerender, mondayParam) {
   // in het weekend shop je voor volgende week (meal prep op zondag)
   const monday = mondayParam || addDays(mondayOf(today()), dayIndex(today()) >= 5 ? 7 : 0);
   const plan = fs.ensurePlan(monday);
+  if (!plan) return h('div', { class: 'page' }, foodTabs('#/boodschappen'), pageHead('Voorbije week', 'Boodschappen', `#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`), noMenu());
   const week = shoppingList(plan);
   const t = trip ?? (monday === mondayOf(today()) && dayIndex(today()) <= 2 ? '1' : '0');
   const list = t === '2' ? week : shoppingTrips(plan)[Number(t)];
@@ -76,7 +78,7 @@ export function renderShopping(rerender, mondayParam) {
   };
   const { all, done, nodes } = checkList(list, (i) => checked[key(i.id)], row);
 
-  return h('div', { class: 'page' },
+  return h('div', { class: 'page' }, foodTabs('#/boodschappen'),
     pageHead(`Week ${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, 'Boodschappen',
       `#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`),
     h('div', { class: 'card' },

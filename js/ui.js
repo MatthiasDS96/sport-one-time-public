@@ -140,9 +140,9 @@ export function dateInput(value = '', attrs = {}) {
   return input;
 }
 
-/** Tabjes bovenaan het eetgedeelte (Kooklijst enkel als er recepten gekozen zijn). */
-export const foodTabs = (active, week = 'Weekmenu') =>
-  tabs([['#/week', week], ['#/recepten', 'Recepten'], get().cook?.ids?.length && ['#/kooklijst', 'Kooklijst']].filter(Boolean), active);
+/** Tabjes bovenaan het eetgedeelte (Boodschappen niet in de vrije modus, Kooklijst enkel als er recepten gekozen zijn). */
+export const foodTabs = (active, week = 'Weekmenu') => tabs([['#/week', week], ['#/recepten', 'Recepten'],
+  get().food?.mode !== 'free' && ['#/boodschappen', 'Boodschappen'], get().cook?.ids?.length && ['#/kooklijst', 'Kooklijst']].filter(Boolean), active);
 
 /** Min/plus-knoppen rond een label; change(-1 of +1). */
 export const stepper = (label, change) => h('div', { class: 'stepper' },

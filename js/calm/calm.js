@@ -178,7 +178,7 @@ const FIND = {
   m: 'Span aan alsof je je plas ophoudt en je penis een beetje naar binnen trekt: je balzak gaat licht omhoog.',
   v: 'Span aan alsof je je plas ophoudt en je vagina naar binnen en omhoog trekt.',
 };
-export const pelvicLevel = (days) => PELVIC_LEVELS.findLast((l) => days >= l.from);
+const pelvicLevel = (days) => PELVIC_LEVELS.findLast((l) => days >= l.from);
 
 export const PELVIC_RELAX = 'bekkenbodem-los';
 const isPelvic = (l) => l.id === PELVIC || l.id === PELVIC_RELAX;

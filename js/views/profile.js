@@ -197,11 +197,11 @@ function trainingSettings(rerender, done) {
     }, l)))),
     h('div', { class: 'label' }, 'Cardiodagen', segmented(WEEKDAYS, (d) => t.cardio.includes(d),
       (d) => change({ cardio: toggleIn(t.cardio, d) }, 'Cardiodagen aangepast'))),
-    h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen, opbouwend: eerst 2 dagen, vanaf week 3 alle dagen, vanaf week 5 op de laatste dag intervallen. Een dag die ook krachtdag is, telt niet.'),
+    h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen (optioneel). Standaard enkel zaterdag: op weekdagen telt je stappendoel (Vandaag), dat werkt even goed om af te vallen en past makkelijker in een kantoordag. Vanaf week 5 is de laatste cardiodag intervallen. Een dag die ook krachtdag is, telt niet. Heb je een zwaarder elastiek, duid het aan bij Materiaal: anders stelt de app het nooit voor.'),
     h('div', { class: 'label' }, 'Bekkenbodem elke dag', segmented([[true, 'Ja'], [false, 'Nee']], (x) => (t.pelvic !== false) === x,
       (x) => change({ pelvic: x }, x ? 'Bekkenbodem op Vandaag' : 'Bekkenbodem verborgen'))),
     h('p', { class: 'small muted' }, 'Een korte oefening van 3 à 5 minuten op Vandaag en in Rust.'),
-    h('p', { class: 'small muted' }, `Schema van 13 weken, week 1 start op ${toBelgian(t.plan.start)}. Trainingsdagen wijzig je hierboven bij Gegevens.`),
+    h('p', { class: 'small muted' }, `${t.plan.cycle > 1 ? `Cyclus ${t.plan.cycle}: ` : ''}schema tot week 13, week ${t.plan.firstWeek || 1} start op ${toBelgian(t.plan.start)}. Na week 13 ga je vanzelf verder in Opbouw. Trainingsdagen wijzig je hierboven bij Gegevens.`),
     h('button', {
       class: 'btn ghost wide',
       onclick: () => {

@@ -34,17 +34,6 @@ export function dayAllowance(rows, date) {
   return { kcal: rows[i].budget + adj, adj };
 }
 
-/**
- * Eiwitdoel dat meeschuift met de week: wat je eerder deze week tekortkwam (netto, een dag met meer telt mee)
- * wordt verdeeld over vandaag en de resterende dagen, hoogstens `max` g extra per dag (gevoelige maag: 20).
- * @param rows [{ date, logged, p }] voor de hele week (maandag–zondag)
- */
-export function proteinAllowance(rows, date, goal, max = 30) {
-  const i = rows.findIndex((r) => r.date === date);
-  const adj = spread(rows, i, (r) => goal - r.p, 0, max, 5);
-  return { p: goal + adj, adj };
-}
-
 /** Verschil van de ingevulde dagen vóór dag i, verdeeld over de dagen die overblijven (begrensd, afgerond op `step`). */
 function spread(rows, i, diff, lo, hi, step) {
   const total = rows.slice(0, i).reduce((s, r) => s + (r.logged ? diff(r) : 0), 0);

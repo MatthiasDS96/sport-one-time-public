@@ -1,16 +1,17 @@
-// Koppeling tussen de metingen en de opslag. De nieuwste meting is ook het gewicht in je profiel (dagdoel schaalt mee).
+// Koppeling tussen de metingen en de opslag. Het gemiddelde van de laatste week met metingen is ook het gewicht in je
+// profiel (dagdoel schaalt mee).
 import * as store from './store.js';
 import { currentTargets, rescaleFrom } from './nutrition/food-store.js';
 import { mondayOf, today } from './dates.js';
-import { round1 } from './measure.js';
+import { round1, weekly } from './measure.js';
 
 export const measurements = () => store.get().measurements || [];
 export const weighDay = () => store.get().weighDay ?? 0;
 export const setWeighDay = (d) => store.update((s) => { s.weighDay = d; });
 
-/** Gewicht van die week: { measured, change t.o.v. de meting ervoor (of null) }. */
+/** Gewicht van die week: { measured, change t.o.v. de week ervoor met metingen (of null) } (weekgemiddelden). */
 export function weekWeight(monday) {
-  const list = measurements(), i = list.findIndex((m) => mondayOf(m.date) === monday);
+  const list = weekly(measurements()), i = list.findIndex((m) => m.monday === monday);
   return { measured: i >= 0, change: i > 0 ? round1(list[i].weight - list[i - 1].weight) : null };
 }
 
@@ -22,10 +23,18 @@ export function rangeError(key, v) {
   return v >= lo && v <= hi ? '' : `Geef een ${label} tussen ${lo} en ${hi} ${unit} in.`;
 }
 
-/**
- * Bewaart een meting (getallen of null); vervangt een andere meting van dezelfde week.
- * Is het de nieuwste, dan wordt ook het gewicht in het profiel aangepast en schalen de porties mee.
- */
+/** Metingen wijzigen; daarna = gemiddelde van de laatste week in het profiel, porties schalen mee. */
+function change(fn) {
+  const oldKcal = currentTargets().kcal;
+  store.update((s) => {
+    s.measurements = fn(s.measurements || []).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const last = weekly(s.measurements).at(-1);
+    if (last) s.profile.weight = last.weight;
+  });
+  rescaleFrom(mondayOf(today()), oldKcal);
+}
+
+/** Bewaart een meting (getallen of null); vervangt een andere meting van dezelfde dag. */
 export function saveMeasurement({ date, ...values }) {
   if (!date || date > today()) throw new Error('Kies een datum vandaag of vroeger.');
   if (values.weight == null) throw new Error('Geef je gewicht in.');
@@ -36,14 +45,7 @@ export function saveMeasurement({ date, ...values }) {
     if (rangeError(k, v)) throw new Error(rangeError(k, v));
     m[k] = round1(v);
   }
-  const oldKcal = currentTargets().kcal;
-  store.update((s) => {
-    s.measurements = [...(s.measurements || []).filter((x) => mondayOf(x.date) !== mondayOf(date)), m].sort((a, b) => (a.date < b.date ? -1 : 1));
-    if (s.measurements[s.measurements.length - 1] === m) s.profile.weight = m.weight;
-  });
-  rescaleFrom(mondayOf(today()), oldKcal);
+  change((list) => [...list.filter((x) => x.date !== date), m]);
 }
 
-export function removeMeasurement(date) {
-  store.update((s) => { s.measurements = s.measurements.filter((m) => m.date !== date); });
-}
+export const removeMeasurement = (date) => change((list) => list.filter((m) => m.date !== date));

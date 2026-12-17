@@ -1,9 +1,10 @@
 // Metingen (gewicht, buikomtrek, ...): vetpercentage, trend en advies. Pure logica, zonder DOM of opslag.
 import { GOALS } from './nutrition/calc.js';
+import { mondayOf } from './dates.js';
 
 /** Hoe je consequent meet: elke week op dezelfde manier, anders vergelijk je appels met peren. */
 export const WEIGH_TIPS = [
-  'Eén keer per week, altijd op dezelfde dag.',
+  'Minstens één keer per week, altijd op dezelfde dag. Weeg je vaker (bv. elke ochtend), dan rekent de app met je weekgemiddelde: dat schommelt veel minder.',
   '\'s Ochtends meteen na het opstaan en na het toilet, vóór je eet of drinkt.',
   'Zonder kleren (of altijd dezelfde), weegschaal op een harde vloer, altijd op dezelfde plek.',
   'Buikomtrek: rechtop, ontspannen uitademen, lintmeter horizontaal ter hoogte van je navel, niet aantrekken.',
@@ -26,17 +27,26 @@ const fmt = (x) => x.toLocaleString('nl-BE', { maximumFractionDigits: 1 });
 export const goalSign = (profile) => Math.sign((GOALS[profile.goal] ?? GOALS.recomp).adjust);
 const daysBetween = (a, b) => (new Date(b) - new Date(a)) / 86400000;
 
+/** Metingen per week (maandag): gemiddeld gewicht, laatste omtrekken; { date (laatste meting), monday, weight, waist?, neck?, hip?, n }. */
+export function weekly(list) {
+  const weeks = new Map();
+  for (const m of list) { const k = mondayOf(m.date); weeks.set(k, [...(weeks.get(k) || []), m]); }
+  return [...weeks].sort(([a], [b]) => (a < b ? -1 : 1)).map(([monday, ms]) => ({
+    ...Object.assign({}, ...ms), monday, n: ms.length, weight: round1(ms.reduce((s, m) => s + m.weight, 0) / ms.length) }));
+}
+
 /**
  * Trend uit de metingen (gesorteerd op datum) en advies t.o.v. het doel.
- * perWeek = gemiddelde verandering per week over de laatste 4 weken (min. 2 weken nodig).
+ * perWeek = gemiddelde verandering per week (weekgemiddelden) over de laatste 4 weken (min. 2 weken nodig).
  * @returns { last, change (t.o.v. vorige meting), total (sinds de eerste), perWeek, advice } of null zonder metingen
  */
-export function weightTrend(list, profile) {
-  if (!list.length) return null;
+export function weightTrend(all, profile) {
+  if (!all.length) return null;
+  const list = weekly(all);
   const last = list[list.length - 1];
   const prev = list[list.length - 2];
-  const from = list.find((m) => daysBetween(m.date, last.date) <= 28) || list[0];
-  const weeks = daysBetween(from.date, last.date) / 7;
+  const from = list.find((m) => daysBetween(m.monday, last.monday) <= 28) || list[0];
+  const weeks = daysBetween(from.monday, last.monday) / 7;
   const perWeek = weeks >= 2 ? round1((last.weight - from.weight) / weeks) : null;
   const sign = goalSign(profile);
   const fast = last.weight * 0.01; // meer dan 1 % per week = te snel (spierverlies, niet vol te houden)

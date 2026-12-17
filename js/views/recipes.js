@@ -14,7 +14,7 @@ export function recipeLink(id, factor = 1, portions = 1) {
 /** Lijnen "recept · aantal porties" voor een meal-prepbeurt (Vandaag en Week). */
 export const prepLines = (s, monday) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
   h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted'))),
-  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} stuks`)) : null,
+  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} ${s.eggs === 1 ? 'stuk' : 'stuks'}`)) : null,
   h('a', { class: 'btn ghost prep-go', href: `#/mealprep/${monday}/${s.when}` }, icon('play', 'accent'), 'Werkwijze in één keer')];
 
 const FILTERS = [
@@ -196,7 +196,8 @@ export function renderRecipe(rerender, id, query) {
 
 /** Werkwijze voor een meal-prepbeurt: alle gerechten in één keer (#/mealprep/<maandag>/<zondag|woensdag>). */
 export function renderPrep(monday, when) {
-  const session = prepSessions(fs.ensurePlan(monday)).find((s) => s.when === when);
+  const plan = fs.ensurePlan(monday);
+  const session = plan && prepSessions(plan).find((s) => s.when === when);
   if (!session) return h('div', { class: 'page' }, back(), h('p', {}, 'Geen meal prep gevonden.'));
   const { shared, steps } = prepPlan(session);
   return h('div', { class: 'page recipe' }, back(),

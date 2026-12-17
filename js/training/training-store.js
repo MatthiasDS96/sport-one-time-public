@@ -1,11 +1,11 @@
 // Koppeling tussen de trainingslogica en de opslag.
 //
 // state.training = {
-//   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...], days: [0, 2, 4], cardio: [1, 3, 5] (cardiodagen),
-//   plan: { start, created, days: [{ date, week, phase, type, workout, finisher }] },
-//   levels: { CHAIN: { code, band?, steps? } },
-//   replace: { code: andere code } (oefeningen die je altijd vervangt), gear: 2 = rugzak, flessen en lusbanden toegevoegd
-//   sessions: { datum: { workout, title, status, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...], kcal? (cardio) } },
+//   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...] (ook extra elastieken BAND_MEDIUM, ...), days: [0, 2, 4], cardio: [5] (cardiodagen),
+//   plan: { start, firstWeek (1, of 5 = volgende cyclus), cycle, created, days: [{ date, week, phase, type, workout, finisher }] },
+//   levels: { CHAIN: { code, band?, steps? } }, kept: { CHAIN: niveau } (bewaard toen materiaal wegviel, terug als het terugkomt),
+//   replace: { code: andere code } (oefeningen die je altijd vervangt), gear: 3 = materiaal en cardio bijgewerkt (zie ensureTraining)
+//   sessions: { datum: { workout, title, status, short?, started, ended, durationMin, rpe, notes, sets: [...], skipped?: [...], kcal? (cardio) } },
 //   activities: [{ id, date, type, intensity, minutes, kcal, replaces }],
 //   complaints: [{ id, kind, area?, date, until }] (spierpijn, verrekt, ziek; zie complaints.js)
 // }
@@ -25,8 +25,8 @@ export const DEFAULT_TRAINING = {
   level: 'BEGINNER',
   equipment: ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH', ...HOME_GEAR, ...CARDIO_GEAR],
   days: [0, 2, 4],
-  cardio: [1, 3, 5],
-  gear: 2,
+  cardio: [5], // zaterdag; op weekdagen (kantoor) telt je stappendoel
+  gear: 3,
 };
 
 const DAYS_FOR_COUNT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
@@ -35,16 +35,31 @@ export function training() {
   return store.get().training || null;
 }
 
-/** Zorgt dat er een trainingsplan is (ook voor wie al een profiel had van vóór het trainingsgedeelte). */
+/**
+ * Eenmalige aanpassingen van bestaande gegevens: gear 2 = rugzak, flessen en lusbanden (13/12/2026);
+ * gear 3 = elastieken die je al gebruikt als materiaal, cardio di/do/za (oude standaard) → enkel zaterdag (17/12/2026).
+ */
+function migrate(tr) {
+  if (!tr.gear) tr.equipment = [...new Set([...tr.equipment, ...HOME_GEAR])];
+  if ((tr.gear || 0) < 3) {
+    const bands = Object.values(tr.levels || {}).map((l) => l.band).filter((b) => b && b !== 'LIGHT');
+    tr.equipment = [...new Set([...tr.equipment, ...bands.map((b) => `BAND_${b}`)])];
+    if (`${tr.cardio}` === '1,3,5') tr.cardio = DEFAULT_TRAINING.cardio;
+    tr.gear = 3;
+  }
+}
+
+/**
+ * Zorgt dat er een trainingsplan is (ook voor wie al een profiel had van vóór het trainingsgedeelte).
+ * Plan voorbij (13 weken) → volgende cyclus, meteen in Opbouw (week 5); je niveaus blijven. Zie `newCycle`.
+ */
 export function ensureTraining() {
   const s = store.get();
   if (!s.profile) return null;
   const t = s.training;
   const todayIso = today();
   if (t?.plan && planEnd(t.plan) >= todayIso) {
-    if (!t.gear) { // rugzak, flessen en lusbanden (13/12/2026); uit te zetten in Profiel → Materiaal
-      store.update((st) => { st.training.equipment = [...new Set([...st.training.equipment, ...HOME_GEAR])]; st.training.gear = 2; });
-    }
+    if ((t.gear || 0) < 3) store.update((st) => migrate(st.training));
     if (t.plan.layout !== LAYOUT) {
       store.update((st) => {
         const tr = st.training;
@@ -60,12 +75,20 @@ export function ensureTraining() {
       days: DAYS_FOR_COUNT[st.profile.trainingDays] || DEFAULT_TRAINING.days,
       sessions: {}, activities: [],
     };
+    migrate(base);
     base.levels = initialLevels(base.level, base.equipment, base.levels || {});
     base.cardio ??= DEFAULT_TRAINING.cardio;
-    base.plan = createPlan(todayIso, base.days, base.cardio);
+    const cycle = base.plan ? (base.plan.cycle || 1) + 1 : 1;
+    base.plan = { ...createPlan(todayIso, base.days, base.cardio, cycle > 1 ? 5 : 1), cycle };
     st.training = base;
   });
   return store.get().training;
+}
+
+/** Eerste 2 weken van een volgende cyclus: { cycle } om de kaart "Nieuwe cyclus" te tonen, anders null. */
+export function newCycle(date = today()) {
+  const p = training()?.plan;
+  return p?.cycle > 1 && p.firstWeek > 1 && date < addDays(p.start, 14) ? { cycle: p.cycle } : null;
 }
 
 /** Instellingen wijzigen (dagen, niveau, materiaal). Dagen gewijzigd → vanaf vandaag opnieuw plannen. */
@@ -80,7 +103,12 @@ export function updateTrainingSettings({ days, level, equipment, cardio, pelvic 
     }
     if (level) t.level = level;
     if (equipment) t.equipment = equipment;
-    t.levels = initialLevels(t.level, t.equipment, level ? {} : t.levels);
+    // materiaal weg → niveau bewaren (kept), materiaal terug → dat niveau terug (bv. elastiek even kwijt)
+    const before = t.levels, want = { ...before };
+    for (const [c, l] of Object.entries(t.kept || {})) if (hasEquipment(byCode(l.code), t.equipment)) want[c] = l;
+    t.levels = initialLevels(t.level, t.equipment, level ? {} : want);
+    t.kept = level ? {} : Object.fromEntries(Object.entries({ ...before, ...t.kept })
+      .filter(([c, l]) => JSON.stringify(t.levels[c]) !== JSON.stringify(l)));
     if (pelvic != null) t.pelvic = pelvic;
     if (cardio) t.cardio = [...cardio].sort((a, b) => a - b);
     if (daysChanged || cardio) {
@@ -90,9 +118,9 @@ export function updateTrainingSettings({ days, level, equipment, cardio, pelvic 
   });
 }
 
-/** Nieuw schema van 13 weken vanaf nu (geschiedenis blijft bewaard). */
+/** Nieuw schema van 13 weken vanaf nu, vanaf Basis (geschiedenis blijft bewaard). */
 export function restartPlan() {
-  store.update((st) => { st.training.plan = createPlan(today(), st.training.days, st.training.cardio); });
+  store.update((st) => { st.training.plan = { ...createPlan(today(), st.training.days, st.training.cardio), cycle: st.training.plan?.cycle || 1 }; });
 }
 
 export function dayOn(date) {
@@ -154,13 +182,15 @@ export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional', '
 /** Telt als gedaan (ook deels of vervangen door een andere sport)? */
 export const isDone = (status) => status === 'done' || status === 'partial' || status === 'substituted';
 /** Telt niet als gemist: cardio niet gedaan, of rust door ziekte of een klacht. */
-export const isExcused = (status) => EXCUSED.includes(status);
+const isExcused = (status) => EXCUSED.includes(status);
 /** Telt mee in "x/y deze week": krachttrainingen (niet bij rust door een klacht), cardio enkel als je ze deed. */
 export const counts = (day) => { const st = statusOn(day.date); return day.type === 'CARDIO' ? isDone(st) : st !== 'rested'; };
 
 /**
  * Bewaart een uitgevoerde training.
- * @param r { date, workout, started, ended, rpe, notes, sets: [{ code, block, set, value, targetMax, band, steps }],
+ * Volledig = alle geplande hoofdsets, met het advies bij een klacht (lichter = 1 set minder, overslaan telt niet).
+ * Korte versie = altijd deels. minutes = actieve tijd (zonder lange pauzes), anders einde − start.
+ * @param r { date, workout, started, ended, minutes?, short?, rpe, notes, sets: [{ code, block, set, value, targetMax, band, steps, rir? }],
  *   skipped?: [{ code, block, reason, sets }] }  (reason = sleutel uit SKIP_REASONS)
  */
 export function saveSession(r) {
@@ -168,11 +198,11 @@ export function saveSession(r) {
   const day = dayOn(r.date);
   const w = day ? resolveDay(day) : null;
   const main = w ? doneMainSets(w, r.sets) : 0;
-  const planned = w ? plannedMainSets(w) : 0;
-  const durationMin = r.started && r.ended ? Math.max(1, Math.round((new Date(r.ended) - new Date(r.started)) / 60000)) : 0;
+  const planned = w ? plannedMainSets({ items: withAdvice(w, r.date).items.filter((i) => i.advice?.effect !== 'skip') }) : 0;
+  const durationMin = r.minutes || (r.started && r.ended ? Math.max(1, Math.round((new Date(r.ended) - new Date(r.started)) / 60000)) : 0);
   store.update((st) => {
     st.training.sessions[r.date] = {
-      workout: r.workout, title: workoutName(r.workout), status: main >= planned ? 'COMPLETED' : 'PARTIAL',
+      workout: r.workout, title: workoutName(r.workout), status: main >= planned && !r.short ? 'COMPLETED' : 'PARTIAL', ...(r.short ? { short: true } : {}),
       started: r.started, ended: r.ended, durationMin, rpe: r.rpe ?? null, notes: r.notes?.trim() || null, sets: r.sets,
       ...(r.skipped?.length ? { skipped: r.skipped } : {}), ...burn(day, w, r.sets),
     };

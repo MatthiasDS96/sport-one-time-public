@@ -4,7 +4,7 @@ import { targets } from './calc.js';
 import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
 import { addDays, mondayOf, today } from '../dates.js';
 import { trainingDatesBetween, movementOn } from '../training/training-store.js';
-import { freeWeek, freeTotals, freeDay, proteinAllowance, eatenItem } from './free.js';
+import { freeWeek, freeTotals, freeDay, eatenItem } from './free.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -32,6 +32,7 @@ const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).e
 /**
  * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van volgende weken van een oudere
  * plannerversie (en plannen met verwijderde recepten) worden opnieuw gemaakt; de lopende week blijft zoals ze is.
+ * Voorbije week zonder plan → null.
  */
 export function ensurePlan(monday) {
   const existing = planFor(monday);
@@ -45,6 +46,7 @@ export function ensurePlan(monday) {
     store.update((s) => { s.plans[monday] = plan; });
     return plan;
   }
+  if (!existing && monday < now) return null; // voorbije week zonder menu: niets achteraf aanmaken
   const t = currentTargets();
   if (!t) return null;
   const avoid = recent(monday);
@@ -139,6 +141,17 @@ export function setOffice(date, optionId) {
   });
 }
 
+/** Standaard stappendoel per dag (aan te passen bij het ingeven). */
+const STEP_GOAL = 8000;
+export const stepGoal = () => store.get().profile?.stepGoal || STEP_GOAL;
+
+/** Stappen van die dag (uit de app Gezondheid overgenomen) en eventueel een nieuw dagdoel; leeg = weg. */
+export function setSteps(date, steps, goal) {
+  for (const v of [steps, goal]) if (v != null && !(Number.isInteger(v) && v >= 0 && v <= 100000)) throw new Error('Geef een aantal stappen tussen 0 en 100 000 in.');
+  if (goal) store.update((s) => { s.profile.stepGoal = goal; });
+  withLog(date, (l) => { if (steps != null) l.steps = steps; else delete l.steps; });
+}
+
 /** Iets anders gegeten; met `slot` hoort het bij een vrije maaltijd (die dan afgevinkt wordt). */
 export function addExtra(date, extra, slot, food) {
   const x = eatenItem(extra);
@@ -210,10 +223,10 @@ function remember(x, food) {
   store.update((s) => { s.myFoods = [f, ...(s.myFoods || []).filter((y) => y.name !== f.name)].slice(0, 40); });
 }
 
-/** Voorstel (slot uit het weekmenu) voor die dag wegdoen in de vrije modus. */
 /** Dag afsluiten (alles ingegeven): telt dan mee in de weekevaluatie, ook al is het vandaag. */
 export const setDayDone = (date, done) => withLog(date, (l) => { if (done) l.done = true; else delete l.done; });
 
+/** Voorstel (slot uit het weekmenu) voor die dag wegdoen in de vrije modus. */
 export function skipSuggestion(date, slot) {
   withLog(date, (l) => { l.skip = [...(l.skip || []), slot]; });
 }
@@ -279,12 +292,6 @@ export function intake(date) {
     budget: t.kcal, burn: free.burn, treats: null };
 }
 
-/** Eiwitdoel van die dag: dagdoel + wat je eerder die week tekortkwam ({ p, adj }). */
-export function proteinGoal(date) {
-  const monday = mondayOf(date);
-  return proteinAllowance([...Array(7)].map((_, i) => intake(addDays(monday, i))), date, currentTargets().protein, foodSettings().stomach ? 20 : 30);
-}
-
 /** Laatste keuze pan of airfryer bij gerechten met `orAirfryer` (afvinken). */
 export const usesAirfryer = () => !!foodSettings().airfryer;
 export const setAirfryer = (on) => store.update((s) => { s.food = { ...s.food, airfryer: on }; });
@@ -296,7 +303,6 @@ export const setCook = (fn) => store.update((s) => { s.cook = cookList(); fn(s.c
 
 // ---- recept aanpassen: vervangen ingrediënten (gelden overal) en eigen hoeveelheden per portie (receptpagina + afvinken)
 const tweak = (key, rid) => store.get().food?.[key]?.[rid] || {};
-export const recipeSwaps = (rid) => tweak('swaps', rid);
 export const recipeAmounts = (rid) => tweak('amounts', rid);
 const setTweak = (key, rid, fn) => store.update((s) => {
   const all = { ...s.food?.[key] }, cur = { ...all[rid] };

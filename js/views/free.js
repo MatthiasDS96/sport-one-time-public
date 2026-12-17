@@ -91,7 +91,7 @@ function stomachCard(items) {
 
 /** Afgesloten dag: kort resultaat en terug openen. */
 function dayDone(date, tot, left, rerender) {
-  const gap = fs.proteinGoal(date).p - tot.p;
+  const gap = fs.currentTargets().protein - tot.p;
   return h('div', { class: 'card' },
     h('div', { class: 'row-title' }, icon('check', 'accent'), h('b', {}, 'Dag afgesloten')),
     h('p', { class: 'small muted' }, `${left > 500 ? `${nl(left)} kcal onder je budget: veel te weinig eten houd je niet lang vol, eet gerust wat meer.` : left >= 0 ? `Binnen je budget (${nl(left)} kcal over).` : `${nl(-left)} kcal boven je budget: de komende dagen schuift je budget een beetje mee.`} ${gap <= 0 ? 'Eiwitdoel gehaald.' : `Nog ${gap} g eiwit onder je doel.`}`),
@@ -103,18 +103,17 @@ const PROTEIN_TIPS = 'Weinig honger? Kies eiwit met weinig volume: een eiwitshak
   + 'Wei-eiwit (whey) is gewoon melkeiwit: geen wondermiddel, wel handig.';
 const STOMACH_PROTEIN_TIPS = 'Gevoelige maag: verdeel je eiwit over 5 kleine momenten (± 15–20 g per keer). Een halve shake of een proteïnedrink in slokjes '
   + 'gaat vaak beter dan een hele in één keer. Mager eiwit (kalkoen, hesp, eieren, skyr, garnalen, kabeljauw) is lichter dan vettig vlees. '
-  + 'Wat je vandaag niet haalt, schuift mee naar de rest van de week (hoogstens 20 g extra per dag).';
+  + 'Een dag minder is geen probleem: inhalen hoeft niet, morgen gewoon verder.';
 
 /**
- * Eiwit op Vandaag (beide modi): [balk met het meeschuivende weekdoel, kaart met snelle eiwitbronnen of null].
- * De kaart verschijnt vandaag als je nog minstens 20 g tekortkomt en je achterstaat op je weekdoel of het al namiddag is.
+ * Eiwit op Vandaag (beide modi): [balk, kaart met snelle eiwitbronnen of null].
+ * De kaart verschijnt pas vanaf 15 u (eerder zegt ze enkel dat je achterstaat) als je nog minstens 20 g tekortkomt.
  */
 export function proteinParts(date, eaten, rerender) {
-  const g = fs.proteinGoal(date);
-  const left = g.p - eaten;
-  const barPart = [bar('Eiwit', eaten, g.p, 'var(--accent)'),
-    g.adj ? h('div', { class: 'small muted' }, `+${g.adj} g eiwit om je weekdoel nog te halen.`) : null];
-  if (date !== today() || left < 20 || !(g.adj || new Date().getHours() >= 14)) return [barPart, null];
+  const goal = fs.currentTargets().protein;
+  const left = goal - eaten;
+  const barPart = bar('Eiwit', eaten, goal, 'var(--accent)');
+  if (date !== today() || left < 20 || new Date().getHours() < 15) return [barPart, null];
   const add = (x) => () => quickAdd(date, x, 'tussendoor', rerender);
   const stomach = fs.foodSettings().stomach; // kleine porties: hoogstens 20 g eiwit per keer
   const best = QUICK_FOODS.filter((x) => x.ok && !x.per && x.p >= 12 && (!stomach || x.p <= 20)).sort((a, b) => b.p / b.k - a.p / a.k).slice(0, 4);
@@ -127,6 +126,7 @@ export function proteinParts(date, eaten, rerender) {
 /** Voorstel uit het weekmenu voor wat nog niet gegeten is; afvinken = ingeven. */
 function suggestions(date, items, left, rerender) {
   const plan = fs.ensurePlan(mondayOf(date));
+  if (!plan) return null;
   const day = plan.days[date] || {};
   const log = fs.dayLog(date);
   const planned = SLOTS.filter((sl) => day[sl]).map((sl) => ({ slot: sl, name: !day[sl].free && recipeById(day[sl].recipe)?.name, kcal: entryMacros(plan, day[sl], log).kcal }));

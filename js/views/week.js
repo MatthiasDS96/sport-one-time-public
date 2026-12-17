@@ -6,12 +6,16 @@ import { recipeLink, prepLines } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
 import { renderFreeWeek, recipeSheet } from './free.js';
 
+/** Voorbije week waarvoor nooit een menu gemaakt werd. */
+export const noMenu = () => h('div', { class: 'card muted' }, 'Geen weekmenu voor deze week.');
+
 export function renderWeek(rerender, mondayParam) {
   if (fs.isFree()) return renderFreeWeek(rerender, mondayParam);
   const todayIso = today();
   const thisMonday = mondayOf(todayIso);
   const monday = mondayParam || thisMonday;
   const plan = fs.ensurePlan(monday);
+  if (!plan) return h('div', { class: 'page' }, foodTabs('#/week'), weekHead(monday, thisMonday), noMenu());
   const t = fs.currentTargets();
   const sessions = prepSessions(plan);
 

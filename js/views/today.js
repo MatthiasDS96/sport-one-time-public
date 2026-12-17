@@ -1,4 +1,4 @@
-import { h, icon, ring, bar, nl, toast, pageHead, choiceSheet, listRow } from '../ui.js';
+import { h, icon, ring, bar, nl, toast, pageHead, choiceSheet, listRow, progress, sheet, numInput, submit } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
@@ -10,6 +10,7 @@ import { dayCard, activitySheet, complaintsCard } from './training.js';
 import { freeFood, foodSheet, editSheet, proteinParts, eatMeal } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicRow } from './calm.js';
+import { noMenu } from './week.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
 
@@ -45,14 +46,14 @@ export function renderToday(rerender, dateParam) {
   page.append(h('h2', { class: 'section first' }, 'Training'),
     tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
       h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
-    date === today() ? complaintsCard(date, tday, rerender) : null,
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
-    h('button', { class: 'btn ghost wide', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Wandeling of sport gedaan'));
-  if (date === today() && ts.training().pelvic !== false) page.append(h('div', { class: 'card list-card' }, pelvicRow()));
+    actions(date, tday, rerender),
+    date <= today() ? h('div', { class: 'card list-card' }, stepsRow(date, rerender), date === today() && ts.training().pelvic !== false ? pelvicRow() : null) : null);
   if (fs.isFree()) { page.append(...freeFood(date, rerender)); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
+  if (!plan) { page.append(h('h2', { class: 'section' }, 'Voeding'), noMenu()); return page; }
   const t = fs.currentTargets();
   const log = fs.dayLog(date);
   const tot = dayTotals(plan, date, log);
@@ -118,12 +119,42 @@ export function renderToday(rerender, dateParam) {
   return page;
 }
 
+/** Klacht (vandaag) en andere sport: naast elkaar zolang er geen klacht is, anders de klachtenkaart. */
+function actions(date, tday, rerender) {
+  const sport = (cls) => h('button', { class: `btn ghost ${cls}`, onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Sport gedaan');
+  const c = date === today() ? complaintsCard(date, tday, rerender) : null;
+  if (c?.tagName !== 'BUTTON') return h('div', {}, c, sport('wide'));
+  c.classList.remove('wide');
+  return h('div', { class: 'btn-row' }, c, sport(''));
+}
+
+/** Stappen van die dag t.o.v. je doel, met het weekgemiddelde; tik = ingeven (uit de app Gezondheid). */
+function stepsRow(date, rerender) {
+  const goal = fs.stepGoal(), steps = fs.dayLog(date).steps;
+  const week = [...Array(7)].map((_, i) => fs.dayLog(addDays(mondayOf(date), i)).steps).filter((n) => n != null);
+  const avg = week.length > 1 ? ` · gem. deze week ${nl(week.reduce((a, b) => a + b, 0) / week.length)}` : '';
+  return h('button', { class: 'ex-row', onclick: () => stepsSheet(date, steps, goal, rerender) }, icon('chart', 'accent'),
+    h('div', { class: 'ex-main' }, h('div', { class: 'ex-name' }, steps == null ? 'Stappen ingeven' : `${nl(steps)} stappen`),
+      h('div', { class: 'meal-meta' }, `Doel ${nl(goal)}${avg}`), steps != null ? progress(steps / goal) : null),
+    icon('chevronR', 'muted'));
+}
+
+function stepsSheet(date, steps, goal, rerender) {
+  const n = numInput(steps ?? '', 'bv. 7500'), g = numInput(goal);
+  const int = (el) => (el.value.trim() ? Number(el.value.replace(/[.\s]/g, '')) : null); // 7.500 = 7500
+  const err = h('div', { class: 'error' });
+  const close = sheet('Stappen', h('div', { class: 'form' },
+    h('label', {}, `Stappen op ${longDate(date)}`, n), h('label', {}, 'Doel per dag', g),
+    h('p', { class: 'small muted' }, 'Neem het getal over uit de app Gezondheid (Bladeren → Activiteit → Stappen). Stappen helpen even goed als cardio om af te vallen en passen makkelijk in een kantoordag: trap in plaats van lift, wandeling tijdens de middagpauze, even rond na het eten.'),
+    err, submit('Bewaren', err, () => { fs.setSteps(date, int(n), int(g)); close(); rerender(); })));
+}
+
 /** Meal prep die vandaag gekookt moet worden: zondag voor ma–wo van volgende week, woensdag voor wo–za. */
 function prepToday(date) {
   const di = dayIndex(date);
   if (di !== 6 && di !== 2) return null;
   const plan = fs.ensurePlan(di === 6 ? addDays(date, 1) : mondayOf(date));
-  const session = prepSessions(plan).find((s) => s.when === (di === 6 ? 'zondag' : 'woensdag'));
+  const session = plan && prepSessions(plan).find((s) => s.when === (di === 6 ? 'zondag' : 'woensdag'));
   return session && {
     note: di === 6 ? 'Voor maandag tot woensdag. Laat afkoelen en zet in de koelkast.' : 'Voor woensdagavond tot zaterdagmiddag.',
     ...session, monday: plan.monday,

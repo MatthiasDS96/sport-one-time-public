@@ -21,6 +21,9 @@ export const CATEGORIES = {
 
 export const EQUIPMENT = {
   BAND: 'Weerstandselastiek met handvatten',
+  BAND_MEDIUM: 'Extra elastiek: middel',
+  BAND_HEAVY: 'Extra elastiek: zwaar',
+  BAND_EXTRA_HEAVY: 'Extra elastiek: extra zwaar',
   MINI_BAND: 'Weerstandsbanden (lus rond voeten/knieën)',
   BACKPACK: 'Rugzak (met boeken of flessen)',
   BOTTLES: 'Flessen water van 1 liter',

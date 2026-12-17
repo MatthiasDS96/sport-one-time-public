@@ -1,8 +1,8 @@
-// Metingen: wekelijks gewicht en omtrekken ingeven, trend, grafiek en hoe je consequent meet.
+// Metingen: gewicht en omtrekken ingeven, trend, grafiek en hoe je consequent meet.
 import { h, nl, toast, back, pageHead, tile, segmented, dateInput, numInput, decimal, WEEKDAYS } from '../ui.js';
 import * as store from '../store.js';
 import * as ms from '../measure-store.js';
-import { bodyFat, weightTrend, signedKg, WEIGH_TIPS } from '../measure.js';
+import { bodyFat, weightTrend, signedKg, weekly, WEIGH_TIPS } from '../measure.js';
 import { row } from './today.js';
 import { fromBelgian, toBelgian, shortDate, dayName, today } from '../dates.js';
 
@@ -17,8 +17,8 @@ export function renderMeasure(rerender) {
 
   const page = h('div', { class: 'page' }, back(), pageHead('Metingen', 'Gewicht & lichaam'),
     h('div', { class: 'stats-row' },
-      tile(last ? kg(last.weight) : '–', 'nu'),
-      tile(signedKg(trend?.change), 'vorige meting'),
+      tile(last ? kg(last.weight) : '–', last?.n > 1 ? `gem. van ${last.n} metingen` : 'nu'),
+      tile(signedKg(trend?.change), 'vorige week'),
       tile(signedKg(trend?.total), 'sinds start')),
     h('div', { class: 'stats-row' },
       tile(last?.waist ? `${nl(last.waist, 1)} cm` : '–', 'buikomtrek'),
@@ -26,7 +26,8 @@ export function renderMeasure(rerender) {
       tile(p.targetWeight ? kg(p.targetWeight) : '–', 'doel')));
   page.append(form(p, last, rerender));
   if (trend) page.append(h('div', { class: 'card tip' }, h('p', {}, trend.advice)));
-  if (list.length >= 2) page.append(h('div', { class: 'card' }, h('h2', {}, 'Gewicht per week'), weightChart(list, p.targetWeight)));
+  const weeks = weekly(list);
+  if (weeks.length >= 2) page.append(h('div', { class: 'card' }, h('h2', {}, 'Gewicht per week (gemiddelde)'), weightChart(weeks, p.targetWeight)));
   page.append(
     h('div', { class: 'card' }, h('h2', {}, 'Zo meet je consequent'),
       h('div', { class: 'label' }, 'Weegdag', segmented(WEEKDAYS, (d) => ms.weighDay() === d, (d) => { ms.setWeighDay(d); toast(`Weegdag: ${dayName(d).toLowerCase()}`); })),
@@ -39,11 +40,11 @@ export function renderMeasure(rerender) {
         target: { remove: () => { if (confirm(`Meting van ${shortDate(m.date)} wissen?`)) { ms.removeMeasurement(m.date); rerender(); } } } });
     }));
   }
-  page.append(h('p', { class: 'hint' }, 'De nieuwste meting is ook het gewicht in je profiel: je dagdoel (kcal en eiwit) past zich vanzelf aan.'));
+  page.append(h('p', { class: 'hint' }, 'Het gemiddelde van je laatste week is ook het gewicht in je profiel: je dagdoel (kcal en eiwit) past zich vanzelf aan.'));
   return page;
 }
 
-/** Formulier voor de meting van deze week (vervangt een andere meting van dezelfde week). */
+/** Formulier voor een meting (vervangt een andere meting van dezelfde dag). */
 function form(p, last, rerender) {
   const date = dateInput(toBelgian(today()));
   // leeg veld met je vorige waarde als voorbeeld

@@ -7,7 +7,7 @@ import { addDays, dayIndex, mondayOf } from '../dates.js';
 export const WEEKS = 13;
 const DELOAD_PHASE = 4;
 /** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
-export const LAYOUT = 4;
+export const LAYOUT = 5;
 
 export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
@@ -72,10 +72,10 @@ function pattern(n, phase) {
 function finisherFor(workout, phase, n, lastDay) {
   if (typeOf(workout) !== 'STRENGTH' || phase === DELOAD_PHASE) return NONE;
   if (n >= 4) return phase === 3 ? hiit(6) : NONE;
-  if (phase === 1) return rounds(4, 2);
-  if (phase === 2) return lastDay ? hiit(8) : rounds(5, 3);
-  if (workout === 'UPPER') return rounds(4, 3);
-  return workout === 'FULL_A' || workout === 'LOWER' ? hiit(8) : rounds(6, 3);
+  if (phase === 1) return rounds(3, 2);
+  if (phase === 2) return lastDay ? hiit(8) : rounds(3, 3);
+  if (workout === 'UPPER') return rounds(3, 3);
+  return workout === 'FULL_A' || workout === 'LOWER' ? hiit(8) : rounds(4, 3);
 }
 
 /**
@@ -92,8 +92,9 @@ function cardioWeek(week, phase, list) {
  * @param start  maandag van week 1 (ISO)
  * @param days   trainingsdagen als index (0 = maandag … 6 = zondag)
  * @param cardio cardiodagen (dagen die ook krachtdag zijn, vallen weg)
+ * @param firstWeek eerste week (5 = volgende cyclus begint in fase 2, Opbouw); start = maandag van die week
  */
-export function generatePlan(start, days, cardio = []) {
+export function generatePlan(start, days, cardio = [], firstWeek = 1) {
   if (dayIndex(start) !== 0) throw new Error('Een schema start op maandag.');
   if (!days.length || days.length > 6) throw new Error('Kies 1 tot 6 trainingsdagen.');
   const sorted = [...new Set(days)].sort((a, b) => a - b);
@@ -102,9 +103,9 @@ export function generatePlan(start, days, cardio = []) {
   const out = [];
   let ab = 0;
   let ul = 0;
-  for (let week = 1; week <= WEEKS; week++) {
+  for (let week = firstWeek; week <= WEEKS; week++) {
     const phase = phaseOfWeek(week);
-    const monday = addDays(start, (week - 1) * 7);
+    const monday = addDays(start, (week - firstWeek) * 7);
     const pat = pattern(n, phase);
     sorted.forEach((d, i) => {
       let workout = pat[i] === 'AB' ? (ab++ % 2 === 0 ? 'FULL_A' : 'FULL_B')
@@ -132,21 +133,21 @@ export function startMonday(today, days) {
   return left ? monday : addDays(monday, 7);
 }
 
-/** Nieuw plan vanaf vandaag (geen dagen in het verleden). */
-export function createPlan(today, days, cardio = []) {
+/** Nieuw plan vanaf vandaag (geen dagen in het verleden); firstWeek 5 = volgende cyclus, meteen in Opbouw. */
+export function createPlan(today, days, cardio = [], firstWeek = 1) {
   const start = startMonday(today, days);
-  return { start, created: today, layout: LAYOUT, days: generatePlan(start, days, cardio).filter((d) => d.date >= today) };
+  return { start, firstWeek, created: today, layout: LAYOUT, days: generatePlan(start, days, cardio, firstWeek).filter((d) => d.date >= today) };
 }
 
 /** Trainingsdagen gewijzigd: voorbije dagen blijven, vanaf vandaag opnieuw (zelfde weeknummers). */
 export function replanFrom(plan, today, days, cardio = []) {
   const past = plan.days.filter((d) => d.date < today);
-  const future = generatePlan(plan.start, days, cardio).filter((d) => d.date >= today);
+  const future = generatePlan(plan.start, days, cardio, plan.firstWeek).filter((d) => d.date >= today);
   return { ...plan, layout: LAYOUT, days: [...past, ...future] };
 }
 
 export function planEnd(plan) {
-  return addDays(plan.start, WEEKS * 7 - 1);
+  return addDays(plan.start, (WEEKS - (plan.firstWeek || 1) + 1) * 7 - 1);
 }
 
 export const SWAP = { UPPER: 'LOWER', LOWER: 'UPPER' };
@@ -156,7 +157,7 @@ export const SWAP = { UPPER: 'LOWER', LOWER: 'UPPER' };
  * (nooit 2× hetzelfde na elkaar). Andere trainingen (cardio, testdag, ...) blijven.
  * @param n trainingsdagen per week
  */
-export function realign(plan, from, first, n) {
+function realign(plan, from, first, n) {
   let next = first;
   return { ...plan, days: plan.days.map((d) => {
     if (d.date < from || !SWAP[d.workout]) return d;
@@ -196,6 +197,8 @@ const S = {
   intervals: (block, code, fallback, r, work, rest) => ({ block, code, fallback, sets: r, rest, work }),
   /** Andere oefening voor dezelfde spieren (B-dag); zonder het materiaal: de oefening van je niveau in `chain`. */
   alt: (code, chain, sets, rest, fallback = null) => ({ block: 'MAIN', code, fallback, altChain: chain, sets, rest }),
+  /** Aanvullende oefening: valt weg in fase 1 (kortere training voor beginners). */
+  extra: (slot) => ({ ...slot, extra: true }),
 };
 
 function warmup(list) {
@@ -216,8 +219,12 @@ function heavierInPhase3(list, phase) {
   list.forEach((s) => { if (s.chain && s.chain !== 'CORE') s.sets += 1; });
 }
 
-function basicInPhase1(list, phase) {
-  if (phase === 1) list.forEach((s) => { if (s.block === 'MAIN') s.sets = Math.min(s.sets, 3); });
+/** Boven/onder binnen ± 45 min (fase 1) à 60 min: fase 1 zonder de extra oefeningen (`extra`), hoogstens 3 sets en 60 s rust, daarna 75 s. */
+function compact(list, phase) {
+  const p1 = phase === 1;
+  const keep = list.filter((s) => !(p1 && s.extra)).map((s) => (s.block === 'MAIN'
+    ? { ...s, sets: p1 ? Math.min(s.sets, 3) : s.sets, rest: Math.min(s.rest, p1 ? 60 : 75) } : s));
+  list.splice(0, list.length, ...keep);
 }
 
 /** @param variant 'B' = tweede boven-/onderdag: andere oefeningen voor dezelfde spieren (opdrukken en squat blijven voor de progressie). */
@@ -256,14 +263,14 @@ function buildWorkout(code, phase, finisher, variant) {
         s.push({ ...S.chain('PUSH_H', 4, 90), variant: true }, S.alt('BACKPACK_ROW', 'PULL_H', 4, 90, 'BACKPACK_ROW_SINGLE'),
           S.alt('BACKPACK_OVERHEAD_PRESS', 'PUSH_V', 3, 90, 'BOTTLE_LATERAL_RAISE'), S.alt('BAND_STRAIGHT_ARM_PULLDOWN', 'PULL_V', 3, 60, 'TOWEL_PULLDOWN'),
           S.ex('MAIN', 'BAND_REVERSE_FLY', 3, 60, 'REVERSE_SNOW_ANGEL'), S.alt('BACKPACK_TRICEPS_OVERHEAD', 'TRICEPS', 3, 60, 'BAND_TRICEPS_KICKBACK'),
-          S.ex('MAIN', 'BOTTLE_HAMMER_CURL', 2, 45, 'BACKPACK_CURL'), S.ex('MAIN', 'PALLOF_PRESS', 2, 45, 'BIRD_DOG'));
+          S.extra(S.ex('MAIN', 'BOTTLE_HAMMER_CURL', 2, 45, 'BACKPACK_CURL')), S.extra(S.ex('MAIN', 'PALLOF_PRESS', 2, 45, 'BIRD_DOG')));
       } else {
         description = 'Bovenlichaam: duwen, trekken, schouders en armen. Je benen rusten vandaag.';
         s.push(S.chain('PUSH_H', 4, 90), S.chain('PULL_H', 4, 90), S.chain('PUSH_V', 3, 90), S.chain('PULL_V', 3, 90),
-          S.ex('MAIN', 'BAND_FACE_PULL', 3, 60), S.chain('TRICEPS', 3, 60), S.ex('MAIN', 'BAND_CURL', 2, 45),
-          S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+          S.ex('MAIN', 'BAND_FACE_PULL', 3, 60), S.chain('TRICEPS', 3, 60), S.extra(S.ex('MAIN', 'BAND_CURL', 2, 45)),
+          S.extra(S.ex('MAIN', 'SIDE_PLANK', 2, 45)));
       }
-      basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
+      compact(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'LOWER':
       warmup(s);
@@ -271,15 +278,15 @@ function buildWorkout(code, phase, finisher, variant) {
         description = 'Onderlichaam B: andere oefeningen voor dezelfde spieren (rugzak, weerstandsband). De squat blijft voor je progressie.';
         s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', 'BACKPACK_REVERSE_LUNGE', 3, 90, 'STEP_UP'),
           S.alt('MINI_BAND_GLUTE_BRIDGE', 'HINGE', 3, 90), S.ex('MAIN', 'SINGLE_LEG_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'),
-          S.ex('MAIN', 'MINI_BAND_SIDE_WALK', 2, 45, 'MINI_BAND_CLAMSHELL'), S.alt('BACKPACK_CALF_RAISE', 'CALF', 3, 45),
+          S.extra(S.ex('MAIN', 'MINI_BAND_SIDE_WALK', 2, 45, 'MINI_BAND_CLAMSHELL')), S.extra(S.alt('BACKPACK_CALF_RAISE', 'CALF', 3, 45)),
           S.alt('BIRD_DOG', 'CORE', 3, 45));
       } else {
         description = 'Onderlichaam en core. Je armen rusten vandaag.';
         s.push(S.chain('SQUAT', 4, 90), S.ex('MAIN', phase >= 2 ? 'BULGARIAN_SPLIT_SQUAT' : 'SPLIT_SQUAT', 3, 90, 'SPLIT_SQUAT'),
-          S.chain('HINGE', 3, 90), S.ex('MAIN', 'BACKPACK_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.chain('CALF', 3, 45),
-          S.chain('CORE', 3, 45), S.ex('MAIN', 'SIDE_PLANK', 2, 45));
+          S.chain('HINGE', 3, 90), S.ex('MAIN', 'BACKPACK_RDL', 3, 60, 'SINGLE_LEG_GLUTE_BRIDGE'), S.extra(S.chain('CALF', 3, 45)),
+          S.chain('CORE', 3, 45), S.extra(S.ex('MAIN', 'SIDE_PLANK', 2, 45)));
       }
-      basicInPhase1(s, phase); addFinisher(s, finisher); cooldown(s);
+      compact(s, phase); addFinisher(s, finisher); cooldown(s);
       break;
     case 'BAG':
     case 'BAG_HIIT': {
@@ -413,6 +420,16 @@ export function estimatedMinutes(w) {
   return Math.round(sec / 300) * 5;
 }
 
+/**
+ * Korte versie (± 20 min) voor drukke dagen: 3 opwarmoefeningen, de eerste 4 krachtoefeningen (de belangrijkste)
+ * × 2 sets met 60 s rust, 2 stretches. Geen afsluiter. Enkel voor krachttrainingen.
+ */
+export function shortVersion(w) {
+  const pick = (block, n) => w.items.filter((i) => i.block === block).slice(0, n);
+  return { ...w, short: true, items: [...pick('WARMUP', 3),
+    ...pick('MAIN', 4).map((i) => ({ ...i, sets: Math.min(i.sets, 2), rest: Math.min(i.rest, 60) })), ...pick('COOLDOWN', 2)] };
+}
+
 /** Aantal hoofdsets (kracht + conditie) om te bepalen of een training volledig is. */
 export function plannedMainSets(w) {
   return w.items.filter((i) => i.block === 'MAIN' || i.block === 'CONDITIONING').reduce((s, i) => s + i.sets, 0);
@@ -425,7 +442,6 @@ export function doneMainSets(w, sets) {
 }
 
 // ---------------------------------------------------------------- progressie
-const MAX_BAND_STEPS = 3;
 
 /** Alle MAIN-sets van een oefening uit vorige sessies, nieuwste sessie eerst: [{ date, sets }] */
 function historyOf(code, sessions, exceptDate = null) {
@@ -470,7 +486,8 @@ export function evaluate(date, sessions, levels, equipment) {
 
 function suggest(ex, level, sets, sessions, date, equipment) {
   const allTop = sets.length >= 2 && sets.every((s) => s.value >= Math.max(s.targetMax, 1));
-  if (allTop) return up(ex, level, equipment);
+  // bovengrens gehaald maar niets meer over (rir 0 = tot het uiterste): nog één keer op dit niveau
+  if (allTop) return sets.at(-1).rir === 0 ? null : up(ex, level, equipment);
   const allLow = sets.every((s) => s.value < ex.min);
   if (allLow) {
     const prev = historyOf(ex.code, sessions, date)[0];
@@ -489,13 +506,13 @@ function suggest(ex, level, sets, sessions, date, equipment) {
 function up(ex, level, equipment) {
   if (ex.band) {
     const steps = level.steps ?? 0;
-    if (steps < MAX_BAND_STEPS) {
+    // enkel een zwaarder elastiek dat je hebt (Profiel → Materiaal); anders verder van de deur tot 5 stappen, dan de volgende oefening
+    const heavier = BANDS.slice(BANDS.indexOf(level.band || 'LIGHT') + 1).find((b) => equipment.includes(`BAND_${b}`));
+    if (steps < (heavier ? 3 : 5)) {
       return { chain: ex.chain, kind: 'BAND_STEP', from: ex.code, to: ex.code, band: level.band, steps: steps + 1,
         message: `Alle sets van ${ex.name} op de bovengrens! Volgende keer één stap verder van de deur (${steps + 1} stappen) voor meer spanning.` };
     }
-    const bi = BANDS.indexOf(level.band || 'LIGHT');
-    if (bi < BANDS.length - 1) {
-      const heavier = BANDS[bi + 1];
+    if (heavier) {
       return { chain: ex.chain, kind: 'HEAVIER_BAND', from: ex.code, to: ex.code, band: heavier, steps: 1,
         message: `Sterk! Tijd voor een zwaarder elastiek (${BAND_LABELS[heavier].toLowerCase()}), terug op 1 stap van de deur.` };
     }

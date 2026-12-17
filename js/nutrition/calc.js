@@ -1,13 +1,13 @@
 // Pure berekeningen rond energie en macro's (zelfde formules als de desktopversie: BodyCalc).
 
 export const GOALS = {
-  recomp: { label: 'Rustig afvallen + fitter worden', short: 'Rustig', adjust: -300, protein: 1.8, fat: 0.9,
+  recomp: { label: 'Rustig afvallen + fitter worden', short: 'Rustig', adjust: -300, protein: 1.6, fat: 0.9,
     info: '± 300 kcal per dag minder dan je verbruikt: ± 0,25 kg per week. Goed vol te houden zonder honger, je spieren blijven en je wordt fitter. Aangeraden.' },
-  fatloss: { label: 'Sneller vet verliezen', short: 'Sneller', adjust: -500, protein: 2.2, fat: 0.8,
+  fatloss: { label: 'Sneller vet verliezen', short: 'Sneller', adjust: -500, protein: 1.8, fat: 0.8,
     info: '± 500 kcal per dag minder: ± 0,45 kg per week. Sneller resultaat, maar meer honger en minder energie voor de training. Extra eiwit om je spieren te sparen.' },
-  maintain: { label: 'Op gewicht blijven', short: 'Op gewicht', adjust: 0, protein: 1.8, fat: 0.9,
+  maintain: { label: 'Op gewicht blijven', short: 'Op gewicht', adjust: 0, protein: 1.6, fat: 0.9,
     info: 'Evenveel eten als je verbruikt: je gewicht blijft gelijk. Haal je je doelgewicht, dan schakelt de app hier vanzelf naar over.' },
-  muscle: { label: 'Spiermassa opbouwen', short: 'Spieren', adjust: 250, protein: 2.0, fat: 0.9,
+  muscle: { label: 'Spiermassa opbouwen', short: 'Spieren', adjust: 250, protein: 1.8, fat: 0.9,
     info: '± 250 kcal per dag meer dan je verbruikt: je komt langzaam bij (± 0,25 kg per week), vooral spieren als je goed traint. Niet als je wil afvallen.' },
 };
 
@@ -41,7 +41,8 @@ function activityFactor(trainingDays, steps = 'mid') {
 
 /**
  * Dagdoelen uit het profiel.
- * Eiwit en vet per kg volgens het doel (bij vetverlies meer eiwit om spieren te sparen), rest koolhydraten.
+ * Eiwit per kg volgens het doel (bij vetverlies meer om spieren te sparen), bij afvallen per kg streefgewicht
+ * (vetmassa heeft geen eiwit nodig). Vet per kg lichaamsgewicht, rest koolhydraten.
  * Nooit minder dan de ruststofwisseling. Doelgewicht bereikt bij afvallen → vanzelf op gewicht blijven.
  */
 export function targets(profile, todayIso) {
@@ -52,7 +53,8 @@ export function targets(profile, todayIso) {
   const reached = chosen.adjust < 0 && profile.targetWeight > 0 && profile.weight <= profile.targetWeight;
   const goal = reached ? GOALS.maintain : chosen;
   const kcal = Math.round(Math.max(b, maintenance + goal.adjust) / 10) * 10;
-  const protein = Math.round(profile.weight * goal.protein);
+  const ref = goal.adjust < 0 && profile.targetWeight > 0 ? Math.min(profile.weight, profile.targetWeight) : profile.weight;
+  const protein = Math.round(ref * goal.protein);
   const fat = Math.round(profile.weight * goal.fat);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return {
@@ -61,8 +63,8 @@ export function targets(profile, todayIso) {
     maintenance: Math.round(maintenance),
     kcal,
     protein,
-    proteinMin: Math.round(profile.weight * 1.6),
-    proteinMax: Math.round(profile.weight * 2.2),
+    proteinMin: Math.round(ref * 1.4),
+    proteinMax: Math.round(ref * 2.2),
     fat,
     carbs,
     water: Math.round(profile.weight * 0.035 * 10) / 10,

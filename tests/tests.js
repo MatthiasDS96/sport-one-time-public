@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, proteinAllowance, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, unitsFor, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
+import { treats, isGoodSnack, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, unitsFor, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -13,7 +13,7 @@ import {
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
 import { weekReview, proteinIdea } from '../js/review.js';
-import { bodyFat, weightTrend, signedKg } from '../js/measure.js';
+import { bodyFat, weightTrend, signedKg, weekly } from '../js/measure.js';
 import { parseBackup, backupDue, prune } from '../js/store.js';
 import { progressOf } from '../js/progress.js';
 import { monthGrid, shiftMonth, foodMark, monthStats } from '../js/calendar.js';
@@ -49,11 +49,13 @@ test('leeftijd', () => {
   eq(ageOn('2000-11-09', '2026-11-08'), 25);
 });
 
-test('doelen: BMR 1713, rustig afvallen ± 2100 kcal, 135 g eiwit', () => {
+test('doelen: BMR 1713, rustig afvallen ± 2100 kcal, eiwit 1,6 g per kg streefgewicht', () => {
   eq(t.bmr, 1713);
   eq(t.maintenance, 2398);
   eq(t.kcal, 2100);
-  eq(t.protein, 135);
+  eq(t.protein, 120);
+  eq(targets({ ...profile, targetWeight: 70 }, '2026-11-08').protein, 112); // vet heeft geen eiwit nodig
+  eq(targets({ ...profile, goal: 'muscle', targetWeight: 70 }, '2026-11-08').protein, 135); // bijkomen: huidig gewicht
   ok(t.carbs > 150 && t.carbs < 260, `koolhydraten ${t.carbs}`);
 });
 
@@ -366,14 +368,12 @@ test('vooruitgang: trainingen per week en beste set per oefening', () => {
   const e = p.exercises[0];
   eq([e.code, e.first, e.best, e.bestDate, e.times, e.unit], ['WALL_PUSHUP', 8, 10, '2026-11-25', 3, 'herh.']);
 });
-test('gevoelige maag: tips, kleiner eiwit inhalen, minder zware gerechten, 5 eetmomenten', () => {
+test('gevoelige maag: tips, minder zware gerechten, 5 eetmomenten', () => {
   const tips = stomachTips([{ name: 'Pizza salami (hele)', kcal: 1050, p: 45 }]);
   eq(tips.length, 2);
   ok(tips[0].startsWith('Vettig'), tips[0]);
   eq(stomachTips([{ name: 'Skyr met fruit', p: 15 }, { name: 'Origineel broodje', p: 10 }]), []);
   ok(stomachTips([{ name: 'Pintje (25 cl)' }])[0].startsWith('Alcohol'));
-  const rows = [{ date: '2026-11-30', logged: true, p: 40 }, { date: '2026-12-01', logged: false, p: 0 }];
-  eq([proteinAllowance(rows, '2026-12-01', 130).adj, proteinAllowance(rows, '2026-12-01', 130, 20).adj], [30, 20]);
   const pool = ['pasta-bolognese', 'chili-con-carne', 'kip-curry', 'balletjes-tomatensaus', 'wok-varken-noedels', 'nasi-goreng', 'burrito-bowl', 'kabeljauw-spinazie', 'scampi-wok'];
   const excluded = RECIPES.filter((r) => r.type === 'hoofd' && !pool.includes(r.id)).map((r) => r.id);
   const heavy = (stomach) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n
@@ -464,7 +464,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
+import { generatePlan, createPlan, shortVersion, planEnd, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment, alternatives } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -473,7 +473,7 @@ test('schema: 13 weken, 3 dagen, fases en afsluiters zoals desktop', () => {
   const days = generatePlan('2026-11-09', [0, 2, 4]);
   eq(days.length, 39);
   eq(days.slice(0, 6).map((d) => d.workout), ['UPPER', 'LOWER', 'UPPER', 'LOWER', 'UPPER', 'LOWER']);
-  eq(days[0].finisher, { rounds: 4, workSec: 120, restSec: 60 });
+  eq(days[0].finisher, { rounds: 3, workSec: 120, restSec: 60 });
   eq(days[3 * 4].phase, 2);
   eq(days[3 * 4 + 2].finisher, { rounds: 8, workSec: 30, restSec: 30 }); // fase 2 laatste dag HIIT
   eq(days[3 * 8 + 2].workout, 'UPPER');
@@ -490,11 +490,14 @@ test('boven/onder wisselen: de trainingen erna schuiven mee, nooit 2× hetzelfde
   ok(ul.every((w, i) => !i || w !== ul[i - 1]), 'afwisselend');
   eq(plan.days[2].workout, 'UPPER'); // origineel ongewijzigd
   const p3 = swapUpperLower(plan, plan.days[25].date, 3).days[25]; // fase 3: onderlichaam → bovenlichaam
-  eq([p3.workout, p3.finisher.rounds], ['UPPER', 4]);
+  eq([p3.workout, p3.finisher.rounds], ['UPPER', 3]);
   throws(() => swapUpperLower(plan, plan.days[36].date, 3));
 });
 
-test('schema start: zondag → volgende maandag, geen dagen in het verleden', () => {
+test('schema start: zondag → volgende maandag, geen dagen in het verleden; volgende cyclus start in Opbouw', () => {
+  const c2 = createPlan('2027-02-08', [0, 2, 4], [5], 5);
+  eq([c2.days[0].week, c2.days[0].phase, c2.days.length, planEnd(c2)], [5, 2, 9 * 4, '2027-04-11']); // 9 weken × (3 kracht + 1 cardio)
+
   eq(startMonday('2026-11-08', [0, 2, 4]), '2026-11-09');
   eq(startMonday('2026-11-11', [0, 2, 4]), '2026-11-09');
   eq(startMonday('2026-11-14', [0, 2, 4]), '2026-11-16');
@@ -519,16 +522,19 @@ test('niveaus met eigen materiaal: geen rekstok of tafel', () => {
 test('training omzetten + duur', () => {
   const levels = initialLevels('BEGINNER', EQ);
   const w = resolve(generatePlan('2026-11-09', [0, 2, 4])[0], levels, EQ);
-  eq(w.items.filter((i) => i.block === 'MAIN').length, 8);
-  ok(w.items.every((i) => i.block !== 'MAIN' || i.sets <= 3), 'fase 1: max. 3 sets');
+  eq(w.items.filter((i) => i.block === 'MAIN').length, 6); // fase 1 zonder extra oefeningen
+  ok(w.items.every((i) => i.block !== 'MAIN' || (i.sets <= 3 && i.rest <= 60)), 'fase 1: max. 3 sets, 60 s rust');
   ok(w.items.some((i) => i.block === 'FINISHER' && i.exercise.code === 'BAG_ROUNDS'), 'bokszak-afsluiter');
   const min = estimatedMinutes(w);
-  ok(min >= 30 && min <= 75, `duur ${min}`);
+  ok(min >= 30 && min <= 50, `duur fase 1 ${min}`);
+  const s = shortVersion(w);
+  eq([s.items.filter((i) => i.block === 'MAIN').length, s.items.some((i) => i.block === 'FINISHER')], [4, false]);
+  ok(estimatedMinutes(s) <= 25, `korte versie ${estimatedMinutes(s)}`);
   const plan = generatePlan('2026-11-09', [0, 2, 4]);
-  for (const d of [plan[1], plan[25], plan[26]]) { const m = estimatedMinutes(resolve(d, levels, EQ)); ok(m >= 30 && m <= 75, `duur ${d.workout} ${m}`); }
+  for (const d of [plan[1], plan[25], plan[26]]) { const m = estimatedMinutes(resolve(d, levels, EQ)); ok(m >= 30 && m <= 70, `duur ${d.workout} ${m}`); }
 });
 
-test('progressie: elastiek eerst stap verder, dan zwaarder', () => {
+test('progressie: elastiek verder van de deur, zwaarder enkel als je het hebt, niet als het al tot het uiterste was', () => {
   let levels = initialLevels('BEGINNER', EQ);
   const ex = exByCode(levels.PULL_H.code);
   const sets = [1, 2, 3].map((n) => ({ code: ex.code, block: 'MAIN', set: n, value: ex.max, targetMax: ex.max }));
@@ -538,9 +544,13 @@ test('progressie: elastiek eerst stap verder, dan zwaarder', () => {
   eq(r.suggestions[0].steps, 2);
   levels = applySuggestion(levels, r.suggestions[0]);
   levels.PULL_H.steps = 3;
-  r = evaluate('2026-11-09', sessions, levels, EQ);
-  eq(r.suggestions[0].kind, 'HEAVIER_BAND');
-  eq(r.suggestions[0].band, 'MEDIUM');
+  eq(evaluate('2026-11-09', sessions, levels, EQ).suggestions[0].steps, 4); // maar één elastiek: verder van de deur
+  r = evaluate('2026-11-09', sessions, levels, [...EQ, 'BAND_HEAVY']);
+  eq([r.suggestions[0].kind, r.suggestions[0].band], ['HEAVIER_BAND', 'HEAVY']); // enkel een elastiek dat je hebt
+  levels.PULL_H.steps = 5;
+  eq(evaluate('2026-11-09', sessions, levels, EQ).suggestions[0].kind, 'NEXT_EXERCISE');
+  const tooHard = { '2026-11-09': { sets: sets.map((s, i) => (i === 2 ? { ...s, rir: 0 } : s)) } };
+  eq(evaluate('2026-11-09', tooHard, levels, EQ).suggestions, []); // niets meer over: nog even op dit niveau
 });
 
 test('progressie: volgende oefening en record', () => {
@@ -708,7 +718,7 @@ test('bekkenbodem: opbouw, man/vrouw, eigen reeks', () => {
 
 test('vetverlies: meer eiwit, doelgewicht en duur', () => {
   const f = targets({ ...profile, goal: 'fatloss', weight: 82 }, '2026-11-28');
-  eq(f.protein, 180);
+  eq(f.protein, 148);
   ok(f.kcal < t.kcal && f.kcal >= f.bmr, `kcal ${f.kcal}`);
   eq(goalEta({ ...profile, goal: 'fatloss', weight: 82, targetWeight: 76 }), { kg: -6, perWeek: 0.45, weeks: 14 });
   eq(goalEta({ ...profile, goal: 'muscle', targetWeight: 70 }), null);
@@ -862,12 +872,6 @@ test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingeg
   eq(weekReview({ today: '2026-12-06', target, activities: [], trainings: [], food: [] }).verdict, 'leeg');
   ok(!/kip|skyr/i.test(proteinIdea(10) + proteinIdea(25) + proteinIdea(50)), 'geen kip of skyr als eiwittip');
 });
-test('eiwit inhalen: tekort van eerder deze week verdeeld, hoogstens 30 g per dag, meer eten telt mee', () => {
-  eq(proteinAllowance([100, 100, 0].map((p, i) => ({ date: String(i), logged: i < 2, p })), '2', 130), { p: 160, adj: 30 }); // 60 g tekort, 1 dag over → max 30
-  const rows = [80, 130, 130, 130, 130, 130, 130].map((p, i) => ({ date: String(i), logged: i < 2, p }));
-  eq(proteinAllowance(rows, '2', 130), { p: 140, adj: 10 }); // 50 g over 5 dagen
-  eq(proteinAllowance([{ date: '0', logged: true, p: 200 }, { date: '1', logged: false, p: 0 }], '1', 130).adj, 0);
-});
 
 test('metingen: vetpercentage, trend en advies', () => {
   eq(bodyFat('m', 178, { waist: 90, neck: 38 }), 20.1);
@@ -880,6 +884,9 @@ test('metingen: vetpercentage, trend en advies', () => {
   ok(weightTrend(list.slice(0, 2), { goal: 'recomp' }).advice.includes('twee weken'), 'te weinig metingen');
   ok(weightTrend([{ date: '2026-11-02', weight: 80 }, { date: '2026-11-23', weight: 76 }], { goal: 'recomp' }).advice.includes('snel'), 'te snel');
   eq(weightTrend([], {}), null);
+  const daily = [['2026-11-02', 76.4], ['2026-11-04', 75.6], ['2026-11-06', 76.2], ['2026-11-09', 75.2], ['2026-11-11', 75.6]].map(([date, weight]) => ({ date, weight }));
+  eq(weekly(daily).map((w) => [w.monday, w.weight, w.n]), [['2026-11-02', 76.1, 3], ['2026-11-09', 75.4, 2]]); // vaker wegen = weekgemiddelde
+  eq(weightTrend(daily, { goal: 'recomp' }).change, -0.7);
   eq([signedKg(-0.4), signedKg(1.25), signedKg(0), signedKg(null)], ['−0,4 kg', '+1,3 kg', '±0 kg', '–']);
   const r = (weight) => weekReview({ today: '2026-12-06', target: { protein: 130, proteinMin: 115 }, activities: [], trainings: [], food: [], weight });
   ok(r({ measured: true, change: -0.4, sign: -1 }).wins.some((x) => x.startsWith('−0,4 kg')), 'afgevallen = goed');

@@ -9,12 +9,12 @@ const EMPTY = () => ({
   profile: null,       // { name, sex, birth, height, weight, goal, trainingDays }
   food: {},            // eetschema-instellingen (zie DEFAULT_FOOD_SETTINGS)
   plans: {},           // maandag → weekplan
-  log: {},             // datum → { eaten: { slot: true }, office: optionId, extras: [{ name, kcal, p }] }
+  log: {},             // datum → { eaten: { slot: true }, office: optionId, extras: [{ name, kcal, p }], steps }
   shopping: {},        // maandag → { id: true } (afgevinkt)
   prices: {},          // eigen prijzen: foodId → { winkel: euro }
   calm: [],            // rustmomenten [{ date, id, min }]
   pelvicRest: null,    // bekkenbodem: laatste rustdag (enkel ontspannen), zie PELVIC_COMPLAINTS
-  measurements: [],    // wekelijkse metingen [{ date, weight, waist?, neck?, hip? }], 1 per week
+  measurements: [],    // metingen [{ date, weight, waist?, neck?, hip? }], 1 per dag (trend op weekgemiddelden)
   weighDay: 0,         // weegdag (0 = maandag)
   lastBackup: null,    // datum van de laatste export
 });

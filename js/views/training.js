@@ -3,10 +3,11 @@ import {
 } from '../ui.js';
 import * as ts from '../training/training-store.js';
 import {
-  BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS, SKIP_REASONS,
+  BLOCKS, DAY_TYPES, SWAP, workoutName, phaseName, itemTarget, bandText, estimatedMinutes, finisherText, ACTIVITIES, INTENSITIES, WEEKS, SKIP_REASONS, shortVersion,
 } from '../training/library.js';
 import { exName } from '../training/catalog.js';
 import { COMPLAINTS, AREAS, complaintName } from '../training/complaints.js';
+import { progressOf } from '../progress.js';
 import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse } from '../dates.js';
 
 const STATUS = {
@@ -14,7 +15,10 @@ const STATUS = {
   substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], rested: ['Rust door klacht', ''], planned: ['Gepland', ''],
 };
 const statusChip = (st) => h('span', { class: `status ${STATUS[st][1]}` }, STATUS[st][0]);
-const startButton = (date) => h('a', { class: 'btn primary wide', href: `#/training/doe/${date}` }, icon('dumbbell'), 'START TRAINING');
+/** Startknop, bij krachttraining ook de korte versie (± 20 min) voor drukke dagen. */
+const startButton = (day, w) => [h('a', { class: 'btn primary wide', href: `#/training/doe/${day.date}` }, icon('dumbbell'), 'START TRAINING'),
+  day.type === 'STRENGTH' ? h('a', { class: 'btn ghost wide', href: `#/training/doe/${day.date}?kort` }, icon('clock'),
+    `Weinig tijd? Korte versie (± ${estimatedMinutes(shortVersion(w))} min)`) : null];
 
 /** Knop om boven- en onderlichaam te wisselen (enkel geplande dagen vanaf vandaag). */
 function swapButton(day, rerender) {
@@ -37,6 +41,20 @@ export const skippedCard = (skipped = []) => (skipped.length ? h('div', { class:
 
 export const trainingTabs = (active) => tabs([['#/training', 'Schema'], ['#/kalender', 'Kalender'], ['#/oefeningen', 'Oefeningen']], active);
 
+/** Eerste 2 weken van een volgende cyclus: wat je bereikte (meeste vooruitgang) en kiezen hoe je verdergaat. */
+function cycleCard(rerender) {
+  const c = ts.newCycle();
+  if (!c) return null;
+  const best = progressOf(ts.training().sessions, today()).exercises.filter((e) => e.best > e.first).slice(0, 4);
+  return h('div', { class: 'card tip' },
+    h('h2', {}, `Cyclus ${c.cycle}: je gaat verder in Opbouw`),
+    h('p', { class: 'small' }, 'Je 13 weken zitten erop. Je niveaus blijven, je begint meteen in fase 2 (9 weken) met wat meer sets en oefeningen.'),
+    best.map((e) => fact(e.name, `${e.first} → ${e.best} ${e.unit}`)),
+    h('button', { class: 'btn ghost wide', onclick: () => {
+      if (confirm('Opnieuw 13 weken vanaf Basis (fase 1)? Je niveaus blijven.')) { ts.restartPlan(); toast('Nieuw schema vanaf Basis'); rerender(); }
+    } }, 'Liever opnieuw vanaf Basis (13 weken)'));
+}
+
 export function renderTrainingWeek(rerender, mondayParam) {
   const t = ts.training();
   const todayIso = today();
@@ -46,7 +64,8 @@ export function renderTrainingWeek(rerender, mondayParam) {
 
   return h('div', { class: 'page' },
     trainingTabs('#/training'),
-    pageHead(days.length ? `Week ${days[0].week} van ${WEEKS} · ${phaseName(days[0].phase)}` : 'Geen trainingen',
+    cycleCard(rerender),
+    pageHead(days.length ? `${t.plan.cycle > 1 ? `Cyclus ${t.plan.cycle} · ` : ''}Week ${days[0].week} van ${WEEKS} · ${phaseName(days[0].phase)}` : 'Geen trainingen',
       `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, `#/training/${addDays(monday, -7)}`, `#/training/${addDays(monday, 7)}`),
     h('div', { class: 'card week-strip' }, [...Array(7)].map((_, i) => {
       const date = addDays(monday, i);
@@ -78,7 +97,7 @@ export function dayCard(day, big = false, rerender = () => {}) {
         h('div', { class: 'tc-title' }, w.title),
         h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${day.type === 'CARDIO' ? (day.workout === 'CARDIO_INTERVAL' ? '1× per week stevig, optioneel' : 'aan praattempo, optioneel') : `${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`}`)),
       statusChip(st)),
-    ts.isOpen(st) && (isToday || big) ? [startButton(day.date), swapButton(day, rerender)] : null);
+    ts.isOpen(st) && (isToday || big) ? [startButton(day, w), swapButton(day, rerender)] : null);
 }
 
 export function renderTrainingDay(rerender, date) {
@@ -100,7 +119,7 @@ export function renderTrainingDay(rerender, date) {
       h('p', { class: 'small' }, w.description)));
 
   if (ts.isOpen(st)) {
-    page.append(startButton(date),
+    page.append(...startButton(day, w),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn ghost', onclick: act(() => ts.markDone(date), 'Afgevinkt') }, icon('check'), 'Gedaan'),
         h('button', { class: 'btn ghost', onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Andere sport')),
@@ -113,7 +132,7 @@ export function renderTrainingDay(rerender, date) {
   } else {
     const info = sub ? `Vervangen door ${ACTIVITIES[sub.type].label.toLowerCase()} (${sub.minutes} min, ± ${nl(sub.kcal)} kcal).`
       : session.kcal ? `${session.durationMin ? `${session.durationMin} min, ` : ''}± ${nl(session.kcal)} kcal verbrand.`
-        : session.sets.length ? `${session.sets.filter((s) => s.block === 'MAIN').length} krachtsets gelogd${session.durationMin ? ` in ${session.durationMin} min` : ''}${session.rpe ? `, zwaarte ${session.rpe}/10` : ''}.`
+        : session.sets.length ? `${session.short ? 'Korte versie: ' : ''}${session.sets.filter((s) => s.block === 'MAIN').length} krachtsets gelogd${session.durationMin ? ` in ${session.durationMin} min` : ''}${session.rpe ? `, zwaarte ${session.rpe}/10` : ''}.`
         : session.notes || '';
     page.append(h('div', { class: 'card done-card' }, icon('check', 'accent'), h('div', {}, h('b', {}, STATUS[st][0]), h('div', { class: 'small muted' }, info))),
       skippedCard(session?.skipped),
