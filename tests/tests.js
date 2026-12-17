@@ -968,7 +968,7 @@ test('eten schatten: soort, grootte en extra', () => {
   const burger = estimate('bun', 1.4, ['sauce']);
   ok(burger.kcal > 900 && burger.p >= 35 && burger.name.includes('groot'), burger.name);
   ok(Object.values(ESTIMATE_KINDS).every((k) => k.k > 0 && k.title), 'alle soorten');
-  ok(QUICK_FOODS.some((f) => f.name.startsWith('Hamburger van een kraam')), 'kerstmarkt in de lijst');
+  ok(['Hamburger van een kraam', 'Gourmet: vleesmix', 'Dennenappeltje', 'Glas rode wijn'].every((n) => QUICK_FOODS.some((f) => f.name.startsWith(n))), 'kerstmarkt en feestdagen in de lijst');
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

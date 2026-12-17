@@ -196,8 +196,8 @@ export const ESTIMATE_KINDS = {
   sweet: { title: 'Iets zoets', sub: 'Wafel, crêpe, smoutebollen, gebak, ijs', k: 380, p: 6 },
   snack: { title: 'Hartige snack', sub: 'Worst, kroket, frietjes, loempia', k: 420, p: 14 },
   bun: { title: 'Broodje of burger', sub: 'Hamburger, hotdog, kebab, wrap, croque', k: 620, p: 28 },
-  plate: { title: 'Bord eten', sub: 'Pasta, schotel, curry, pizza (½)', k: 750, p: 32 },
-  feast: { title: 'Feestmaal of buffet', sub: 'Alles samen: voorgerecht, hoofdgerecht, dessert', k: 1500, p: 60 },
+  plate: { title: 'Bord eten', sub: 'Pasta, schotel, curry, pizza (½), hoofdgerecht op restaurant', k: 750, p: 32 },
+  feast: { title: 'Restaurant, feestmaal of buffet', sub: 'Alles samen: voorgerecht, hoofdgerecht, dessert', k: 1500, p: 60 },
 };
 export const ESTIMATE_SIZES = [[0.7, 'Klein'], [1, 'Gewoon'], [1.4, 'Groot']];
 /** Wat erbij of erop zat: + kcal en eiwit. */
