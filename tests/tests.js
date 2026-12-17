@@ -390,6 +390,7 @@ test('kalender: weken van de maand, maand verschuiven, totalen', () => {
   const st = monthStats([
     { date: '2026-12-01', training: 'done', sport: 0, food: 'ok', weight: 75.4 },
     { date: '2026-12-03', training: 'missed', sport: 1, food: 'over', weight: null },
+    { date: '2026-12-04', training: 'optional', sport: 0, food: null, weight: null },
     { date: '2026-12-05', training: 'substituted', sport: 1, food: null, weight: 74.8 },
     { date: '2026-12-09', training: 'planned', sport: 0, food: null, weight: null },
   ], '2026-12-06');
@@ -657,7 +658,7 @@ test('extra gegeten telt ook koolhydraten en vet', () => {
 });
 
 // ================= rust =================
-import { BREATHS, GUIDED, DESK, timeline, totalSeconds, positionAt, calmStats, exerciseById, pelvicExercise, pelvicStatus, calmOnly, PELVIC } from '../js/calm/calm.js';
+import { BREATHS, GUIDED, DESK, timeline, totalSeconds, positionAt, calmStats, exerciseById, pelvicExercise, pelvicStatus, calmOnly, PELVIC, PELVIC_RELAX, PELVIC_RELAXER, PELVIC_COMPLAINTS } from '../js/calm/calm.js';
 
 test('rust: tijdlijn vult de gekozen duur', () => {
   for (const b of BREATHS) for (const m of b.minutes) ok(Math.abs(totalSeconds(timeline(b, m)) - m * 60) <= 10, `${b.id} ${m}`);
@@ -692,8 +693,17 @@ test('bekkenbodem: opbouw, man/vrouw, eigen reeks', () => {
     ['Liggend · 5 s vasthouden', 'Zittend · 7 s vasthouden', 'Staand · 10 s vasthouden']);
   eq(timeline(start)[2], { text: 'Knijp', sec: 5, kind: 'out', say: 'Adem uit en hou vast · 1/10' });
   const log = [{ date: '2026-11-09', id: PELVIC, min: 3 }, { date: '2026-11-10', id: PELVIC, min: 3 }, { date: '2026-11-10', id: 'kalm', min: 5 }];
-  eq(pelvicStatus(log, '2026-11-10'), { done: true, streak: 2, days: 2, level: pelvicStatus([], '2026-11-10').level });
+  eq(pelvicStatus(log, '2026-11-10'), { done: true, streak: 2, days: 2, level: pelvicStatus([], '2026-11-10').level, rest: false, gentle: false });
   eq(calmStats(calmOnly(log), '2026-11-10').total, 5);
+  // klachten: ontspannen telt voor de reeks, niet voor de opbouw; na de rustdagen even zachter
+  const relax = [...log, { date: '2026-11-11', id: PELVIC_RELAX, min: 4 }];
+  eq(pelvicStatus(relax, '2026-11-11', '2026-11-12'), { done: true, streak: 3, days: 2, level: pelvicStatus([], '2026-11-10').level, rest: true, gentle: false });
+  eq([pelvicStatus(relax, '2026-11-13', '2026-11-12').gentle, pelvicStatus(relax, '2026-11-17', '2026-11-12').gentle], [true, false]);
+  eq(calmOnly(relax).length, 1);
+  const soft = pelvicExercise('m', 30, true);
+  ok(min(soft) < 2.5 && soft.sub.includes('5 s'), 'zachter na klachten');
+  ok(min(PELVIC_RELAXER) >= 3 && min(PELVIC_RELAXER) <= 5, 'ontspannen 3-5 min');
+  ok(PELVIC_COMPLAINTS.every((c) => c.advice && c.rest >= 0), 'klachten met advies');
 });
 
 test('vetverlies: meer eiwit, doelgewicht en duur', () => {
@@ -838,7 +848,7 @@ test('weekevaluatie: oordeel, eiwit, overgeslagen oefeningen, vandaag half ingeg
   const target = { protein: 130, proteinMin: 115 };
   const good = weekReview({ today: '2026-12-06', target, activities: [{ minutes: 90, kcal: 300, replaces: null }],
     trainings: [{ date: '2026-11-30', status: 'done', rpe: 7, records: 1 }, { date: '2026-12-02', status: 'partial', rpe: 8,
-      skipped: [{ code: 'WALL_PUSHUP', reason: 'pain' }] }, { date: '2026-12-04', status: 'substituted' }],
+      skipped: [{ code: 'WALL_PUSHUP', reason: 'pain' }] }, { date: '2026-12-04', status: 'substituted' }, { date: '2026-12-05', status: 'optional' }],
     food: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].map((d) => day(d, 2050, 120)).concat(day('2026-12-06', 600, 30)) });
   eq([good.verdict, good.stats.done, good.stats.logged, good.stats.onTarget, good.stats.fatGrams], ['goed', 3, 6, 6, 195]);
   ok(good.tips.some((t) => t.includes('Muur-opdrukken') && t.includes('last')), 'tip bij pijn');

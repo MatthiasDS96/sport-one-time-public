@@ -34,7 +34,7 @@ export function proteinIdea(gap) {
 export function weekReview(w) {
   const wins = [], tips = [];
   // ---- training
-  const past = w.trainings.filter((t) => t.status !== 'planned');
+  const past = w.trainings.filter((t) => t.status !== 'planned' && t.status !== 'optional');   // cardio niet gedaan telt niet
   const done = past.filter((t) => ['done', 'partial', 'substituted'].includes(t.status)).length;
   const missed = past.length - done;
   const skipped = w.trainings.flatMap((t) => (t.skipped || []).map((s) => ({ ...s, date: t.date })));
@@ -106,7 +106,7 @@ export function weekReview(w) {
   return {
     verdict, title: VERDICTS[verdict][0], sub: VERDICTS[verdict][1], score, wins, tips,
     skipped,
-    stats: { done, planned: past.length, upcoming: w.trainings.length - past.length, rpe, records, extraMin,
+    stats: { done, planned: past.length, upcoming: w.trainings.filter((t) => t.status === 'planned').length, rpe, records, extraMin,
       days: days.length, logged: k, kcal, budget, p, proteinDays, over, under, onTarget,
       fatGrams: fat },
   };

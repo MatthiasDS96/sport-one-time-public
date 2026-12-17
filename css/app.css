@@ -296,6 +296,7 @@ h2.section.first { margin-top: 4px; }
 .ws-day.st-done .ws-dot, .ws-day.st-partial .ws-dot, .ws-day.st-substituted .ws-dot { background: var(--accent); color: var(--on-accent); }
 .ws-day.st-missed .ws-dot { border: 2px solid var(--red); color: var(--red); }
 .ws-day.st-skipped .ws-dot { border: 2px dashed var(--orange); color: var(--orange); }
+.ws-day.st-optional .ws-dot { border: 2px dashed var(--border); }
 .ws-day.today .ws-name { color: var(--accent); }
 .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 
@@ -391,6 +392,7 @@ button.ex-row { width: 100%; text-align: left; background: none; border-left: 0;
 .cal-dot.st-done, .cal-dot.st-partial, .cal-dot.st-substituted { background: var(--accent); }
 .cal-dot.st-missed { border: 2px solid var(--red); }
 .cal-dot.st-skipped { border: 2px dashed var(--orange); }
+.cal-dot.st-optional { border: 2px dashed var(--border); }
 .cal-dot.st-planned { border: 2px solid var(--accent); }
 .cal-dot.sport { background: var(--blue); }
 .cal-dot.food-ok { background: var(--green); }

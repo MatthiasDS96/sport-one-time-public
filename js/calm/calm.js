@@ -180,30 +180,106 @@ const FIND = {
 };
 export const pelvicLevel = (days) => PELVIC_LEVELS.findLast((l) => days >= l.from);
 
-/** Stand van zaken: { done (vandaag), streak, days, level } */
-export function pelvicStatus(log, todayIso) {
-  const own = log.filter((l) => l.id === PELVIC);
-  const days = new Set(own.map((l) => l.date)).size;
-  return { done: own.some((l) => l.date === todayIso), streak: calmStats(own, todayIso).streak, days, level: pelvicLevel(days) };
+export const PELVIC_RELAX = 'bekkenbodem-los';
+const isPelvic = (l) => l.id === PELVIC || l.id === PELVIC_RELAX;
+const GENTLE_DAYS = 4;   // na een rustperiode: zo lang met de helft opbouwen
+
+/**
+ * Stand van zaken: { done (vandaag), streak, days, level, rest (enkel ontspannen), gentle (rustig heropbouwen) }.
+ * Ontspannen telt mee voor de reeks, niet voor de opbouw (days). restUntil = laatste rustdag (ISO) of null.
+ */
+export function pelvicStatus(log, todayIso, restUntil = null) {
+  const own = log.filter(isPelvic);
+  const days = new Set(own.filter((l) => l.id === PELVIC).map((l) => l.date)).size;
+  const rest = !!restUntil && todayIso <= restUntil;
+  const gentle = !!restUntil && !rest && todayIso <= addDays(restUntil, GENTLE_DAYS);
+  return { done: own.some((l) => l.date === todayIso), streak: calmStats(own, todayIso).streak, days, level: pelvicLevel(days), rest, gentle };
 }
 
-/** Oefening op maat (man/vrouw, niveau): 10× lang knijpen, 10× kort, volledig loslaten. Kleiner = aanspannen. */
-export function pelvicExercise(sex, days) {
+/**
+ * Oefening op maat (man/vrouw, niveau): 10× lang knijpen, 10× kort, volledig loslaten. Kleiner = aanspannen.
+ * gentle (na klachten): 5× en hooguit 5 s, zonder de korte reeks.
+ */
+export function pelvicExercise(sex, days, gentle = false) {
   const l = pelvicLevel(days);
-  const times = (n, f) => [...Array(n)].flatMap((_, i) => f(`${i + 1}/${n}`));
+  const hold = gentle ? Math.min(5, l.hold) : l.hold, n = gentle ? 5 : 10;
+  const times = (k, f) => [...Array(k)].flatMap((_, i) => f(`${i + 1}/${k}`));
   return {
-    id: PELVIC, name: 'Bekkenbodem', sub: `${l.pose} · ${l.hold} s vasthouden`,
-    why: 'Sterke bekkenbodemspieren helpen tegen druppelverlies, geven meer controle en steunen je romp bij springen, tillen en hoesten. Resultaat na 6 à 12 weken.',
+    id: PELVIC, name: 'Bekkenbodem', sub: `${l.pose} · ${hold} s vasthouden${gentle ? ' · rustig heropbouwen' : ''}`,
+    why: gentle ? 'Na een paar rustdagen: de helft van de gewone oefening, half zo hard knijpen. Voel je opnieuw druk of steken, stop dan en ontspan enkel.'
+      : 'Sterke bekkenbodemspieren helpen tegen druppelverlies, geven meer controle en steunen je romp bij springen, tillen en hoesten. Resultaat na 6 à 12 weken.',
     steps: [
       ['Klaarzetten', 15, 'rest', l.start],
-      ['Zoek de spieren', 15, 'rest', `${FIND[sex] || FIND.m} Billen, buik en dijen blijven los.`],
-      ...times(10, (n) => [['Knijp', l.hold, 'out', `Adem uit en hou vast · ${n}`], ['Los', l.hold, 'in', 'Laat volledig los en adem in']]),
-      ['Rust', 10, 'rest', 'Adem rustig. Nu kort en krachtig.'],
-      ...times(10, (n) => [['Knijp', 1, 'out', `Kort · ${n}`], ['Los', 1, 'in', `Kort · ${n}`]]),
+      ['Zoek de spieren', 15, 'rest', `${FIND[sex] || FIND.m} Billen, buik en dijen blijven los. Hooguit half zo hard als je kan.`],
+      ...times(n, (k) => [['Knijp', hold, 'out', `Adem uit en hou vast · ${k}`], ['Los', hold, 'in', 'Laat volledig los en adem in']]),
+      ...(gentle ? [] : [['Rust', 10, 'rest', 'Adem rustig. Nu kort en krachtig.'],
+        ...times(10, (k) => [['Knijp', 1, 'out', `Kort · ${k}`], ['Los', 1, 'in', `Kort · ${k}`]])]),
       ['Ontspan', 20, 'in', 'Laat alles los en adem diep in je buik. Loslaten is even belangrijk als aanspannen.'],
     ],
   };
 }
 
+/** Ontspannen (bij klachten of als afsluiter): buikademhaling waarbij de bekkenbodem zakt, zonder aanspannen. */
+export const PELVIC_RELAXER = {
+  id: PELVIC_RELAX, name: 'Bekkenbodem ontspannen', sub: 'Zonder aanspannen · bij druk of klachten',
+  why: 'Een gespannen of vermoeide bekkenbodem geeft vaak druk, aandrang of steken. Leren loslaten helpt dan meer dan extra knijpen.',
+  steps: [
+    ['Klaarzetten', 20, 'rest', 'Lig op je rug, knieën gebogen en voeten plat, of leg je onderbenen op de bank. Handen op je buik.'],
+    ...[...Array(8)].flatMap((_, i) => [
+      ['Adem in', 5, 'in', `Je buik en flanken worden bol, je bekkenbodem zakt zacht naar beneden en wordt breed · ${i + 1}/8`],
+      ['Adem uit', 7, 'out', 'Laat de lucht vanzelf gaan door je mond, zonder aan te spannen. Kaak en billen los.']]),
+    ['Knieën opzij', 40, 'rest', 'Zet je voetzolen tegen elkaar en laat je knieën naar buiten zakken. Adem rustig naar je onderbuik.'],
+    ['Kindhouding', 60, 'in', 'Ga op handen en knieën, zit naar achteren op je hielen, armen naar voren. Adem in je onderrug en voel je zitvlak breed worden.'],
+    ['Happy baby', 40, 'rest', 'Op je rug, knieën naar je oksels, handen op je knieën of enkels. Wieg zacht en laat je bekkenbodem los.'],
+    ['Nagenieten', 20, 'in', 'Lig nog even stil. Voel je zwaar en los worden.'],
+  ],
+};
+
+/**
+ * Hoe voelde het na het oefenen? → advies en aantal dagen enkel ontspannen (rest).
+ * Daarna GENTLE_DAYS rustig heropbouwen (pelvicExercise gentle).
+ */
+export const PELVIC_COMPLAINTS = [
+  { id: 'ok', title: 'Goed', sub: 'Niets bijzonders of licht vermoeid', rest: 0,
+    advice: 'Prima. Een licht vermoeid gevoel na het oefenen is normaal, net als bij andere spieren. Doe gewoon verder.' },
+  { id: 'tired', title: 'Zwaar of moe gevoel', sub: 'Na het oefenen of op het einde van de dag', rest: 1,
+    advice: 'Je spieren hebben genoeg gedaan. Morgen enkel ontspannen, daarna een paar dagen de helft. Knijp hooguit half zo hard.' },
+  { id: 'pressure', title: 'Druk, aandrang of steken', sub: 'Druk op de blaas, gevoel dat je naar het toilet moet, steekje in de plasbuis', rest: 3,
+    advice: 'Vaak een overbelaste of te gespannen bekkenbodem (te hard of te lang geknepen, of samen met zware training). 3 dagen niet knijpen, enkel ontspannen, daarna rustig heropbouwen. Plas niet "voor de zekerheid" en duw niet bij het plassen of op het toilet. Verbetert het niet binnen een week: huisarts of bekkenbodemkinesitherapeut.' },
+  { id: 'doctor', title: 'Pijn of alarmsignaal', sub: 'Branderig plassen, bloed, koorts, pijn die blijft of erger wordt', rest: 7,
+    advice: 'Stop met knijpen en ga deze week naar je huisarts: dit kan een blaas- of prostaatontsteking zijn, dat heeft niets met de oefeningen te maken. Bij koorts, bloed in je plas of als je niet kan plassen: vandaag nog.' },
+];
+
+/** Uitleg en tips (bekkenbodemtherapie in het kort). */
+export const PELVIC_TIPS = [
+  ['Goed bezig', [
+    'Knijp hooguit half zo hard als je kan: het gaat om controle, niet om kracht.',
+    'Adem gewoon door; nooit je adem inhouden of persen.',
+    'Billen, buik en dijen blijven los. Voel je ze aanspannen, knijp dan zachter.',
+    'Loslaten is even belangrijk als aanspannen: wacht na elke knijp tot alles echt los is.',
+    'Een licht vermoeid gevoel na het oefenen mag, net als bij andere spieren.',
+  ]],
+  ['Rustig aan of stoppen', [
+    'Druk op de blaas, aandrang, een zwaar gevoel of steekjes → een paar dagen enkel ontspannen (kies hieronder "Druk, aandrang of steken").',
+    'Klachten die erger worden tijdens het oefenen → meteen stoppen, ontspannen.',
+    'Na een zware training of lang zitten is je bekkenbodem al moe: dan liever ontspannen dan knijpen.',
+    'Begin daarna met de helft: 5× kort vasthouden, en bouw pas op als je een paar dagen klachtenvrij bent.',
+  ]],
+  ['Elke dag', [
+    'Drink 1,5 à 2 liter verspreid over de dag; te weinig drinken maakt je plas geconcentreerd en prikkelt de blaas.',
+    'Koffie, cola, energiedrank, alcohol en bruisend water kunnen de blaas prikkelen: let op of dat bij jou zo is.',
+    'Plas pas als je moet (om de 2 à 4 uur), niet "voor de zekerheid". Neem de tijd en duw niet.',
+    'Op het toilet: voeten op een krukje, voorover leunen, ontspannen; niet persen. Vezels en water tegen harde stoelgang.',
+    'Lang zitten geeft druk: sta om het uur even op.',
+    'Tijdens de training: adem uit bij de inspanning en span kort aan vlak voor je tilt of springt, maar knijp niet de hele set door.',
+  ]],
+  ['Naar de huisarts', [
+    'Branderig of pijnlijk plassen, bloed in je plas, troebele of slecht ruikende plas.',
+    'Koorts, rillingen, pijn in je flank of onderrug.',
+    'Niet of moeilijk kunnen plassen, of een zwakke straal die nieuw is.',
+    'Pijn of druk die na een week rust niet beter is: vraag een verwijzing naar een bekkenbodemkinesitherapeut.',
+  ]],
+];
+
 /** Rust-statistiek zonder de bekkenbodem (die heeft een eigen reeks). */
-export const calmOnly = (log) => log.filter((l) => l.id !== PELVIC);
+export const calmOnly = (log) => log.filter((l) => !isPelvic(l));

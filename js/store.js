@@ -13,6 +13,7 @@ const EMPTY = () => ({
   shopping: {},        // maandag → { id: true } (afgevinkt)
   prices: {},          // eigen prijzen: foodId → { winkel: euro }
   calm: [],            // rustmomenten [{ date, id, min }]
+  pelvicRest: null,    // bekkenbodem: laatste rustdag (enkel ontspannen), zie PELVIC_COMPLAINTS
   measurements: [],    // wekelijkse metingen [{ date, weight, waist?, neck?, hip? }], 1 per week
   weighDay: 0,         // weegdag (0 = maandag)
   lastBackup: null,    // datum van de laatste export

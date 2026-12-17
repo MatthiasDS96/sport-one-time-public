@@ -10,7 +10,7 @@ import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIn
 
 const STATUS = {
   done: ['Gedaan', 'ok'], partial: ['Deels gedaan', 'ok'], skipped: ['Overgeslagen', 'warn'],
-  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], planned: ['Gepland', ''],
+  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], planned: ['Gepland', ''],
 };
 const statusChip = (st) => h('span', { class: `status ${STATUS[st][1]}` }, STATUS[st][0]);
 const startButton = (date) => h('a', { class: 'btn primary wide', href: `#/training/doe/${date}` }, icon('dumbbell'), 'START TRAINING');
@@ -55,7 +55,7 @@ export function renderTrainingWeek(rerender, mondayParam) {
         h('span', { class: 'ws-dot' }, ts.isDone(st) ? icon('check') : parse(date).getDate()));
     })),
     h('div', { class: 'stats-row' },
-      tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.length}`, 'deze week'),
+      tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.filter(ts.counts).length}`, 'deze week'),
       tile(ts.streak(), 'trainingen op rij'),
       tile(Object.values(t.sessions).filter((s) => s.status !== 'SKIPPED').length, 'in totaal')),
     h('div', { class: 'btn-row' }, h('a', { class: 'btn ghost', href: `#/evaluatie/${monday}` }, icon('chart'), 'Weekevaluatie'),
@@ -75,7 +75,7 @@ export function dayCard(day, big = false, rerender = () => {}) {
       h('div', {},
         h('div', { class: 'meal-slot' }, `${dayName(dayIndex(day.date))} ${parse(day.date).getDate()} · ${DAY_TYPES[day.type]}`),
         h('div', { class: 'tc-title' }, w.title),
-        h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${day.type === 'CARDIO' ? (day.workout === 'CARDIO_INTERVAL' ? '1× per week stevig' : 'aan praattempo') : `${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`}`)),
+        h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${day.type === 'CARDIO' ? (day.workout === 'CARDIO_INTERVAL' ? '1× per week stevig, optioneel' : 'aan praattempo, optioneel') : `${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`}`)),
       statusChip(st)),
     ts.isOpen(st) && (isToday || big) ? [startButton(day.date), swapButton(day, rerender)] : null);
 }

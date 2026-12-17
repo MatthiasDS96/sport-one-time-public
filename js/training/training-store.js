@@ -131,20 +131,25 @@ export function activityReplacing(date) {
   return (training()?.activities || []).find((a) => a.replaces === date) || null;
 }
 
-/** 'done' | 'partial' | 'skipped' | 'substituted' | 'missed' | 'planned' | null (geen training) */
+/**
+ * 'done' | 'partial' | 'skipped' | 'substituted' | 'missed' | 'planned' | null (geen training)
+ * | 'optional' (cardio gemist of overgeslagen: cardio is optioneel en telt dan niet mee)
+ */
 export function statusOn(date) {
   const day = dayOn(date);
   if (!day) return null;
   if (activityReplacing(date)) return 'substituted';
   const s = sessionOn(date);
-  if (s) return { COMPLETED: 'done', PARTIAL: 'partial', SKIPPED: 'skipped' }[s.status] || 'done';
-  return date < today() ? 'missed' : 'planned';
+  const st = s ? { COMPLETED: 'done', PARTIAL: 'partial', SKIPPED: 'skipped' }[s.status] || 'done' : date < today() ? 'missed' : 'planned';
+  return day.type === 'CARDIO' && (st === 'missed' || st === 'skipped') ? 'optional' : st;
 }
 
-/** Training nog te doen (gepland, gemist of overgeslagen)? */
-export const isOpen = (status) => status === 'planned' || status === 'missed' || status === 'skipped';
+/** Training nog te doen (gepland, gemist, overgeslagen of optioneel)? */
+export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional'].includes(status);
 /** Telt als gedaan (ook deels of vervangen door een andere sport)? */
 export const isDone = (status) => status === 'done' || status === 'partial' || status === 'substituted';
+/** Telt mee in "x/y deze week": krachttrainingen, cardio enkel als je ze deed. */
+export const counts = (day) => day.type !== 'CARDIO' || isDone(statusOn(day.date));
 
 /**
  * Bewaart een uitgevoerde training.
@@ -273,7 +278,7 @@ export function streak() {
   for (const d of past) {
     const s = statusOn(d.date);
     if (isDone(s)) n++;
-    else if (s === 'planned') continue; // vandaag nog niet gedaan
+    else if (s === 'planned' || s === 'optional') continue; // vandaag nog niet gedaan, of cardio niet gedaan
     else break;
   }
   return n;

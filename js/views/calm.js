@@ -1,11 +1,12 @@
 // Rust: overzicht van adem- en begeleide oefeningen, en de speler (cirkel of stappen met tekst).
-import { h, icon, ring, pageHead, tile, listRow, segmented, toast, progress } from '../ui.js';
+import { h, icon, ring, pageHead, back, tile, listRow, segmented, choices, toast, progress } from '../ui.js';
 import { timedHelper, stopTimer } from './workout.js';
 import { youtube } from '../training/catalog.js';
 import * as store from '../store.js';
-import { today } from '../dates.js';
+import { today, addDays, longDate } from '../dates.js';
 import {
   BREATHS, GUIDED, DESK, DESK_START, exerciseById, timeline, totalSeconds, positionAt, calmStats, PELVIC, pelvicExercise, pelvicStatus, calmOnly,
+  PELVIC_RELAX, PELVIC_RELAXER, PELVIC_COMPLAINTS, PELVIC_TIPS,
 } from '../calm/calm.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -17,16 +18,53 @@ function statTiles() {
   return h('div', { class: 'stats-row' }, tile(`${s.week} min`, 'deze week'), tile(s.streak, 'dagen op rij'), tile(`${s.total} min`, 'in totaal'));
 }
 
-/** Bekkenbodem: dagelijkse oefening met opbouw (ook op Vandaag). */
+// ---------------------------------------------------------------- bekkenbodem
+const pelvicNow = () => { const s = store.get(); return pelvicStatus(s.calm || [], today(), s.pelvicRest); };
+const pelvicFor = (id) => (id === PELVIC_RELAX ? PELVIC_RELAXER
+  : (({ days, gentle }) => pelvicExercise(store.get().profile.sex, days, gentle))(pelvicNow()));
+const dagen = (n) => `${n} ${n === 1 ? 'dag' : 'dagen'}`;
+
+/** Bekkenbodem: dagelijkse oefening met opbouw (ook op Vandaag); tijdens rustdagen enkel ontspannen. */
 export function pelvicRow() {
-  const s = store.get();
-  const st = pelvicStatus(s.calm || [], today());
-  const sub = st.done ? 'Vandaag gedaan' : `${st.level.pose} · ${duration(pelvicExercise(s.profile.sex, st.days))}`;
-  return listRow(`#/rust/${PELVIC}`, 'Bekkenbodem', `${sub} · ${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`, lead(st.done ? 'check' : 'heart'));
+  const st = pelvicNow();
+  const id = st.rest ? PELVIC_RELAX : PELVIC;
+  const sub = st.done ? 'Vandaag gedaan' : st.rest ? `Rustdagen: enkel ontspannen · ${duration(PELVIC_RELAXER)}` : `${pelvicFor(id).sub} · ${duration(pelvicFor(id))}`;
+  return listRow(`#/rust/${id}`, st.rest ? PELVIC_RELAXER.name : 'Bekkenbodem', `${sub} · ${dagen(st.streak)} op rij`, lead(st.done ? 'check' : 'heart'));
 }
 
-const pelvicCard = () => [h('h2', { class: 'section' }, 'Bekkenbodem'), h('div', { class: 'card list-card' }, pelvicRow()),
-  h('p', { class: 'hint' }, 'Voor man en vrouw, 1 keer per dag. Eerst liggend, na 2 weken zittend, na 4 weken staand en telkens langer vasthouden. Span ook kort aan vlak voor je hoest, niest, springt of iets tilt. Pijn of klachten? Ga langs bij een bekkenbodemkinesitherapeut.')];
+const pelvicTiles = (st = pelvicNow()) => h('div', { class: 'stats-row' },
+  tile(st.streak, 'dagen op rij'), tile(st.days, 'dagen geoefend'), tile(st.rest ? 'Rust' : st.level.pose, 'niveau'));
+
+/** "Hoe voelde het?" → advies; bij klachten rustdagen (enkel ontspannen) en daarna rustig heropbouwen. */
+function complaintChoices(out) {
+  const pick = (c) => {
+    store.update((s) => { s.pelvicRest = c.rest ? addDays(today(), c.rest) : null; });
+    out.replaceChildren(h('div', { class: 'card' }, h('b', {}, c.title), h('p', { class: 'small' }, c.advice),
+      c.rest ? h('p', { class: 'small muted' }, `Tot en met ${longDate(addDays(today(), c.rest))} enkel ontspannen, daarna een paar dagen de helft.`) : null));
+  };
+  out.replaceChildren(choices(PELVIC_COMPLAINTS.map((c) => ({ title: c.title, sub: c.sub, onClick: () => pick(c) }))));
+  return out;
+}
+
+const pelvicCard = () => [h('h2', { class: 'section' }, 'Bekkenbodem'), h('div', { class: 'card list-card' }, pelvicRow(),
+  listRow('#/bekkenbodem', 'Klachten en tips', 'Wat is normaal, wanneer rusten of stoppen', lead('info')),
+  listRow(`#/rust/${PELVIC_RELAX}`, PELVIC_RELAXER.name, `${PELVIC_RELAXER.sub} · ${duration(PELVIC_RELAXER)}`, lead('leaf'))),
+  h('p', { class: 'hint' }, 'Voor man en vrouw, 1 keer per dag. Eerst liggend, na 2 weken zittend, na 4 weken staand en telkens langer vasthouden. Span ook kort aan vlak voor je hoest, niest, springt of iets tilt.')];
+
+/** Klachten en tips (route #/bekkenbodem). */
+export function renderPelvicInfo() {
+  const st = pelvicNow();
+  return h('div', { class: 'page' }, back(), pageHead('Bekkenbodem', 'Klachten en tips'),
+    pelvicTiles(st),
+    st.rest || st.gentle ? h('div', { class: 'card' }, h('b', {}, st.rest ? 'Rustdagen' : 'Rustig heropbouwen'),
+      h('p', { class: 'small' }, st.rest ? `Tot en met ${longDate(store.get().pelvicRest)} niet knijpen, enkel ontspannen.`
+        : 'De oefening is een paar dagen korter en zachter. Voel je weer druk of steken, kies dan opnieuw hieronder.')) : null,
+    h('h2', { class: 'section' }, 'Hoe voel je je na het oefenen?'),
+    complaintChoices(h('div')),
+    PELVIC_TIPS.map(([title, list]) => [h('h2', { class: 'section' }, title),
+      h('div', { class: 'card' }, h('ul', { class: 'bullets small' }, list.map((t) => h('li', {}, t))))]),
+    h('p', { class: 'hint' }, 'Algemene richtlijnen, geen diagnose. Twijfel je, of blijven de klachten? Een bekkenbodemkinesitherapeut kan je bekkenbodem onderzoeken; je hebt een voorschrift van je huisarts nodig voor terugbetaling.'));
+}
 
 export function renderCalm() {
   const rows = (list, ic) => h('div', { class: 'card list-card' },
@@ -66,11 +104,11 @@ function save(id, sec) {
 }
 
 export function renderCalmSession(rerender, id) {
-  const s = store.get();
-  const ex = id === PELVIC ? pelvicExercise(s.profile.sex, pelvicStatus(s.calm || [], today()).days) : exerciseById(id);
+  const pelvic = id === PELVIC || id === PELVIC_RELAX;
+  const ex = pelvic ? pelvicFor(id) : exerciseById(id);
   if (!ex) return h('div', { class: 'page' }, h('p', {}, 'Oefening niet gevonden.'));
   if (ex.items) return deskSession(ex);
-  const breath = !!ex.pattern || id === PELVIC; // cirkel (bekkenbodem: klein = aanspannen)
+  const breath = !!ex.pattern || pelvic; // cirkel (bekkenbodem: klein = aanspannen)
   let minutes = ex.minutes?.[1];   // gekozen duur (enkel ademhaling en stille meditatie)
   let tl = timeline(ex, minutes);
 
@@ -91,7 +129,7 @@ export function renderCalmSession(rerender, id) {
   const page = h('div', { class: 'page workout calm' },
     h('div', { class: 'wo-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Sluiten', onclick: () => stop(true) }, icon('x')),
-      h('div', { class: 'wo-title' }, h('b', {}, ex.name), h('span', { class: 'muted small' }, id === PELVIC ? ex.sub : breath ? 'Ademhaling' : 'Begeleid')),
+      h('div', { class: 'wo-title' }, h('b', {}, ex.name), h('span', { class: 'muted small' }, pelvic ? ex.sub : breath ? 'Ademhaling' : 'Begeleid')),
       h('span')),
     visual, stepText, timeLeft, durationRow, startBtn, stopBtn);
 
@@ -173,8 +211,9 @@ export function renderCalmSession(rerender, id) {
     page.replaceChildren(
       h('div', { class: 'center-box done-hero' }, h('div', { class: 'logo' }, icon('check')), h('h1', {}, 'Mooi zo'),
         h('p', { class: 'muted' }, `${ex.name} · ${min} min`)),
-      statTiles(),
-      h('p', { class: 'hint' }, 'Sta rustig op en neem het gevoel mee in je dag.'),
+      ...(pelvic ? [pelvicTiles(), ...(id === PELVIC ? [h('h2', { class: 'section' }, 'Hoe voelde het?'), complaintChoices(h('div'))] : []),
+        h('a', { class: 'btn ghost wide', href: '#/bekkenbodem' }, 'Klachten en tips')]
+        : [statTiles(), h('p', { class: 'hint' }, 'Sta rustig op en neem het gevoel mee in je dag.')]),
       h('a', { class: 'btn ghost wide', href: '#/rust' }, 'Naar Rust'),
       h('a', { class: 'btn ghost wide', href: '#/vandaag' }, 'Naar vandaag'));
   }

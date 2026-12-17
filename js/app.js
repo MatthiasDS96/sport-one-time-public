@@ -9,7 +9,7 @@ import { renderProfile, renderWelcome } from './views/profile.js';
 import { renderTrainingWeek, renderTrainingDay } from './views/training.js';
 import { renderExercises, renderExercise } from './views/exercises.js';
 import { renderWorkout, renderResult, leavingWorkout } from './views/workout.js';
-import { renderCalm, renderCalmSession, leavingCalm } from './views/calm.js';
+import { renderCalm, renderCalmSession, renderPelvicInfo, leavingCalm } from './views/calm.js';
 import { renderReview } from './views/review.js';
 import { renderMeasure } from './views/measure.js';
 import { renderMyFoods } from './views/foods.js';
@@ -30,7 +30,7 @@ const TABS = [
 ];
 
 // routes die onder een tab horen
-const TAB_OF = { recepten: 'week', kooklijst: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust' };
+const TAB_OF = { recepten: 'week', kooklijst: 'week', recept: 'week', mealprep: 'week', oefeningen: 'training', oefening: 'training', evaluatie: 'vandaag', metingen: 'profiel', producten: 'profiel', vooruitgang: 'training', kalender: 'training', houding: 'rust', bekkenbodem: 'rust' };
 
 const main = document.getElementById('main');
 const nav = document.getElementById('tabs');
@@ -75,6 +75,7 @@ function render() {
     else if (route === 'vooruitgang') view = renderProgress();
     else if (route === 'kalender') view = renderCalendar(arg);
     else if (route === 'houding') view = renderPosture();
+    else if (route === 'bekkenbodem') view = renderPelvicInfo();
     else view = renderToday(render, arg);
   } catch (e) {
     console.error(e);

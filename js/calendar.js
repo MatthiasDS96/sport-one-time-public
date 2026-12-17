@@ -24,7 +24,7 @@ export const foodMark = (d) => (!d?.logged ? null : d.kcal > d.budget * OVER ? '
  * @returns { done, planned (t.e.m. vandaag), sport, ok, logged, weight (verschil eerste → laatste meting of null) }
  */
 export function monthStats(days, today) {
-  const past = days.filter((d) => d.training && d.training !== 'planned' && d.date <= today);
+  const past = days.filter((d) => d.training && d.training !== 'planned' && d.training !== 'optional' && d.date <= today);
   const w = days.filter((d) => d.weight != null);
   return {
     done: past.filter((d) => ['done', 'partial', 'substituted'].includes(d.training)).length, planned: past.length,
