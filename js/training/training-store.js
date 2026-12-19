@@ -14,7 +14,7 @@ import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
   createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
-import { today, addDays, mondayOf } from '../dates.js';
+import { today, addDays, mondayOf, holiday } from '../dates.js';
 import { activeComplaints, adviceFor, lighter, newComplaint, REST_REASONS, EXCUSED } from './complaints.js';
 import { pelvicStatus } from '../calm/calm.js';
 
@@ -235,14 +235,14 @@ export function undo(date) {
   });
 }
 
-/** Verplaatst een training naar een vrije dag in dezelfde week (vandaag of later). */
+/** Vrije dagen in dezelfde week (vandaag of later, geen feestdag) om een training naartoe te verplaatsen. */
 export function freeDaysToMove(date) {
   const monday = mondayOf(date);
   const taken = new Set(weekDays(monday).map((d) => d.date));
   const out = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(monday, i);
-    if (d >= today() && !taken.has(d)) out.push(d);
+    if (d >= today() && !taken.has(d) && !holiday(d)) out.push(d);
   }
   return out;
 }

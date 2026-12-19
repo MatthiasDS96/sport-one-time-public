@@ -197,7 +197,7 @@ function trainingSettings(rerender, done) {
     }, l)))),
     h('div', { class: 'label' }, 'Cardiodagen', segmented(WEEKDAYS, (d) => t.cardio.includes(d),
       (d) => change({ cardio: toggleIn(t.cardio, d) }, 'Cardiodagen aangepast'))),
-    h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen (optioneel). Standaard enkel zaterdag: op weekdagen telt je stappendoel (Vandaag), dat werkt even goed om af te vallen en past makkelijker in een kantoordag. Vanaf week 5 is de laatste cardiodag intervallen. Een dag die ook krachtdag is, telt niet. Heb je een zwaarder elastiek, duid het aan bij Materiaal: anders stelt de app het nooit voor.'),
+    h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen (optioneel). Standaard enkel zaterdag: op weekdagen telt je stappendoel (Vandaag), dat werkt even goed om af te vallen en past makkelijker in een kantoordag. Vanaf week 5 is de laatste cardiodag intervallen. Een dag die ook krachtdag is, telt niet. Heb je zwaardere elastieken (los of een set van 5), duid ze aan bij Materiaal: anders stelt de app ze nooit voor. Elastieken samen aan één handvat klikken geeft extra weerstand.'),
     h('div', { class: 'label' }, 'Bekkenbodem elke dag', segmented([[true, 'Ja'], [false, 'Nee']], (x) => (t.pelvic !== false) === x,
       (x) => change({ pelvic: x }, x ? 'Bekkenbodem op Vandaag' : 'Bekkenbodem verborgen'))),
     h('p', { class: 'small muted' }, 'Een korte oefening van 3 à 5 minuten op Vandaag en in Rust.'),

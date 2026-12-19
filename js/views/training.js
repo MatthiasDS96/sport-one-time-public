@@ -8,7 +8,7 @@ import {
 import { exName } from '../training/catalog.js';
 import { COMPLAINTS, AREAS, complaintName } from '../training/complaints.js';
 import { progressOf } from '../progress.js';
-import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse } from '../dates.js';
+import { mondayOf, addDays, dayName, dayShort, shortDate, longDate, today, dayIndex, parse, holiday, weekDates } from '../dates.js';
 
 const STATUS = {
   done: ['Gedaan', 'ok'], partial: ['Deels gedaan', 'ok'], skipped: ['Overgeslagen', 'warn'],
@@ -70,10 +70,11 @@ export function renderTrainingWeek(rerender, mondayParam) {
     h('div', { class: 'card week-strip' }, [...Array(7)].map((_, i) => {
       const date = addDays(monday, i);
       const st = ts.statusOn(date);
-      return h('a', { class: `ws-day ${date === todayIso ? 'today' : ''} ${st ? `st-${st}` : ''}`, href: st ? `#/training/dag/${date}` : null },
+      return h('a', { class: `ws-day ${date === todayIso ? 'today' : ''} ${st ? `st-${st}` : ''} ${holiday(date) ? 'holiday' : ''}`, href: st ? `#/training/dag/${date}` : null },
         h('span', { class: 'ws-name' }, dayShort(i)),
         h('span', { class: 'ws-dot' }, ts.isDone(st) ? icon('check') : parse(date).getDate()));
     })),
+    feasts(monday),
     h('div', { class: 'stats-row' },
       tile(`${days.filter((d) => ts.isDone(ts.statusOn(d.date))).length}/${days.filter(ts.counts).length}`, 'deze week'),
       tile(ts.streak(), 'trainingen op rij'),
@@ -85,6 +86,12 @@ export function renderTrainingWeek(rerender, mondayParam) {
     h('p', { class: 'hint' }, 'Tik op een training voor de oefeningen. Cardiodagen kies je in Profiel → Training. Een andere sport (zwemmen, padel, ...) op een trainingsdag vervangt die training.'));
 }
 
+/** Feestdagen van die week (geen training), of null. */
+function feasts(monday) {
+  const list = weekDates(monday).filter(holiday);
+  return list.length ? h('p', { class: 'hint holiday-hint' }, `${list.map((d) => `${dayShort(dayIndex(d))} ${parse(d).getDate()} ${holiday(d)}`).join(' · ')}: geen training`) : null;
+}
+
 /** Kaart van één trainingsdag; big = met startknop (op Vandaag). */
 export function dayCard(day, big = false, rerender = () => {}) {
   const w = ts.resolveDay(day);
@@ -93,7 +100,7 @@ export function dayCard(day, big = false, rerender = () => {}) {
   return h('div', { class: `card training-card ${isToday ? 'is-today' : ''}` },
     h('a', { class: 'tc-head', href: `#/training/dag/${day.date}` },
       h('div', {},
-        h('div', { class: 'meal-slot' }, `${dayName(dayIndex(day.date))} ${parse(day.date).getDate()} · ${DAY_TYPES[day.type]}`),
+        h('div', { class: 'meal-slot' }, `${dayName(dayIndex(day.date))} ${parse(day.date).getDate()} · ${DAY_TYPES[day.type]}${day.from ? ` · verschoven van ${holiday(day.from) || longDate(day.from)}` : ''}`),
         h('div', { class: 'tc-title' }, w.title),
         h('div', { class: 'meal-meta' }, `± ${estimatedMinutes(w)} min · ${day.type === 'CARDIO' ? (day.workout === 'CARDIO_INTERVAL' ? '1× per week stevig, optioneel' : 'aan praattempo, optioneel') : `${w.items.filter((i) => i.block === 'MAIN').length} krachtoefeningen`}`)),
       statusChip(st)),

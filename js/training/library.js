@@ -2,12 +2,12 @@
 // en dubbele progressie. Rechtstreeks overgezet van de desktopversie (PlanGenerator, WorkoutLibrary,
 // PlanService.resolve, ProgressionService). Pure logica: geen DOM, geen opslag.
 import { byCode, hasEquipment, availableLadder, variantFor, BANDS, BAND_LABELS } from './catalog.js';
-import { addDays, dayIndex, mondayOf } from '../dates.js';
+import { addDays, dayIndex, mondayOf, holiday, weekDates } from '../dates.js';
 
 export const WEEKS = 13;
 const DELOAD_PHASE = 4;
 /** Ophogen als de indeling van het schema wijzigt: bestaande plannen worden dan vanaf vandaag herberekend. */
-export const LAYOUT = 5;
+export const LAYOUT = 6;
 
 export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
@@ -107,6 +107,7 @@ export function generatePlan(start, days, cardio = [], firstWeek = 1) {
     const phase = phaseOfWeek(week);
     const monday = addDays(start, (week - firstWeek) * 7);
     const pat = pattern(n, phase);
+    const wk = [];
     sorted.forEach((d, i) => {
       let workout = pat[i] === 'AB' ? (ab++ % 2 === 0 ? 'FULL_A' : 'FULL_B')
         : pat[i] === 'UL' ? (ul++ % 2 === 0 ? 'UPPER' : 'LOWER') : pat[i];
@@ -114,16 +115,32 @@ export function generatePlan(start, days, cardio = [], firstWeek = 1) {
         if (i === 0) workout = 'TEST';
         else if (workout.startsWith('BAG')) workout = 'RECOVERY';
       }
-      out.push({
+      wk.push({
         date: addDays(monday, d), week, phase, type: typeOf(workout), workout,
         finisher: finisherFor(workout, phase, n, i === n - 1),
       });
     });
     for (const [d, workout] of cardioWeek(week, phase, cardioList)) {
-      out.push({ date: addDays(monday, d), week, phase, type: 'CARDIO', workout, finisher: NONE });
+      wk.push({ date: addDays(monday, d), week, phase, type: 'CARDIO', workout, finisher: NONE });
     }
+    out.push(...avoidHolidays(wk, monday));
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/**
+ * Geen training op een feestdag: krachttraining → eerstvolgende vrije dag van die week (anders de laatste ervoor),
+ * met `from` = oorspronkelijke datum; cardio op een feestdag of op die vrije dag vervalt.
+ */
+function avoidHolidays(week, monday) {
+  const dates = weekDates(monday);
+  const strength = week.filter((d) => d.type !== 'CARDIO');
+  const free = (x) => !holiday(x) && !strength.some((s) => s.date === x);
+  for (const d of strength.filter((x) => holiday(x.date))) {
+    const to = dates.find((x) => x > d.date && free(x)) || dates.findLast((x) => x < d.date && free(x));
+    if (to) Object.assign(d, { from: d.date, date: to });
+  }
+  return week.filter((d) => d.type !== 'CARDIO' || free(d.date));
 }
 
 /** Deze maandag als er vandaag of later deze week nog een trainingsdag is, anders volgende maandag. */
@@ -506,8 +523,8 @@ function suggest(ex, level, sets, sessions, date, equipment) {
 function up(ex, level, equipment) {
   if (ex.band) {
     const steps = level.steps ?? 0;
-    // enkel een zwaarder elastiek dat je hebt (Profiel → Materiaal); anders verder van de deur tot 5 stappen, dan de volgende oefening
-    const heavier = BANDS.slice(BANDS.indexOf(level.band || 'LIGHT') + 1).find((b) => equipment.includes(`BAND_${b}`));
+    // enkel een zwaarder elastiek dat je hebt (Profiel → Materiaal, een set van 5 = alle); anders verder van de deur tot 5 stappen, dan de volgende oefening
+    const heavier = BANDS.slice(BANDS.indexOf(level.band || 'LIGHT') + 1).find((b) => equipment.includes(`BAND_${b}`) || equipment.includes('BAND_SET'));
     if (steps < (heavier ? 3 : 5)) {
       return { chain: ex.chain, kind: 'BAND_STEP', from: ex.code, to: ex.code, band: level.band, steps: steps + 1,
         message: `Alle sets van ${ex.name} op de bovengrens! Volgende keer één stap verder van de deur (${steps + 1} stappen) voor meer spanning.` };

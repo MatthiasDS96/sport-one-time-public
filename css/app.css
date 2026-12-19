@@ -11,6 +11,7 @@
   --accent-dark: #9BD10F;
   --on-accent: #0E0F13;
   --orange: #FF7A1A;
+  --gold: #FFC94D;
   --blue: #3DA9FF;
   --green: #3DDC84;
   --red: #FF4D5E;
@@ -172,7 +173,7 @@ h3 { margin: 0; font-size: 18px; }
 .shop-item .stepper b { min-width: 62px; text-align: center; }
 .recipe-art { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; }
 .recipe-art .icon { width: 26px; height: 26px; }
-.t-ontbijt { background: linear-gradient(135deg, #3a2f12, #2a2414); color: #FFC94D; }
+.t-ontbijt { background: linear-gradient(135deg, #3a2f12, #2a2414); color: var(--gold); }
 .t-hoofd { background: linear-gradient(135deg, #24330f, #1b2410); color: var(--accent); }
 .t-snack { background: linear-gradient(135deg, #12283a, #121e2a); color: var(--blue); }
 .recipe-name { font-weight: 700; }
@@ -181,7 +182,7 @@ h3 { margin: 0; font-size: 18px; }
 .recipe-hero { border-radius: var(--radius); padding: 20px 18px 14px; margin-bottom: 10px; color: var(--text); }
 .recipe-hero .eyebrow { color: inherit; opacity: 0.9; }
 .recipe-hero.t-hoofd .eyebrow { color: var(--accent); }
-.recipe-hero.t-ontbijt .eyebrow { color: #FFC94D; }
+.recipe-hero.t-ontbijt .eyebrow { color: var(--gold); }
 .recipe-hero.t-snack .eyebrow { color: var(--blue); }
 .recipe-hero .chip { color: var(--text); }
 .macro-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 12px; }
@@ -400,3 +401,8 @@ button.ex-row { width: 100%; text-align: left; background: none; border-left: 0;
 .cal-kg { font-size: 10px; color: var(--muted); }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+/* feestdagen (geen training) */
+.ws-day.holiday .ws-dot, .cal-day.holiday { box-shadow: inset 0 0 0 2px var(--gold); }
+.ws-day.holiday .ws-name { color: var(--gold); }
+.cal-feast { display: inline-block; width: 12px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gold); margin-right: 4px; vertical-align: -1px; }
+.holiday-hint { color: var(--gold); margin-top: -4px; }

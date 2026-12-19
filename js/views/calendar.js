@@ -5,7 +5,7 @@ import * as fs from '../nutrition/food-store.js';
 import * as ms from '../measure-store.js';
 import { monthGrid, shiftMonth, foodMark, monthStats } from '../calendar.js';
 import { signedKg } from '../measure.js';
-import { parse, monthTitle, today } from '../dates.js';
+import { parse, monthTitle, today, holiday } from '../dates.js';
 import { trainingTabs } from './training.js';
 
 export function renderCalendar(ymParam) {
@@ -27,7 +27,7 @@ export function renderCalendar(ymParam) {
       tile(st.weight == null ? (st.sport ? st.sport : '–') : signedKg(st.weight), st.weight == null ? 'keer gesport' : 'gewicht')),
     h('div', { class: 'card cal' },
       WEEKDAYS.map(([, l]) => h('div', { class: 'cal-head' }, l)),
-      weeks.flat().map((d) => h('a', { class: `cal-day ${d.date.startsWith(ym) ? '' : 'out'} ${d.date === now ? 'today' : ''}`, href: `#/vandaag/${d.date}` },
+      weeks.flat().map((d) => h('a', { class: `cal-day ${d.date.startsWith(ym) ? '' : 'out'} ${d.date === now ? 'today' : ''} ${holiday(d.date) ? 'holiday' : ''}`, href: `#/vandaag/${d.date}`, title: holiday(d.date) || null },
         h('span', { class: 'cal-num' }, parse(d.date).getDate()),
         h('span', { class: 'cal-dots' },
           d.training && d.training !== 'planned' ? dot(`st-${d.training}`) : d.training ? dot('st-planned') : null,
@@ -37,6 +37,6 @@ export function renderCalendar(ymParam) {
     h('div', { class: 'card cal-legend small muted' },
       h('span', {}, dot('st-done'), 'training gedaan'), h('span', {}, dot('st-missed'), 'gemist'), h('span', {}, dot('st-planned'), 'gepland'),
       h('span', {}, dot('sport'), 'andere sport'), h('span', {}, dot('food-ok'), 'eten binnen budget'), h('span', {}, dot('food-over'), 'erboven'),
-      h('span', {}, h('b', {}, '75,0'), ' gewicht (kg)')),
+      h('span', {}, h('b', {}, '75,0'), ' gewicht (kg)'), h('span', {}, h('span', { class: 'cal-feast' }), 'feestdag (geen training)')),
     h('p', { class: 'hint' }, 'Tik op een dag om te zien wat je die dag trainde en at.'));
 }

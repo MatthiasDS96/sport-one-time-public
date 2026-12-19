@@ -1,12 +1,12 @@
 // Kalender: maandoverzicht van trainingen, andere sport, eten en metingen (pure logica).
-import { addDays, mondayOf } from './dates.js';
+import { addDays, mondayOf, weekDates } from './dates.js';
 import { OVER } from './review.js';
 import { EXCUSED } from './training/complaints.js';
 
 /** Weken (ma–zo) die maand `ym` ('2026-12') raken: [[iso × 7], ...]. */
 export function monthGrid(ym) {
   const weeks = [];
-  for (let d = mondayOf(`${ym}-01`); d.slice(0, 7) <= ym; d = addDays(d, 7)) weeks.push([...Array(7)].map((_, i) => addDays(d, i)));
+  for (let d = mondayOf(`${ym}-01`); d.slice(0, 7) <= ym; d = addDays(d, 7)) weeks.push(weekDates(d));
   return weeks;
 }
 

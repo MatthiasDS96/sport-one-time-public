@@ -482,6 +482,15 @@ test('schema: 13 weken, 3 dagen, fases en afsluiters zoals desktop', () => {
   eq(days[36].phase, 4);
 });
 
+test('feestdagen: geen training, krachtdag schuift naar de volgende vrije dag, cardio vervalt', () => {
+  const days = generatePlan('2026-11-09', [0, 2, 4], [5]);
+  const on = (d) => days.filter((x) => x.date === d).map((x) => x.type === 'CARDIO' ? 'CARDIO' : x.from);
+  eq([on('2026-12-24'), on('2026-12-25'), on('2026-12-31'), on('2027-01-01')], [[], [], [], []]);
+  eq(on('2026-12-26'), ['2026-12-25']); // vr Kerstdag → za, cardio van za vervalt
+  eq(on('2027-01-02'), ['2027-01-01']);
+  eq(days.filter((d) => d.type !== 'CARDIO').length, 39);
+});
+
 test('boven/onder wisselen: de trainingen erna schuiven mee, nooit 2× hetzelfde na elkaar', () => {
   const plan = { days: generatePlan('2026-11-09', [0, 2, 4]) };
   const r = swapUpperLower(plan, '2026-11-13', 3); // vr boven → onder, daarna om beurt
@@ -547,6 +556,8 @@ test('progressie: elastiek verder van de deur, zwaarder enkel als je het hebt, n
   eq(evaluate('2026-11-09', sessions, levels, EQ).suggestions[0].steps, 4); // maar één elastiek: verder van de deur
   r = evaluate('2026-11-09', sessions, levels, [...EQ, 'BAND_HEAVY']);
   eq([r.suggestions[0].kind, r.suggestions[0].band], ['HEAVIER_BAND', 'HEAVY']); // enkel een elastiek dat je hebt
+  eq(evaluate('2026-11-09', sessions, levels, [...EQ, 'BAND_SET']).suggestions[0].band, 'MEDIUM'); // set van 5 = alle
+  eq(evaluate('2026-11-09', sessions, { PULL_H: { ...levels.PULL_H, band: 'EXTRA_HEAVY' } }, [...EQ, 'BAND_SET']).suggestions[0].band, 'MAX');
   levels.PULL_H.steps = 5;
   eq(evaluate('2026-11-09', sessions, levels, EQ).suggestions[0].kind, 'NEXT_EXERCISE');
   const tooHard = { '2026-11-09': { sets: sets.map((s, i) => (i === 2 ? { ...s, rir: 0 } : s)) } };

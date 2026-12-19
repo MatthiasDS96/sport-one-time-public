@@ -21,6 +21,7 @@ export const CATEGORIES = {
 
 export const EQUIPMENT = {
   BAND: 'Weerstandselastiek met handvatten',
+  BAND_SET: 'Set van 5 elastieken (licht → zwaarst, bv. 10–50 lb)',
   BAND_MEDIUM: 'Extra elastiek: middel',
   BAND_HEAVY: 'Extra elastiek: zwaar',
   BAND_EXTRA_HEAVY: 'Extra elastiek: extra zwaar',
@@ -38,8 +39,8 @@ export const EQUIPMENT = {
   TRAMPOLINE: 'Trampoline',
 };
 
-export const BANDS = ['LIGHT', 'MEDIUM', 'HEAVY', 'EXTRA_HEAVY'];
-export const BAND_LABELS = { LIGHT: 'Licht', MEDIUM: 'Middel', HEAVY: 'Zwaar', EXTRA_HEAVY: 'Extra zwaar' };
+export const BANDS = ['LIGHT', 'MEDIUM', 'HEAVY', 'EXTRA_HEAVY', 'MAX'];
+export const BAND_LABELS = { LIGHT: 'Licht', MEDIUM: 'Middel', HEAVY: 'Zwaar', EXTRA_HEAVY: 'Extra zwaar', MAX: 'Zwaarst' };
 
 /** Oefeningen met standaardwaarden ingevuld (zoals de desktop-import). */
 export const EXERCISES = DATA.exercises.map((j) => ({

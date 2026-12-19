@@ -4,7 +4,7 @@
 import { FOODS, CATEGORIES, SWAPS, SWAP_BEST } from '../data/foods.js';
 import { RECIPES, OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { PRICES } from './prices.js';
-import { addDays, dayIndex, month } from '../dates.js';
+import { addDays, dayIndex, month, weekDates } from '../dates.js';
 
 export const SLOTS = ['ontbijt', 'snack1', 'middag', 'snack2', 'avond'];
 export const SLOT_LABELS = {
@@ -296,7 +296,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
   const random = rng(`${monday}#${opts.seed ?? 0}`);
   const avoid = new Set(opts.avoid || []);
   const pool = shuffle(available(s, monday), random);
-  const dates = [...Array(7)].map((_, i) => addDays(monday, i));
+  const dates = weekDates(monday);
   const isOffice = (day) => s.officeDays.includes(day);
   const officeOut = (day) => isOffice(day) && s.officeLunch === 'out';
   const trainingDates = new Set(opts.trainingDates || []);

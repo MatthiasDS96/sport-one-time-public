@@ -72,3 +72,10 @@ export function toBelgian(isoStr) {
 
 /** '2026-12' → 'december 2026' */
 export const monthTitle = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+/** Feestdagen zonder training (vaste datums): 'Kerstdag' of null. */
+const HOLIDAYS = { '12-24': 'Kerstavond', '12-25': 'Kerstdag', '12-31': 'Oudejaarsavond', '01-01': 'Nieuwjaar' };
+export const holiday = (isoStr) => HOLIDAYS[isoStr.slice(5)] || null;
+
+/** De 7 datums (ma–zo) van de week die op `monday` start. */
+export const weekDates = (monday) => [...Array(7)].map((_, i) => addDays(monday, i));

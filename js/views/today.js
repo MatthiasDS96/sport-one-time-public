@@ -4,7 +4,7 @@ import * as ts from '../training/training-store.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
 import { OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
 import { ACTIVITIES, workoutName } from '../training/library.js';
-import { mondayOf, dayIndex, longDate, addDays, today } from '../dates.js';
+import { mondayOf, dayIndex, longDate, addDays, today, holiday } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet, complaintsCard } from './training.js';
 import { freeFood, foodSheet, editSheet, proteinParts, eatMeal } from './free.js';
@@ -29,7 +29,7 @@ export function renderToday(rerender, dateParam) {
   const redo = (fn) => () => { fn(); rerender(); };
 
   const page = h('div', { class: 'page' },
-    pageHead(date === today() ? 'Vandaag' : 'Dag', longDate(date), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
+    pageHead(date === today() ? 'Vandaag' : 'Dag', [longDate(date), holiday(date)].filter(Boolean).join(' · '), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
   // in de kijker: back-up nodig, weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
   const spot = date === today() && [
     store.backupDue(store.get(), date) && listRow('#/profiel', 'Tijd voor een back-up', 'Je gegevens staan enkel op dit toestel. Profiel → Exporteren', icon('download', 'accent')),
@@ -44,13 +44,13 @@ export function renderToday(rerender, dateParam) {
   const tday = ts.dayOn(date);
   const next = ts.training().plan.days.find((d) => d.date > date);
   page.append(h('h2', { class: 'section first' }, 'Training'),
-    tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, 'Rustdag'),
+    tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, holiday(date) ? `${holiday(date)}: geen training` : 'Rustdag'),
       h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
     actions(date, tday, rerender),
-    date <= today() ? h('div', { class: 'card list-card' }, stepsRow(date, rerender), date === today() && ts.training().pelvic !== false ? pelvicRow() : null) : null);
+    date <= today() ? h('div', { class: 'card list-card' }, stepsRow(date, rerender), date === today() && ts.training().pelvic !== false ? pelvicRow() : null) : '');
   if (fs.isFree()) { page.append(...freeFood(date, rerender)); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
   if (!plan) { page.append(h('h2', { class: 'section' }, 'Voeding'), noMenu()); return page; }

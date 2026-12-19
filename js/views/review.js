@@ -7,7 +7,7 @@ import { weekReview, OVER, UNDER } from '../review.js';
 import { goalSign } from '../measure.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
-import { mondayOf, addDays, dayIndex, dayShort, shortDate, today } from '../dates.js';
+import { mondayOf, addDays, dayIndex, dayShort, shortDate, today, weekDates } from '../dates.js';
 
 /** Standaard: op maandag de week die net voorbij is, anders deze week. */
 export const reviewMonday = (date = today()) => mondayOf(dayIndex(date) === 0 ? addDays(date, -1) : date);
@@ -15,7 +15,7 @@ export const reviewMonday = (date = today()) => mondayOf(dayIndex(date) === 0 ? 
 export function renderReview(rerender, mondayParam) {
   const now = today();
   const monday = mondayParam || reviewMonday(now);
-  const dates = [...Array(7)].map((_, i) => addDays(monday, i)).filter((d) => d <= now);
+  const dates = weekDates(monday).filter((d) => d <= now);
   const trainings = ts.weekDays(monday).map((d) => {
     const s = ts.sessionOn(d.date);
     return { date: d.date, status: ts.statusOn(d.date), rpe: s?.rpe, records: ts.recordsOn(d.date).length,
