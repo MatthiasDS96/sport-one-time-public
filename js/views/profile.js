@@ -7,19 +7,20 @@ import * as ts from '../training/training-store.js';
 import { GOALS, STEPS, goalEta } from '../nutrition/calc.js';
 import { PREP_PRESETS } from '../nutrition/planner.js';
 import { EQUIPMENT } from '../training/catalog.js';
+import { ACTIVITIES, OWN_SPORTS } from '../training/library.js';
 import { fromBelgian, toBelgian, mondayOf, today } from '../dates.js';
 import { rangeError } from '../measure-store.js';
 import { round1 } from '../measure.js';
 
 
-/** Formulier voor het profiel; gebruikt in Profiel en bij de eerste start. onSave(profiel, trainingsdagen) */
+/** Formulier voor het profiel; gebruikt in Profiel en bij de eerste start. onSave(profiel, trainingsdagen, eigen sport of null) */
 function profileForm(p, onSave, buttonText) {
   const name = h('input', { type: 'text', value: p?.name || '', placeholder: 'Je voornaam' });
   const birth = dateInput(p?.birth ? toBelgian(p.birth) : '');
   const height = numInput(p?.height, 'cm');
   const weight = numInput(p?.weight, 'kg');
   const target = numInput(p?.targetWeight, 'optioneel');
-  const v = { sex: p?.sex || 'm', goal: p?.goal || 'recomp', steps: p?.steps || 'mid', days: [...(ts.training()?.days || ts.DEFAULT_TRAINING.days)] };
+  const v = { sex: p?.sex || 'm', goal: p?.goal || 'recomp', steps: p?.steps || 'mid', days: [...(ts.training()?.days || ts.DEFAULT_TRAINING.days)], sport: ts.training()?.sport || null };
   const err = h('div', { class: 'error' });
   const goalInfo = h('div', { class: 'small muted' }, GOALS[v.goal]?.info);
   const stepInfo = h('div', { class: 'small muted' }, STEPS[v.steps]?.info);
@@ -35,7 +36,7 @@ function profileForm(p, onSave, buttonText) {
           || (!v.days.length || v.days.length > 6 ? 'Kies 1 tot 6 trainingsdagen.' : '');
     if (err.textContent) return;
     onSave({ name: name.value.trim(), sex: v.sex, birth: b, height: hgt, weight: round1(wgt),
-      targetWeight: tgt != null ? round1(tgt) : undefined, goal: v.goal, steps: v.steps, trainingDays: v.days.length }, v.days);
+      targetWeight: tgt != null ? round1(tgt) : undefined, goal: v.goal, steps: v.steps, trainingDays: v.days.length }, v.days, v.sport);
   };
 
   return h('div', { class: 'form' },
@@ -47,7 +48,9 @@ function profileForm(p, onSave, buttonText) {
     h('div', { class: 'label' }, 'Doel', segmented(Object.entries(GOALS).map(([k, g]) => [k, g.short]), (x) => v.goal === x, (x) => { v.goal = x; goalInfo.textContent = GOALS[x].info; }), goalInfo),
     h('div', { class: 'label' }, 'Stappen per dag (zonder training)', segmented(Object.entries(STEPS).map(([k, x]) => [k, x.short]), (x) => v.steps === x, (x) => { v.steps = x; stepInfo.textContent = STEPS[x].info; }),
       stepInfo, h('div', { class: 'small muted' }, 'Kies wat je op een gewone dag haalt. Een extra wandeling geef je apart in bij Vandaag ("Wandeling of sport gedaan").')),
-    h('div', { class: 'label' }, 'Trainingsdagen', segmented(WEEKDAYS, (d) => v.days.includes(d), (d) => { v.days = toggleIn(v.days, d); })),
+    h('div', { class: 'label' }, 'Training', segmented([[null, 'Thuistraining'], ...OWN_SPORTS.map((k) => [k, ACTIVITIES[k].label])], (x) => v.sport === x, (x) => { v.sport = x; }, true),
+      h('div', { class: 'small muted' }, 'Thuistraining = schema van 13 weken met elastiek, bokszak en bank. Kies een sport als je enkel die doet (bv. zwemmen): je geeft ze dan in op je sportdagen.')),
+    h('div', { class: 'label' }, 'Trainingsdagen (of sportdagen)', segmented(WEEKDAYS, (d) => v.days.includes(d), (d) => { v.days = toggleIn(v.days, d); })),
     err,
     h('button', { class: 'btn primary wide', onclick: save }, buttonText));
 }
@@ -57,9 +60,9 @@ export function renderWelcome(rerender) {
     h('div', { class: 'logo' }, icon('dumbbell')),
     h('div', { class: 'eyebrow' }, 'Welkom'),
     h('h1', {}, 'Je persoonlijke coach'),
-    h('p', { class: 'muted' }, 'Vul je gegevens in. De app maakt een trainingsschema van 13 weken voor thuis (elastiek, bokszak, bank) en een weekmenu met meal prep, recepten en een boodschappenlijst.'),
-    h('div', { class: 'card' }, profileForm(null, (p, days) => {
-      store.update((s) => { s.profile = p; s.training = { ...ts.DEFAULT_TRAINING, days, sessions: {}, activities: [] }; });
+    h('p', { class: 'muted' }, 'Vul je gegevens in. De app maakt een trainingsschema van 13 weken voor thuis (elastiek, bokszak, bank) of volgt je eigen sport, en maakt een weekmenu met meal prep, recepten en een boodschappenlijst.'),
+    h('div', { class: 'card' }, profileForm(null, (p, days, sport) => {
+      store.update((s) => { s.profile = p; s.training = { ...ts.DEFAULT_TRAINING, days, sport, sessions: {}, activities: [] }; });
       ts.ensureTraining();
       location.hash = '#/vandaag';
       rerender();
@@ -145,9 +148,9 @@ export function renderProfile(rerender) {
 
     h('div', { class: 'card' },
       h('h2', {}, 'Gegevens'),
-      profileForm(s.profile, (p, days) => {
+      profileForm(s.profile, (p, days, sport) => {
         store.update((st) => { st.profile = p; });
-        ts.updateTrainingSettings({ days });
+        ts.updateTrainingSettings({ days, sport });
         fs.rescaleFrom(monday, t.kcal);
         toast('Profiel bewaard, porties aangepast');
         rerender();
@@ -187,6 +190,14 @@ function trainingSettings(rerender, done) {
   const change = (settings, msg) => {
     try { ts.updateTrainingSettings(settings); toast(msg); rerender(); } catch (e) { alert(e.message); }
   };
+  const pelvic = [h('div', { class: 'label' }, 'Bekkenbodem elke dag', segmented([[true, 'Ja'], [false, 'Nee']], (x) => (t.pelvic !== false) === x,
+      (x) => change({ pelvic: x }, x ? 'Bekkenbodem op Vandaag' : 'Bekkenbodem verborgen'))),
+    h('p', { class: 'small muted' }, 'Een korte oefening van 3 à 5 minuten op Vandaag en in Rust.')];
+  if (t.sport) {
+    return h('div', { class: 'card' }, h('h2', {}, 'Training'),
+      h('p', { class: 'small muted' }, `Geen thuistraining: je trainingsdagen zijn ${ACTIVITIES[t.sport].label.toLowerCase()}. Wijzigen of toch het thuisschema volgen kan hierboven bij Gegevens.`),
+      pelvic);
+  }
   return h('div', { class: 'card' },
     h('h2', {}, 'Training'),
     h('div', { class: 'label' }, 'Startniveau', segmented([['BEGINNER', 'Beginner'], ['INTERMEDIATE', 'Gevorderd']], (k) => t.level === k,
@@ -198,9 +209,7 @@ function trainingSettings(rerender, done) {
     h('div', { class: 'label' }, 'Cardiodagen', segmented(WEEKDAYS, (d) => t.cardio.includes(d),
       (d) => change({ cardio: toggleIn(t.cardio, d) }, 'Cardiodagen aangepast'))),
     h('p', { class: 'small muted' }, 'Crosstrainer of loopband op je rustdagen (optioneel). Standaard enkel zaterdag: op weekdagen telt je stappendoel (Vandaag), dat werkt even goed om af te vallen en past makkelijker in een kantoordag. Vanaf week 5 is de laatste cardiodag intervallen. Een dag die ook krachtdag is, telt niet. Heb je zwaardere elastieken (los of een set van 5), duid ze aan bij Materiaal: anders stelt de app ze nooit voor. Elastieken samen aan één handvat klikken geeft extra weerstand.'),
-    h('div', { class: 'label' }, 'Bekkenbodem elke dag', segmented([[true, 'Ja'], [false, 'Nee']], (x) => (t.pelvic !== false) === x,
-      (x) => change({ pelvic: x }, x ? 'Bekkenbodem op Vandaag' : 'Bekkenbodem verborgen'))),
-    h('p', { class: 'small muted' }, 'Een korte oefening van 3 à 5 minuten op Vandaag en in Rust.'),
+    pelvic,
     h('p', { class: 'small muted' }, `${t.plan.cycle > 1 ? `Cyclus ${t.plan.cycle}: ` : ''}schema tot week 13, week ${t.plan.firstWeek || 1} start op ${toBelgian(t.plan.start)}. Na week 13 ga je vanzelf verder in Opbouw. Trainingsdagen wijzig je hierboven bij Gegevens.`),
     h('button', {
       class: 'btn ghost wide',

@@ -464,7 +464,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, shortVersion, planEnd, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
+import { generatePlan, createPlan, asSport, shortVersion, planEnd, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment, alternatives } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -489,6 +489,16 @@ test('feestdagen: geen training, krachtdag schuift naar de volgende vrije dag, c
   eq(on('2026-12-26'), ['2026-12-25']); // vr Kerstdag → za, cardio van za vervalt
   eq(on('2027-01-02'), ['2027-01-01']);
   eq(days.filter((d) => d.type !== 'CARDIO').length, 39);
+});
+
+test('enkel eigen sport: trainingsdagen worden die sport vanaf de gekozen dag, geen cardio', () => {
+  const plan = { days: generatePlan('2026-11-09', [1, 4], [5]) };
+  const p = asSport(plan, 'SWIM', '2026-11-16');
+  const before = p.days.filter((d) => d.date < '2026-11-16'), after = p.days.filter((d) => d.date >= '2026-11-16');
+  eq(before, plan.days.filter((d) => d.date < '2026-11-16'));
+  eq([...new Set(after.map((d) => `${d.type} ${d.workout}`))], ['SPORT SWIM']);
+  eq(after.length, plan.days.filter((d) => d.date >= '2026-11-16' && d.type !== 'CARDIO').length);
+  eq(asSport(plan, null, '2026-11-16'), plan);
 });
 
 test('boven/onder wisselen: de trainingen erna schuiven mee, nooit 2× hetzelfde na elkaar', () => {

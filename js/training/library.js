@@ -13,7 +13,7 @@ export const BLOCKS = {
   WARMUP: 'Opwarming', MAIN: 'Kracht', CONDITIONING: 'Conditie', FINISHER: 'Bokszak-afsluiter', COOLDOWN: 'Cooldown',
 };
 export const DAY_TYPES = {
-  STRENGTH: 'Kracht', CONDITIONING: 'Conditie', ACTIVE_RECOVERY: 'Actief herstel', TEST: 'Testdag', CARDIO: 'Cardio',
+  STRENGTH: 'Kracht', CONDITIONING: 'Conditie', ACTIVE_RECOVERY: 'Actief herstel', TEST: 'Testdag', CARDIO: 'Cardio', SPORT: 'Eigen sport',
 };
 
 const NAMES = {
@@ -21,7 +21,7 @@ const NAMES = {
   LOWER: 'Onderlichaam', BAG: 'Bokszak rondes', BAG_HIIT: 'Bokszak HIIT', RECOVERY: 'Actief herstel', TEST: 'Maxtest',
   CARDIO_EASY: 'Crosstrainer rustig', CARDIO_WALK: 'Loopband op helling', CARDIO_LONG: 'Crosstrainer lang', CARDIO_INTERVAL: 'Crosstrainer intervallen',
 };
-export const workoutName = (code) => NAMES[code] || code;
+export const workoutName = (code) => NAMES[code] || ACTIVITIES[code]?.label || code;
 
 export function phaseName(phase) {
   return { 1: 'Basis', 2: 'Opbouw', 3: 'Kracht & power' }[phase] || 'Testweek';
@@ -161,6 +161,13 @@ export function replanFrom(plan, today, days, cardio = []) {
   const past = plan.days.filter((d) => d.date < today);
   const future = generatePlan(plan.start, days, cardio, plan.firstWeek).filter((d) => d.date >= today);
   return { ...plan, layout: LAYOUT, days: [...past, ...future] };
+}
+
+/** Enkel eigen sport (bv. zwemmen): vanaf `from` wordt elke trainingsdag die sport, zonder cardio. sport = null → plan blijft. */
+export function asSport(plan, sport, from) {
+  if (!sport) return plan;
+  return { ...plan, days: plan.days.filter((d) => d.date < from || d.type !== 'CARDIO').map((d) => (d.date < from ? d
+    : { date: d.date, week: d.week, phase: d.phase, type: 'SPORT', workout: sport, finisher: NONE, ...(d.from ? { from: d.from } : {}) })) };
 }
 
 export function planEnd(plan) {
@@ -575,6 +582,8 @@ export const ACTIVITIES = {
   TRAMPOLINE: { label: 'Trampoline', met: [3.5, 4.5, 6.0] },
   OTHER: { label: 'Andere sport', met: [4.0, 6.0, 8.0] },
 };
+/** Te kiezen als enige sport (Profiel: geen thuistraining). */
+export const OWN_SPORTS = ['SWIM', 'RUN', 'BIKE', 'PADEL', 'TENNIS', 'FOOTBALL', 'BOXING', 'OTHER'];
 export const INTENSITIES = ['Rustig', 'Matig', 'Zwaar'];
 
 /** kcal = MET × gewicht × uren */

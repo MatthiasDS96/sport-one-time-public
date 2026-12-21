@@ -1,6 +1,7 @@
 // Koppeling tussen de trainingslogica en de opslag.
 //
 // state.training = {
+//   sport: null of ACTIVITIES-code (enkel eigen sport, geen thuistraining: trainingsdagen = die sport, zie asSport),
 //   level: 'BEGINNER' | 'INTERMEDIATE', equipment: [...] (ook extra elastieken BAND_MEDIUM, ...), days: [0, 2, 4], cardio: [5] (cardiodagen),
 //   plan: { start, firstWeek (1, of 5 = volgende cyclus), cycle, created, days: [{ date, week, phase, type, workout, finisher }] },
 //   levels: { CHAIN: { code, band?, steps? } }, kept: { CHAIN: niveau } (bewaard toen materiaal wegviel, terug als het terugkomt),
@@ -12,7 +13,7 @@
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, keepSwaps, continueFrom, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, keepSwaps, continueFrom, asSport, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf, holiday } from '../dates.js';
 import { activeComplaints, adviceFor, lighter, newComplaint, REST_REASONS, EXCUSED } from './complaints.js';
@@ -28,6 +29,9 @@ export const DEFAULT_TRAINING = {
   cardio: [5], // zaterdag; op weekdagen (kantoor) telt je stappendoel
   gear: 3,
 };
+
+/** Plan met je eigen sport i.p.v. thuistraining (vanaf vandaag), als die gekozen is. */
+const sportPlan = (t, plan) => asSport(plan, t.sport, today());
 
 const DAYS_FOR_COUNT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
 
@@ -64,7 +68,7 @@ export function ensureTraining() {
       store.update((st) => {
         const tr = st.training;
         if (!tr.cardio) { tr.cardio = DEFAULT_TRAINING.cardio; tr.equipment = [...new Set([...tr.equipment, ...CARDIO_GEAR])]; } // van vóór de cardio
-        tr.plan = continueFrom(replanFrom(tr.plan, todayIso, tr.days, tr.cardio), tr.sessions, todayIso, tr.days.length);
+        tr.plan = sportPlan(tr, continueFrom(replanFrom(tr.plan, todayIso, tr.days, tr.cardio), tr.sessions, todayIso, tr.days.length));
       });
     }
     return store.get().training;
@@ -79,7 +83,7 @@ export function ensureTraining() {
     base.levels = initialLevels(base.level, base.equipment, base.levels || {});
     base.cardio ??= DEFAULT_TRAINING.cardio;
     const cycle = base.plan ? (base.plan.cycle || 1) + 1 : 1;
-    base.plan = { ...createPlan(todayIso, base.days, base.cardio, cycle > 1 ? 5 : 1), cycle };
+    base.plan = sportPlan(base, { ...createPlan(todayIso, base.days, base.cardio, cycle > 1 ? 5 : 1), cycle });
     st.training = base;
   });
   return store.get().training;
@@ -91,8 +95,8 @@ export function newCycle(date = today()) {
   return p?.cycle > 1 && p.firstWeek > 1 && date < addDays(p.start, 14) ? { cycle: p.cycle } : null;
 }
 
-/** Instellingen wijzigen (dagen, niveau, materiaal). Dagen gewijzigd → vanaf vandaag opnieuw plannen. */
-export function updateTrainingSettings({ days, level, equipment, cardio, pelvic }) {
+/** Instellingen wijzigen (dagen, niveau, materiaal, eigen sport). Dagen of sport gewijzigd → vanaf vandaag opnieuw plannen. */
+export function updateTrainingSettings({ days, level, equipment, cardio, pelvic, sport }) {
   store.update((st) => {
     const t = st.training;
     const daysChanged = days && JSON.stringify([...days].sort()) !== JSON.stringify([...t.days].sort());
@@ -111,16 +115,18 @@ export function updateTrainingSettings({ days, level, equipment, cardio, pelvic 
       .filter(([c, l]) => JSON.stringify(t.levels[c]) !== JSON.stringify(l)));
     if (pelvic != null) t.pelvic = pelvic;
     if (cardio) t.cardio = [...cardio].sort((a, b) => a - b);
-    if (daysChanged || cardio) {
+    const sportChanged = sport !== undefined && sport !== (t.sport || null);
+    if (sportChanged) t.sport = sport;
+    if (daysChanged || cardio || sportChanged) {
       const plan = replanFrom(t.plan, today(), t.days, t.cardio);
-      t.plan = daysChanged ? plan : keepSwaps(plan, t.plan, today());
+      t.plan = sportPlan(t, daysChanged || sportChanged ? plan : keepSwaps(plan, t.plan, today()));
     }
   });
 }
 
 /** Nieuw schema van 13 weken vanaf nu, vanaf Basis (geschiedenis blijft bewaard). */
 export function restartPlan() {
-  store.update((st) => { st.training.plan = { ...createPlan(today(), st.training.days, st.training.cardio), cycle: st.training.plan?.cycle || 1 }; });
+  store.update((st) => { st.training.plan = sportPlan(st.training, { ...createPlan(today(), st.training.days, st.training.cardio), cycle: st.training.plan?.cycle || 1 }); });
 }
 
 export function dayOn(date) {
@@ -170,7 +176,7 @@ export function activityReplacing(date) {
 export function statusOn(date) {
   const day = dayOn(date);
   if (!day) return null;
-  if (activityReplacing(date)) return 'substituted';
+  if (activityReplacing(date)) return day.type === 'SPORT' ? 'done' : 'substituted';
   const s = sessionOn(date);
   if (s?.status === 'SKIPPED' && REST_REASONS.includes(s.notes)) return 'rested';
   const st = s ? { COMPLETED: 'done', PARTIAL: 'partial', SKIPPED: 'skipped' }[s.status] || 'done' : date < today() ? 'missed' : 'planned';
