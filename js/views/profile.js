@@ -1,11 +1,14 @@
 import {
-  h, icon, nl, toast, dateInput, pageHead, macroTiles, fact, segmented, choices, toggleIn, WEEKDAYS, decimal, numInput, listRow,
+  h, icon, nl, toast, dateInput, pageHead, macroTiles, fact, segmented, choices, toggleIn, WEEKDAYS, decimal, numInput, listRow, sheet,
 } from '../ui.js';
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { GOALS, STEPS, goalEta } from '../nutrition/calc.js';
 import { PREP_PRESETS } from '../nutrition/planner.js';
+import { TREAT_STEPS } from '../nutrition/free.js';
+import { FOODS, CATEGORIES } from '../data/foods.js';
+import { RECIPES } from '../data/recipes.js';
 import { EQUIPMENT } from '../training/catalog.js';
 import { ACTIVITIES, OWN_SPORTS } from '../training/library.js';
 import { fromBelgian, toBelgian, mondayOf, today } from '../dates.js';
@@ -126,6 +129,16 @@ export function renderProfile(rerender) {
       h('div', { class: 'label' }, 'Gevoelige maag (snel zuur)', segmented([[false, 'Nee'], [true, 'Ja']],
         (x) => !!food.stomach === x, (x) => changeFood((f) => { f.stomach = x; }))),
       h('p', { class: 'small muted' }, 'Minder vaak tomaat, pikant of room in je weekmenu (met een mildere tip in het recept), 5 kleinere eetmomenten, kleinere eiwitporties en een tip als iets zuur kan geven. Niets is verboden.'),
+      h('div', { class: 'label' }, 'Wat je eet', h('div', { class: 'card list-card' },
+        pickRow('Eet ik niet', food.notEat, () => ingredientSheet('Eet ik niet', 'Recepten met deze ingrediënten worden nooit voorgesteld.', food.notEat,
+          (ids) => changeFood((f) => { f.notEat = ids; }))),
+        pickRow('Liever niet te vaak', food.less, () => ingredientSheet('Liever niet te vaak', 'Recepten hiermee komen minder vaak in je weekmenu, maar zijn niet verboden (bv. eieren).', food.less,
+          (ids) => changeFood((f) => { f.less = ids; }))),
+        pickRow('Eet ik graag', food.like, () => ingredientSheet('Eet ik graag', 'Recepten hiermee krijgen voorrang in je weekmenu.', food.like,
+          (ids) => changeFood((f) => { f.like = ids; }))))),
+      h('div', { class: 'label' }, 'Snoep en frisdrank per dag', segmented(TREAT_STEPS.map((k) => [k, k ? `± ${k}` : 'Geen']),
+        (x) => (food.treat || 0) === x, (x) => { fs.setTreat(x); toast(x ? `± ${x} kcal per dag voor snoep en frisdrank` : 'Geen aparte ruimte'); rerender(); })),
+      h('p', { class: 'small muted' }, 'Ruimte voor cola, chips of een cakeje, bovenop je maaltijden (die worden zoveel kleiner). 1 blikje cola ± 140 kcal, een frangipane ± 260, een zakje chips ± 215. Niet in één keer stoppen: na 2 weken stelt de app op Vandaag een stapje lager voor.'),
       fs.isFree() ? null : [
         h('div', { class: 'label' }, 'Kantoordagen', segmented(WEEKDAYS.slice(0, 5), (d) => food.officeDays.includes(d),
           (d) => changeFood((f) => { f.officeDays = toggleIn(f.officeDays, d); }))),
@@ -235,4 +248,22 @@ function exportBackup(rerender) {
   a.click();
   a.remove();
   done();
+}
+
+/** Rij met gekozen ingrediënten (Eet ik niet, Liever niet te vaak). */
+const pickRow = (title, ids, onclick) => h('button', { class: 'ex-row', onclick },
+  h('div', { class: 'ex-main' }, h('div', { class: 'ex-name' }, title), h('div', { class: 'meal-meta' }, ids.length ? ids.map((id) => FOODS[id]?.n || id).join(', ') : 'Niets aangeduid')),
+  icon('chevronR', 'muted'));
+
+/** Ingrediënten uit de recepten kiezen, per winkelafdeling; onSave(ids) bij Bewaren. */
+function ingredientSheet(title, help, current, onSave) {
+  let picked = [...current];
+  const used = new Set(RECIPES.flatMap((r) => (r.base || r.ingredients).map(([id]) => id)).filter((id) => !FOODS[id].free));
+  const close = sheet(title, h('div', { class: 'form' },
+    h('p', { class: 'small muted' }, help),
+    CATEGORIES.map(([cat, label]) => {
+      const ids = [...used].filter((id) => FOODS[id].cat === cat).sort((a, b) => FOODS[a].n.localeCompare(FOODS[b].n));
+      return ids.length ? h('div', { class: 'label' }, label, segmented(ids.map((id) => [id, FOODS[id].n]), (id) => picked.includes(id), (id) => { picked = toggleIn(picked, id); }, true)) : null;
+    }),
+    h('button', { class: 'btn primary wide', onclick: () => { close(); onSave(picked); } }, 'Bewaren')));
 }

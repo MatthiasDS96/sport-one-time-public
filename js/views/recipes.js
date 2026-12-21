@@ -32,20 +32,20 @@ const toggleCook = (id) => fs.setCook((c) => { c.ids = toggleIn(c.ids, id); });
 const excludedIds = () => store.get().food?.excluded || [];
 
 export function renderRecipes(rerender) {
-  const excluded = excludedIds();
+  const excluded = excludedIds(), notEat = fs.foodSettings().notEat;
   const picked = fs.cookList().ids;
   const fn = FILTERS.find((f) => f[0] === activeFilter)[2];
   const card = (r) => {
     const m = recipeMacros(r);
-    const off = excluded.includes(r.id);
+    const off = excluded.includes(r.id), skip = !off && r.ingredients.find(([id]) => notEat.includes(id));
     const on = picked.includes(r.id);
-    return h('div', { class: `recipe-card ${off ? 'off' : ''}` },
+    return h('div', { class: `recipe-card ${off || skip ? 'off' : ''}` },
       h('a', { class: 'recipe-link', href: recipeLink(r.id) },
         h('div', { class: `recipe-art t-${r.type}` }, icon(r.type === 'snack' ? 'heart' : r.mealprep ? 'box' : r.type === 'ontbijt' ? 'today' : 'flame')),
         h('div', {},
           h('div', { class: 'recipe-name' }, r.name),
           h('div', { class: 'meal-meta' }, `${nl(m.kcal)} kcal · ${m.p} g eiwit`, r.minutes ? ` · ${r.totalMinutes || r.minutes} min` : ''),
-          off ? h('div', { class: 'small warn' }, 'Wordt niet voorgesteld') : null)),
+          off ? h('div', { class: 'small warn' }, 'Wordt niet voorgesteld') : skip ? h('div', { class: 'small warn' }, `Met ${FOODS[skip[0]].n}: eet je niet`) : null)),
       h('button', { class: `check ${on ? 'on' : ''}`, 'aria-label': on ? 'Van kooklijst halen' : 'Op kooklijst zetten',
         onclick: () => { toggleCook(r.id); rerender(); } }, icon('check')));
   };

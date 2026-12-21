@@ -1,5 +1,5 @@
 // Veelgegeten dingen voor de vrije modus (zelf ingeven), per portie: k = kcal, p/c/f = gram eiwit/koolhydraten/vet.
-// ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. count = per stuk (wraps: 1 stuk = 1 portie). Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
+// ok = goed tussendoortje (eiwit, fruit, noten): telt niet als snoepen. sweet = snelknop bij Snoep en frisdrank (Vandaag). count = per stuk (wraps: 1 stuk = 1 portie). Schattingen; online zoeken (Open Food Facts) of zelf invullen voor iets anders.
 import { EXTRA_FOODS } from './recipes.js';
 
 const PC = ['stuk', 'stuks']; // fruit: per stuk
@@ -70,7 +70,11 @@ const OWN = [
   { name: 'Hardgekookt ei', k: 75, p: 7, c: 0, f: 5, ok: true },
   { name: '2 hardgekookte eieren', k: 150, p: 13, c: 1, f: 10, ok: true },
   { name: 'Glas melk (25 cl)', k: 115, p: 8, c: 12, f: 4, ok: true },
-  { name: 'Koekje', k: 60, p: 1, c: 8, f: 3 },
+  { name: 'Koekje', k: 60, p: 1, c: 8, f: 3, sweet: true },
+  { name: 'Cakeje (bv. mellowcake, per stuk)', k: 140, p: 2, c: 20, f: 6, sweet: true },
+  { name: 'Frangipane (per stuk)', k: 260, p: 4, c: 30, f: 14, sweet: true },
+  { name: 'Kommetje chips (± 25 g)', k: 135, p: 2, c: 13, f: 9, sweet: true },
+  { name: 'Zakje chips (40 g)', k: 215, p: 3, c: 21, f: 14 },
   { name: '2 speculoosjes', k: 70, p: 1, c: 11, f: 3 },
   { name: 'Ijsje', k: 250, p: 4, c: 30, f: 13 },
   { name: 'Zakje snoep (100 g)', k: 350, p: 5, c: 80, f: 0 },
@@ -111,7 +115,9 @@ const OWN = [
   { name: 'Glas cava of champagne (12 cl)', k: 90, p: 0, c: 2, f: 0, count: ['glas', 'glazen'] },
   { name: 'Glas rode wijn (15 cl)', k: 125, p: 0, c: 4, f: 0, count: ['glas', 'glazen'] },
   // drank
-  { name: 'Cola (33 cl)', k: 140, p: 0, c: 35, f: 0 },
+  { name: 'Cola (33 cl)', k: 140, p: 0, c: 35, f: 0, sweet: true },
+  { name: 'Glas cola (25 cl)', k: 105, p: 0, c: 26, f: 0, sweet: true },
+  { name: 'Flesje cola (50 cl)', k: 210, p: 0, c: 53, f: 0 },
   { name: 'Cola zero (33 cl)', k: 1, p: 0, c: 0, f: 0 },
   { name: 'Fruitsap (glas)', k: 90, p: 1, c: 21, f: 0 },
   { name: 'Koffie met melk', k: 20, p: 1, c: 2, f: 1 },

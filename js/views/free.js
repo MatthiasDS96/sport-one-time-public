@@ -2,7 +2,7 @@
 import { h, icon, ring, bar, progress, nl, sheet, toast, weekHead, choices, segmented, foodTabs, decimal, numInput, infoBtn, submit, toggleIn } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { MEALS, unitsFor, SNACK_MAX, treats, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips, estimate, ESTIMATE_KINDS, ESTIMATE_SIZES, ESTIMATE_EXTRAS } from '../nutrition/free.js';
+import { MEALS, unitsFor, SNACK_MAX, treats, treatKcal, treatNudge, mealAt, freeBudget, freeTotals, matchFoods, portion, dayAllowance, suggest, mealFor, stomachTips, estimate, ESTIMATE_KINDS, ESTIMATE_SIZES, ESTIMATE_EXTRAS } from '../nutrition/free.js';
 import { SLOTS, SLOT_LABELS, recipeById, entryMacros, recipeMacros, available, piecesOf, eatenPortion, PORTION_SIZES, recipeFoods } from '../nutrition/planner.js';
 import { recipeLink } from './recipes.js';
 import { searchProducts } from '../nutrition/off.js';
@@ -31,7 +31,7 @@ export function freeFood(date, rerender) {
         proteinBar,
         h('div', { class: 'small muted' }, b.bonus ? `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).` : 'Extra beweging (wandelen, sport) geeft je wat meer budget.'),
         a.adj ? h('div', { class: 'small muted' }, `${a.adj < 0 ? '−' : '+'}${nl(Math.abs(a.adj))} kcal omdat je eerder deze week ${a.adj < 0 ? 'meer' : 'minder'} at dan je budget.`) : null,
-        snacks > SNACK_MAX ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null)),
+        snacks > SNACK_MAX && !fs.foodSettings().treat ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null)),
     stomachCard(items),
     done ? dayDone(date, tot, left, rerender) : [proteinCard, quickCard(date, meal, rerender)]];
   for (const [meal, label] of MEALS) {
@@ -364,4 +364,22 @@ export function renderFreeWeek(rerender, mondayParam) {
         h('span', { class: 'muted' }, h('b', {}, r.logged ? nl(r.eaten) : '–'), ` / ${nl(r.budget)} kcal`)),
       progress(r.eaten / r.budget, r.eaten > r.budget ? 'var(--orange)' : 'var(--accent)'))))),
     h('p', { class: 'hint' }, 'Vrije modus: je eet wat je wil binnen je dagbudget. Wandelen of extra sporten (bij Vandaag, "Wandeling of sport gedaan") geeft je de helft extra. Terug naar het weekmenu met meal prep kan in Profiel.'));
+}
+
+/** Snoep en frisdrank (Profiel: ruimte per dag): wat je vandaag al nam, snelknoppen en na 2 weken een stapje lager. Beide modi. */
+export function treatCard(date, rerender) {
+  const s = fs.foodSettings();
+  if (!s.treat) return null;
+  const log = fs.dayLog(date);
+  const used = treatKcal(fs.isFree() ? log.food : log.extras);
+  const lower = date === today() ? treatNudge(s.treat, s.treatSince, date) : null;
+  return h('div', { class: 'card' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'Snoep en frisdrank'),
+      h('span', { class: used > s.treat ? 'warn' : 'muted' }, `${nl(used)} / ${nl(s.treat)} kcal`)),
+    progress(used / s.treat, used > s.treat ? 'var(--orange)' : 'var(--accent)'),
+    h('p', { class: 'small muted' }, used > s.treat ? 'Meer dan je ruimte vandaag: geen probleem, morgen gewoon verder. Een glas water tussendoor helpt.'
+      : 'Mag gerust, het zit in je dagdoel. Tik op wat je nam:'),
+    h('div', { class: 'quick' }, QUICK_FOODS.filter((x) => x.sweet).map((x) => h('button', { class: 'pill-btn', onclick: () => quickAdd(date, x, 'tussendoor', rerender) }, x.name))),
+    lower ? h('div', { class: 'tip' }, h('p', { class: 'small' }, `Al 2 weken aan ± ${nl(s.treat)} kcal. Klaar voor een stapje lager (± ${nl(lower)})? Rustig aan, niets moet.`),
+      h('button', { class: 'btn ghost wide', onclick: () => { fs.setTreat(lower); toast('Stapje lager, goed bezig'); rerender(); } }, `Naar ± ${nl(lower)} kcal`)) : null);
 }

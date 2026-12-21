@@ -105,7 +105,11 @@ if (params.has('demo')) {
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (params.get('demo') === 'eaten') demo.log = { [iso]: { eaten: { ontbijt: true, snack1: true } } };
   if (params.get('demo') === 'klacht') demo.pelvicRest = iso; // bekkenbodem: rustdag → training aangepast
-  if (params.get('demo') === 'zwemmen') { // enkel eigen sport, vandaag een zwemdag
+  if (params.get('demo') === 'voorkeur') { // eigen sport + eet niet, minder eieren, snoepruimte die na 2 weken lager mag
+    demo.food = { stomach: true, officeDays: [], familyDinner: false, notEat: ['banaan', 'skyr', 'yoghurt'], less: ['ei'], like: ['kipfilet', 'biefstuk', 'kalfsvlees', 'kalkoenrollade', 'erwten', 'wortel', 'sla', 'boontjes', 'witloof', 'broccoli', 'bloemkool', 'kabeljauw'], treat: 350, treatSince: '2026-01-01' };
+    demo.log = { [iso]: { extras: [{ name: 'Cola (33 cl)', kcal: 140, p: 0 }] } };
+  }
+  if (['zwemmen', 'voorkeur'].includes(params.get('demo'))) { // enkel eigen sport, vandaag een zwemdag
     const i = (d.getDay() + 6) % 7;
     demo.training = { ...DEFAULT_TRAINING, days: [i, (i + 3) % 7].sort(), sport: 'SWIM', sessions: {}, activities: [] };
   }

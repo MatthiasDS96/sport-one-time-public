@@ -2,7 +2,7 @@
 import { FOODS } from '../js/data/foods.js';
 import { RECIPES } from '../js/data/recipes.js';
 import { targets, ageOn, goalEta } from '../js/nutrition/calc.js';
-import { treats, isGoodSnack, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, unitsFor, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
+import { treats, isTreat, treatKcal, treatNudge, isGoodSnack, freeBudget, freeWeek, matchFoods, mealAt, fromProduct, portion, unitsFor, dayAllowance, suggest, mealFor, eatenItem, stomachTips } from '../js/nutrition/free.js';
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
@@ -381,6 +381,27 @@ test('gevoelige maag: tips, minder zware gerechten, 5 eetmomenten', () => {
   ok(heavy(true) < heavy(false), `zwaar: ${heavy(true)} vs ${heavy(false)}`);
   const p = generateWeek('2026-11-09', { ...settings, snacks: 1, stomach: true }, t, { seed: 1 });
   ok(p.days['2026-11-09'].snack1 && p.days['2026-11-09'].snack2, '2 tussendoortjes op een thuisdag');
+});
+test('eet ik niet, liever niet te vaak en ruimte voor snoep', () => {
+  const dad = { ...settings, officeDays: [], familyDinner: false, stomach: true, notEat: ['banaan', 'yoghurt', 'skyr'] };
+  const ids = (s, seed) => recipeIds(generateWeek('2026-11-09', s, t, { seed }));
+  const eggs = (less) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + ids({ ...dad, less }, seed).filter((id) => recipeById(id).ingredients.some(([f]) => f === 'ei')).length, 0);
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const bad = ids({ ...dad, less: ['ei'] }, seed).filter((id) => recipeById(id).ingredients.some(([f]) => dad.notEat.includes(f)));
+    eq(bad, [], `seed ${seed}`);
+  }
+  ok(eggs(['ei']) < eggs([]), `eieren: ${eggs(['ei'])} vs ${eggs([])}`);
+  const like = ['kipfilet', 'biefstuk', 'kalfsvlees', 'kalkoenrollade', 'erwten', 'wortel', 'sla', 'boontjes', 'witloof', 'broccoli', 'bloemkool', 'kabeljauw'];
+  const fav = (l) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + ids({ ...dad, like: l }, seed).filter((id) => recipeById(id).type === 'hoofd' && recipeById(id).ingredients.some(([f]) => like.includes(f))).length, 0);
+  ok(fav(like) > fav([]), `graag: ${fav(like)} vs ${fav([])}`);
+  const week = (treat) => { const p = generateWeek('2026-11-09', { ...dad, treat }, t, { seed: 1 }); return Object.keys(p.days).reduce((s, d) => s + dayTotals(p, d, {}).planned.kcal, 0) / 7; };
+  const diff = week(0) - week(350);
+  ok(diff > 250 && diff < 450, `snoepruimte ${Math.round(diff)}`);
+  ok(recipeIds(generateWeek('2026-11-09', { ...dad, notEat: ['brood', 'chocogranola', 'havermout', 'ei', 'melk'] }, t, { seed: 1 })).length > 0, 'alles weg: toch een menu');
+  eq([isTreat({ name: 'Cola (33 cl)' }), isTreat({ name: 'Frangipane (per stuk)' }), isTreat({ name: 'Cola zero (33 cl)' }), isTreat({ name: 'Granola met chocolade en melk (kom)' }), isTreat({ name: 'Rijstwafel', ok: true })],
+    [true, true, false, false, false]);
+  eq(treatKcal([{ name: 'Cola (33 cl)', kcal: 140 }, { name: 'Appel', kcal: 80 }, { name: 'Zakje chips (40 g)', kcal: 215 }]), 355);
+  eq([treatNudge(350, '2026-12-01', '2026-12-15'), treatNudge(350, '2026-12-02', '2026-12-15'), treatNudge(150, '2026-11-01', '2026-12-15'), treatNudge(0, null, '2026-12-15')], [250, null, null, null]);
 });
 test('kalender: weken van de maand, maand verschuiven, totalen', () => {
   const g = monthGrid('2026-12');

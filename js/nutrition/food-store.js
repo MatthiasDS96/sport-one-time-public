@@ -186,11 +186,23 @@ export function replanFromThisWeek(monday) {
   ensurePlan(monday);
 }
 
+/** Menu's vanaf `monday` blijven, enkel de porties schalen (× ratio). */
+const rescalePlans = (s, monday, ratio) => { for (const k of Object.keys(s.plans || {})) if (k >= monday) s.plans[k] = rescale(s.plans[k], ratio); };
+
 /** Na een nieuw dagdoel (profiel): menu's vanaf deze week blijven, enkel de porties schalen mee. */
 export function rescaleFrom(monday, oldKcal) {
   const t = currentTargets();
   if (!oldKcal || !t || t.kcal === oldKcal) return;
-  store.update((s) => { for (const k of Object.keys(s.plans)) if (k >= monday) s.plans[k] = rescale(s.plans[k], t.kcal / oldKcal); });
+  store.update((s) => rescalePlans(s, monday, t.kcal / oldKcal));
+}
+
+/** Ruimte voor snoep en frisdrank (kcal per dag): zelfde menu, de maaltijden schalen mee; afbouwen telt vanaf vandaag. */
+export function setTreat(kcal) {
+  const old = foodSettings().treat || 0, t = currentTargets().kcal;
+  store.update((s) => {
+    s.food = { ...s.food, treat: kcal, treatSince: today() };
+    rescalePlans(s, mondayOf(today()), (t - kcal) / (t - old));
+  });
 }
 
 /** Zondagavond bij familie: wat er gegeten werd (pannenkoeken, broodjes); vinkt de maaltijd af. */

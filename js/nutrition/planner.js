@@ -28,6 +28,10 @@ export const DEFAULT_FOOD_SETTINGS = {
   familyDinner: true,        // zondagavond bij familie (pannenkoeken of broodjes)
   mode: 'menu',              // 'menu' = weekmenu met meal prep, 'free' = zelf ingeven wat je at (budget)
   excluded: [],              // recept-id's die je niet wil
+  notEat: [],                // ingrediënten die je niet eet (foodId): recepten ermee worden nooit voorgesteld
+  less: [],                  // ingrediënten liever niet te vaak (bv. ei): recepten ermee minder vaak
+  like: [],                  // ingrediënten die je graag eet: recepten ermee krijgen voorrang
+  treat: 0,                  // kcal per dag voor snoep en frisdrank (cola, chips, koek): de maaltijden worden zoveel kleiner
   stomach: false,            // gevoelige maag: zware gerechten (heavy) minder vaak, 5 eetmomenten, kleinere eiwitporties
 };
 
@@ -259,9 +263,12 @@ function inSeason(recipe, iso) {
   return (!recipe.months || recipe.months.includes(m)) && recipe.ingredients.every(([id]) => !FOODS[id].months || FOODS[id].months.includes(m));
 }
 
+/** Recepten die je mag voorstellen; blijft er van een soort (ontbijt, hoofd, tussendoortje) niets over, dan die soort zonder filters. */
 export function available(settings, iso) {
-  const excluded = new Set(settings.excluded || []);
-  return RECIPES.filter((r) => !excluded.has(r.id) && inSeason(r, iso));
+  const excluded = new Set(settings.excluded || []), notEat = new Set(settings.notEat || []);
+  const all = RECIPES.filter((r) => inSeason(r, iso));
+  const ok = all.filter((r) => !excluded.has(r.id) && !r.ingredients.some(([id]) => notEat.has(id)));
+  return all.filter((r) => ok.includes(r) || !ok.some((x) => x.type === r.type));
 }
 
 /** Kiest het eerste recept dat aan `ok` voldoet, anders het eerste dat aan `fallback` voldoet. */
@@ -305,11 +312,14 @@ export function generateWeek(monday, settings, t, opts = {}) {
 
   // Zuinig kiezen: recepten die al gekochte ingrediënten hergebruiken en goedkoop zijn krijgen voorrang
   // (kortere, goedkopere boodschappenlijst). Afwisseling: toeval, straf voor vorige week en voor een
-  // eiwitbron (kip, skyr) die deze week al gekozen is, en bij een gevoelige maag voor een tweede zwaar gerecht (heavy).
+  // eiwitbron (kip, skyr) die deze week al gekozen is, bij een gevoelige maag voor een tweede zwaar gerecht (heavy) en voor
+  // ingrediënten die je liever niet te vaak eet (less); wat je graag eet (like) krijgt voorrang.
   const basket = new Set();
   const groupUse = new Map();
-  const groups = (r) => (s.stomach && r.heavy ? [...groupsOf(r), 'maag'] : groupsOf(r));
-  const jitter = new Map(pool.map((r) => [r.id, random() * 2 + (avoid.has(r.id) ? 2 : 0)]));
+  const less = (r) => r.ingredients.some(([id]) => s.less.includes(id));
+  const groups = (r) => [...groupsOf(r), ...(s.stomach && r.heavy ? ['maag'] : []), ...(less(r) ? ['minder'] : [])];
+  const liked = (r) => Math.min(3, new Set(r.ingredients.map(([id]) => id).filter((id) => s.like.includes(id))).size);
+  const jitter = new Map(pool.map((r) => [r.id, random() * 2 + (avoid.has(r.id) ? 2 : 0) + (less(r) ? 3 : 0) - 1.5 * liked(r)]));
   const take = (r) => {
     buyIds(r).forEach((id) => basket.add(id));
     groups(r).forEach((g) => groupUse.set(g, (groupUse.get(g) || 0) + 1));
@@ -365,7 +375,7 @@ export function generateWeek(monday, settings, t, opts = {}) {
     .forEach((day) => { days[dates[day]].avond = { free: true }; });
   const fixed = Object.values(days).reduce((sum, d) => sum + (d.avond?.free ? FREE_KCAL : d.avond?.family ? familyOption().k : 0)
     + (d.middag?.free ? FREE_KCAL : 0) - (d.avond?.free || d.avond?.family ? t.kcal * 0.33 : 0) - (d.middag?.free ? t.kcal * 0.33 : 0), 0);
-  const week = { ...t, kcal: t.kcal - fixed / 7 };
+  const week = { ...t, kcal: t.kcal - fixed / 7 - (s.treat || 0) };
 
   const mt = {};
   let snackDays = 0;

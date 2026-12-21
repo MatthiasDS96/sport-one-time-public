@@ -7,7 +7,7 @@ import { ACTIVITIES, workoutName } from '../training/library.js';
 import { mondayOf, dayIndex, longDate, addDays, today, holiday } from '../dates.js';
 import { recipeLink, prepLines } from './recipes.js';
 import { dayCard, activitySheet, complaintsCard } from './training.js';
-import { freeFood, foodSheet, editSheet, proteinParts, eatMeal } from './free.js';
+import { freeFood, foodSheet, editSheet, proteinParts, eatMeal, treatCard } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicRow } from './calm.js';
 import { noMenu } from './week.js';
@@ -51,7 +51,7 @@ export function renderToday(rerender, dateParam) {
       target: { remove: redo(() => ts.removeActivity(a.id)) } })),
     actions(date, tday, rerender),
     date <= today() ? h('div', { class: 'card list-card' }, stepsRow(date, rerender), date === today() && ts.training().pelvic !== false ? pelvicRow() : null) : '');
-  if (fs.isFree()) { page.append(...freeFood(date, rerender)); return page; }
+  if (fs.isFree()) { page.append(...freeFood(date, rerender), treatCard(date, rerender) || ''); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
   if (!plan) { page.append(h('h2', { class: 'section' }, 'Voeding'), noMenu()); return page; }
   const t = fs.currentTargets();
@@ -114,7 +114,7 @@ export function renderToday(rerender, dateParam) {
     page.append(h('h2', { class: 'section' }, 'Extra gegeten'), ...extras.map((x, i) => row({ name: x.name, done: true,
       meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`, target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
   }
-  page.append(h('button', { class: 'btn ghost wide', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten'),
+  page.append(treatCard(date, rerender) || '', h('button', { class: 'btn ghost wide', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten'),
     h('p', { class: 'hint' }, 'Vink een maaltijd af als je ze gegeten hebt. Tik op de naam voor het recept.'));
   return page;
 }

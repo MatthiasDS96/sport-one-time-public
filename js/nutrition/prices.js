@@ -12,7 +12,7 @@ export const STORES = {
 export const PRICES = {
   kipfilet: [500, 6.99], kippendij: [500, 6.49], kipgehakt: [500, 5.99], rundgehakt: [500, 7.49],
   biefstuk: [300, 7.99], varkenshaas: [500, 7.99], varkensreepjes: [400, 5.49],
-  kabeljauw: [300, 8.99], scampi: [400, 7.99], spinazie: [450, 1.49], kidneybonen: [250, 0.89], mais: [285, 0.99],
+  kabeljauw: [300, 8.99], kalfsvlees: [400, 9.99], kalkoenrollade: [700, 9.49], witloof: [500, 1.99], sla: [300, 1.29], scampi: [400, 7.99], spinazie: [450, 1.49], kidneybonen: [250, 0.89], mais: [285, 0.99],
   chocomelk: [1000, 1.79], hambeleg: [150, 2.99], kipbeleg: [150, 2.79],
   ei: [12, 3.99], melk: [1000, 1.19], skyr: [450, 2.49], yoghurt: [500, 1.49], kookroom: [200, 1.29],
   boter: [250, 2.99], pudding: [1, 1.49],

@@ -33,6 +33,9 @@ export const FOODS = {
   varkenshaas:     { n: 'varkenshaasje', k: 120, p: 22, c: 0, f: 3.5, unit: 'g', cat: 'vlees' },
   varkensreepjes:  { n: 'magere varkensreepjes (wok)', k: 130, p: 21, c: 0, f: 5, unit: 'g', cat: 'vlees' },
   scampi:          { n: 'scampi (gepeld, diepvries)', k: 75, p: 17, c: 0, f: 0.8, unit: 'g', cat: 'diepvries', pc: ['scampi', 'scampi', 12] },
+  kalfsvlees:      { n: 'kalfsescalope', k: 110, p: 22, c: 0, f: 2, unit: 'g', cat: 'vlees', pc: ['escalope', 'escalopes', 130] },
+  kalkoenrollade:  { n: 'kalkoenrollade (gebraad)', k: 120, p: 22, c: 0.5, f: 3.5, unit: 'g', cat: 'vlees',
+    tip: 'Kant-en-klaar opgerolde kalkoenrollade bij de slager of in de koeling (± 600–800 g): 1 rollade = 4 à 5 porties.' },
   kabeljauw:       { n: 'kabeljauwfilet', k: 80, p: 18, c: 0, f: 0.7, unit: 'g', cat: 'vlees', pc: ['filet', 'filets', 150] },
   hambeleg:        { n: 'magere ham (beleg)', k: 110, p: 19, c: 1, f: 3.5, unit: 'g', cat: 'vlees' },
   kipbeleg:        { n: 'kipfilet (beleg)', k: 105, p: 20, c: 1.5, f: 2, unit: 'g', cat: 'vlees' },
@@ -94,6 +97,8 @@ export const FOODS = {
   wortel:          { n: 'wortelen', k: 41, p: 0.9, c: 7.6, f: 0.2, unit: 'g', cat: 'groenten', pc: ['wortel', 'wortels', 80] },
   witteasperges:   { n: 'witte asperges', k: 18, p: 1.9, c: 2, f: 0.1, unit: 'g', cat: 'groenten', months: [4, 5, 6], pc: ['asperge', 'asperges', 60] },
   butternut:       { n: 'butternut', k: 45, p: 1, c: 10, f: 0.1, unit: 'g', cat: 'groenten', months: [9, 10, 11, 12, 1, 2] },
+  witloof:         { n: 'witloof', k: 17, p: 1.2, c: 2.5, f: 0.1, unit: 'g', cat: 'groenten', pc: ['stronk', 'stronken', 120] },
+  sla:             { n: 'kropsla', k: 14, p: 1.3, c: 1.5, f: 0.2, unit: 'g', cat: 'groenten' },
   courgette:       { n: 'courgette', k: 17, p: 1.2, c: 2.2, f: 0.3, unit: 'g', cat: 'groenten', pc: ['courgette', 'courgettes', 250] },
   komkommer:       { n: 'komkommer', k: 15, p: 0.7, c: 2.6, f: 0.1, unit: 'g', cat: 'groenten', pc: ['schijfje', 'schijfjes', 8] },
   paprika:         { n: 'paprika (rood of geel)', k: 31, p: 1, c: 6, f: 0.3, unit: 'g', cat: 'groenten', pc: ['paprika', "paprika's", 160] },
@@ -138,12 +143,12 @@ export const FOODS = {
 // Vervangen in een recept (receptpagina): ingrediënten die elkaars rol kunnen overnemen. kcal: zelfde kcal i.p.v.
 // zelfde gewicht (rijst ↔ aardappelen). best: de beste voorstellen per ingrediënt (eerst getoond).
 export const SWAPS = [
-  { ids: ['kipfilet', 'kippendij', 'varkensreepjes', 'varkenshaas', 'biefstuk', 'scampi', 'kabeljauw'] },
+  { ids: ['kipfilet', 'kippendij', 'varkensreepjes', 'varkenshaas', 'biefstuk', 'kalfsvlees', 'kalkoenrollade', 'scampi', 'kabeljauw'] },
   { ids: ['kipgehakt', 'rundgehakt'] },
   { ids: ['hambeleg', 'kipbeleg'] },
   { ids: ['pasta', 'pastawit', 'rijst', 'mie', 'rijstnoedels', 'risottorijst', 'gnocchi', 'aardappel', 'krieltjes'], kcal: true },
   { ids: ['broccoli', 'boontjes', 'bloemkool', 'courgette', 'paprika', 'wortel', 'champignons', 'paksoi', 'erwten', 'spinazie',
-    'tauge', 'komkommer', 'mais', 'butternut', 'witteasperges', 'appel', 'aardbeien'] },
+    'tauge', 'komkommer', 'mais', 'butternut', 'witteasperges', 'witloof', 'sla', 'appel', 'aardbeien'] },
   { ids: ['fruit', 'banaan', 'appel', 'mandarijn', 'aardbeien', 'bessen'] },
   { ids: ['skyr', 'yoghurt'] },
   { ids: ['kookroom', 'kokosmelk', 'melk'] },

@@ -1,4 +1,4 @@
-// Recepten op basis van wat de gebruiker graag eet (vragenlijst 8/11/2026).
+// Recepten op basis van wat de gebruiker graag eet (vragenlijst 8/11/2026), aangevuld met Belgische klassiekers (mild).
 // Niet gebruiken: platte kaas, witte pens, aubergine, rauwe tomaat, geitenkaas, plakjes kaas, olijven,
 // mosselen, stoofvlees, zalm, tonijn, peterselie, gember, look, ui. Meal prep: max. 1 uur koken per beurt, geen lang stoofwerk.
 //
@@ -112,6 +112,27 @@ export const RECIPES = [
     ],
   },
 
+  {
+    id: 'havermout-appel', name: 'Havermout met appel en kaneel', type: 'ontbijt',
+    minutes: 6, quick: true,
+    ingredients: [['havermout', 60], ['melk', 250], ['appel', 1], ['honing', 5], ['kaneel', 0]],
+    steps: [
+      'Schil de appel en snijd hem in kleine blokjes van 1 cm.',
+      'Doe havermout, melk en de helft van de appel in een kom en verwarm 2 minuten in de microgolf, of 4 minuten in een pannetje op stand 6 (blijven roeren).',
+      'Werk af met de rest van de appel, kaneel en een beetje honing.',
+    ],
+    tip: 'Zacht voor de maag en lang verzadigd. Een peer kan ook.',
+  },
+  {
+    id: 'boterhammen-kip-hesp', name: 'Boterhammen met kipfilet en hesp', type: 'ontbijt',
+    minutes: 5, quick: true, office: true, lunchbox: true, fixed: ['brood'],
+    ingredients: [['brood', 3], ['boter', 10], ['kipbeleg', 50], ['hambeleg', 40], ['komkommer', 50]],
+    steps: [
+      'Besmeer de boterhammen dun met boter.',
+      'Beleg ze met kipfilet en hesp en eet er schijfjes komkommer bij.',
+    ],
+    tip: 'Zonder ei: handig als eieren niet goed vallen.',
+  },
   // =========================== HOOFDGERECHTEN (meal prep) ===========================
   {
     id: 'kip-teriyaki', name: 'Kip teriyaki met rijst en broccoli', type: 'hoofd',
@@ -391,6 +412,34 @@ export const RECIPES = [
     tip: 'Opwarmen: met een scheutje water in de microgolf, dan wordt hij weer romig. Het origineel gebruikt ui, look en kaas; de kookroom maakt hem hier romig.',
   },
 
+  {
+    id: 'kalkoenrollade-erwten-wortelen', name: 'Kalkoenrollade met erwtjes, wortelen en puree', type: 'hoofd',
+    minutes: 25, totalMinutes: 60, mealprep: true, phases: 'OSWWAA', keeps: 4, freezes: true,
+    ingredients: [['kalkoenrollade', 150], ['aardappel', 250], ['erwten', 80], ['wortel', 100], ['melk', 40], ['boter', 5],
+      ['olie', 3], ['tijm', 0], ['nootmuskaat', 0], ['peperzout', 0]],
+    steps: [
+      'Verwarm de oven voor op 180 °C. Leg de rollade in een ovenschaal, wrijf in met olie, tijm, peper en zout en bak 55–60 minuten (vanbinnen helemaal gaar, ± 75 °C); begiet halverwege met het vocht uit de schaal.',
+      'Schil de aardappelen en snijd ze in stukken van 4 cm. Schil de wortelen en snijd ze in blokjes van 1 cm.',
+      'Zet de aardappelen onder in koud water met zout, breng aan de kook (stand 14) en kook 20 minuten op stand 8.',
+      'Kook de wortelblokjes 8 minuten op stand 9 in een klein potje water; doe de laatste 4 minuten de erwtjes erbij en giet af.',
+      'Giet de aardappelen af en stamp ze fijn met de warme melk, de boter, nootmuskaat, peper en zout.',
+      'Laat de rollade 10 minuten rusten onder aluminiumfolie en snijd hem in plakken van 1 cm. Verdeel over de doosjes met de puree en de groenten; het braadvocht is je saus.',
+    ],
+    tip: 'Mild en zacht voor de maag. Een volledige rollade (± 700 g) is genoeg voor 4 à 5 porties.',
+  },
+  {
+    id: 'kip-broccoli-bloemkool', name: 'Kip uit de oven met broccoli, bloemkool en krieltjes', type: 'hoofd',
+    minutes: 15, totalMinutes: 45, mealprep: true, phases: 'OSOO', keeps: 4, office: true,
+    ingredients: [['kipfilet', 150], ['krieltjes', 250], ['broccoli', 120], ['bloemkool', 120], ['olie', 10],
+      ['paprikapoeder', 0], ['peperzout', 0]],
+    steps: [
+      'Verwarm de oven voor op 200 °C.',
+      'Halveer de krieltjes. Snijd broccoli en bloemkool in roosjes en de kipfilet in blokjes van 3 cm.',
+      'Meng krieltjes en bloemkool op een bakplaat met bakpapier met de helft van de olie, peper en zout en bak 15 minuten.',
+      'Meng kip en broccoli met de rest van de olie, paprikapoeder, peper en zout, leg ze erbij en bak nog 18–20 minuten tot de kip gaar is.',
+    ],
+    tip: 'Alles op één plaat, zonder saus: licht voor de maag.',
+  },
   // =========================== HOOFDGERECHTEN (vers, weekend) ===========================
   {
     id: 'kabeljauw-spinazie', name: 'Kabeljauw uit de oven met spinazie en krieltjes', type: 'hoofd',
@@ -561,6 +610,71 @@ export const RECIPES = [
   },
 
 
+  {
+    id: 'steak-boontjes', name: 'Biefstuk met boontjes en gekookte aardappelen', type: 'hoofd',
+    minutes: 30, fresh: true,
+    ingredients: [['biefstuk', 160], ['aardappel', 250], ['boontjes', 150], ['boter', 5], ['olie', 5], ['mosterd', 5], ['peperzout', 0]],
+    steps: [
+      'Haal de biefstuk 20 minuten op voorhand uit de koelkast. Schil de aardappelen en snijd ze in stukken van 4 cm.',
+      'Zet de aardappelen onder in koud water met zout, breng aan de kook (stand 14) en kook 20 minuten op stand 8.',
+      'Kook de boontjes 8 minuten op stand 9, giet af en meng met de boter.',
+      'Verhit de olie op stand 12 (de pan moet echt heet zijn). Bak de biefstuk 2–3 minuten per kant, zonder hem tussendoor te verleggen.',
+      'Laat 3 minuten rusten, kruid met peper en zout en eet met een beetje mosterd.',
+    ],
+    tip: 'Belgische klassieker zonder frietjes of saus: licht verteerbaar.',
+  },
+  {
+    id: 'kalfsescalope-erwten-wortelen', name: 'Kalfsescalope met erwtjes, wortelen en puree', type: 'hoofd',
+    minutes: 30, fresh: true,
+    ingredients: [['kalfsvlees', 150], ['aardappel', 250], ['erwten', 80], ['wortel', 100], ['melk', 40], ['boter', 10],
+      ['nootmuskaat', 0], ['peperzout', 0]],
+    steps: [
+      'Schil de aardappelen en snijd ze in stukken van 4 cm; schil de wortelen en snijd ze in blokjes van 1 cm.',
+      'Zet de aardappelen onder in koud water met zout, breng aan de kook (stand 14) en kook 20 minuten op stand 8.',
+      'Kook de wortelblokjes 8 minuten op stand 9; doe de laatste 4 minuten de erwtjes erbij en giet af.',
+      'Giet de aardappelen af en stamp ze fijn met de warme melk, de helft van de boter, nootmuskaat, peper en zout.',
+      'Bak de escalope in de rest van de boter op stand 10, 2 minuten per kant (dun vlees is snel gaar), en kruid met peper en zout.',
+    ],
+    tip: 'Kalfsvlees is mager en zacht. Niet te lang bakken, anders wordt het taai.',
+  },
+  {
+    id: 'kabeljauw-broccoli-puree', name: 'Kabeljauw met broccoli en puree', type: 'hoofd',
+    minutes: 30, fresh: true,
+    ingredients: [['kabeljauw', 180], ['aardappel', 250], ['broccoli', 150], ['melk', 40], ['boter', 10], ['citroen', 0.25],
+      ['nootmuskaat', 0], ['peperzout', 0]],
+    steps: [
+      'Schil de aardappelen en snijd ze in stukken van 4 cm. Snijd de broccoli in roosjes.',
+      'Zet de aardappelen onder in koud water met zout, breng aan de kook (stand 14) en kook 20 minuten op stand 8. Doe de laatste 6 minuten de broccoli in een ander potje kokend water.',
+      'Dep de kabeljauw droog. Bak hem in de helft van de boter op stand 8, 3–4 minuten per kant, tot hij net uit elkaar valt; besprenkel met citroensap.',
+      'Stamp de aardappelen fijn met de warme melk, de rest van de boter, nootmuskaat, peper en zout.',
+    ],
+    tip: 'Diepvrieskabeljauw: een nacht in de koelkast laten ontdooien.',
+  },
+  {
+    id: 'kip-witloof-krieltjes', name: 'Kipfilet met gebakken witloof en krieltjes', type: 'hoofd',
+    minutes: 30, fresh: true,
+    ingredients: [['kipfilet', 150], ['witloof', 250], ['krieltjes', 250], ['olie', 10], ['honing', 3], ['nootmuskaat', 0], ['peperzout', 0]],
+    steps: [
+      'Halveer de krieltjes en kook ze 12 minuten in water met zout op stand 9; giet af.',
+      'Halveer het witloof in de lengte en snijd het harde stuk onderaan weg.',
+      'Bak het witloof in een derde van de olie op stand 8, 4 minuten per kant. Doe de honing erbij, zet op stand 4 en laat met het deksel 10 minuten zacht garen; kruid met nootmuskaat, peper en zout.',
+      'Bak de kipfilet in een derde van de olie op stand 10, 5–6 minuten per kant, tot hij gaar is.',
+      'Bak de krieltjes in de rest van de olie 5 minuten goudbruin op stand 10.',
+    ],
+    tip: 'Een beetje honing haalt het bittere van het witloof weg.',
+  },
+  {
+    id: 'biefstuk-sla-krieltjes', name: 'Biefstuk met sla en gebakken krieltjes', type: 'hoofd',
+    minutes: 25, fresh: true,
+    ingredients: [['biefstuk', 160], ['krieltjes', 250], ['sla', 80], ['komkommer', 80], ['olie', 10], ['mosterd', 5], ['citroen', 0.25], ['peperzout', 0]],
+    steps: [
+      'Halveer de krieltjes en kook ze 12 minuten in water met zout op stand 9; giet af.',
+      'Bak de krieltjes in de helft van de olie 8 minuten goudbruin op stand 10.',
+      'Was de sla en snijd de komkommer in schijfjes. Maak een dressing van 1 koffielepel olie, de mosterd, wat citroensap, peper en zout.',
+      'Verhit de rest van de olie op stand 12 en bak de biefstuk 2–3 minuten per kant. Laat 3 minuten rusten en kruid.',
+    ],
+    tip: 'Weinig olie in de dressing: zo blijft het licht voor de maag.',
+  },
   // =========================== AIRFRYER ===========================
   {
     id: 'airfryer-kip-krieltjes', name: 'Kippendij met krieltjes en broccoli uit de airfryer', type: 'hoofd',
@@ -673,6 +787,11 @@ export const RECIPES = [
     id: 'snack-rijstwafels', name: 'Rijstwafels met pindakaas', type: 'snack', office: true, minutes: 1,
     ingredients: [['rijstwafel', 3], ['pindakaas', 15]],
     steps: ['Besmeer 3 rijstwafels dun met pindakaas.'],
+  },
+  {
+    id: 'snack-boterham-hesp', name: 'Boterham met hesp', type: 'snack', office: true, minutes: 1, fixed: ['brood'],
+    ingredients: [['brood', 1], ['boter', 5], ['hambeleg', 30]],
+    steps: ['Een boterham met een dun laagje boter en hesp (of kipfilet).'],
   },
 ];
 

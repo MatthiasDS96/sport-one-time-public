@@ -1,4 +1,5 @@
 // Vrije modus (zelf ingeven wat je at): pure logica, zonder DOM of opslag.
+import { addDays } from '../dates.js';
 
 export const MEALS = [['ontbijt', 'Ontbijt'], ['middag', 'Middag'], ['avond', 'Avond'], ['tussendoor', 'Tussendoor']];
 export const SNACK_MAX = 1; // richtlijn: hoogstens 1 snoepje (snoep, chips, koek) per dag; goede tussendoortjes (ok) tellen niet
@@ -207,4 +208,17 @@ export function estimate(kind, size = 1, extras = []) {
   const sizeName = ESTIMATE_SIZES.find(([f]) => f === size)?.[1];
   const name = `${e.title}${size !== 1 && sizeName ? ` (${sizeName.toLowerCase()})` : ''}${add.length ? ` met ${add.map((x) => x.title.toLowerCase()).join(', ')}` : ''} (schatting)`;
   return { name, kcal, p };
+}
+
+// ---------------------------------------------------------------- snoep en frisdrank (ruimte per dag, rustig afbouwen)
+/** Keuzes voor de ruimte per dag (kcal). */
+export const TREAT_STEPS = [0, 150, 250, 350, 500];
+const SWEET = /(snoep|gum|koek|taart|gebak|cake|frangipane|chips|cola|frisdrank|limonade|siroop|ijs\b|chocolade|praline)/;
+/** Snoep of frisdrank (geen goed tussendoortje, geen ontbijtgranola of chocomelk). */
+export const isTreat = (x) => { const n = norm(x.name || ''); return !x.ok && !x.from && SWEET.test(n) && !/granola|chocomelk|zero|light/.test(n); };
+export const treatKcal = (items = []) => items.filter(isTreat).reduce((s, x) => s + (x.kcal || 0), 0);
+/** Na 2 weken op hetzelfde niveau: het volgende (lagere) niveau voorstellen, anders null. Niet lager dan 150 (niet alles in één keer). */
+export function treatNudge(treat, since, today) {
+  const lower = TREAT_STEPS.filter((s) => s >= 150 && s < treat).at(-1);
+  return lower && since && addDays(since, 14) <= today ? lower : null;
 }
