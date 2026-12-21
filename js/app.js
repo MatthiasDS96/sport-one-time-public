@@ -65,7 +65,7 @@ function render() {
     else if (route === 'mealprep') view = renderPrep(arg, arg2);
     else if (route === 'boodschappen') view = renderShopping(render, arg);
     else if (route === 'kooklijst') view = renderCookList(render);
-    else if (route === 'rust') view = arg ? renderCalmSession(render, arg) : renderCalm();
+    else if (route === 'rust') view = arg ? renderCalmSession(arg) : renderCalm();
     else if (route === 'profiel') view = renderProfile(render);
     else if (route === 'evaluatie') view = renderReview(render, arg);
     else if (route === 'metingen') view = renderMeasure(render);

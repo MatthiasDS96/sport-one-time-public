@@ -33,6 +33,16 @@ f.onload = async () => {
     for (let i = 0; i < 4; i++) { (btn('VOLGENDE') || btn('KLAAR')).click(); await sleep(50); }
     const desk = first === 'Oefening 1 van 4' && video && clean && holdClock && backOk && doc.body.innerText.includes('Mooi zo');
     out.textContent += `\n${desk ? 'BUREAU OK' : 'BUREAU MISLUKT'} · ${first} · video ${video} · terug ${backOk} · geen null/klok ${clean} · klok bij aanhouden ${holdClock}`;
+    // klok per kant: Kant 1 klaar → Start kant 2; laatste kant klaar → vanzelf de volgende oefening
+    f.contentWindow.location.hash = '#/rust'; await sleep(200);
+    f.contentWindow.location.hash = '#/rust/nek'; await sleep(300);
+    btn('START').click(); await sleep(50); btn('VOLGENDE').click(); await sleep(50);
+    const clockBtn = () => doc.querySelector('.timed button');
+    const s1 = clockBtn().textContent; clockBtn().click(); await sleep(50);
+    const paused = btn('Pauze') && btn('Kant 1 klaar'); btn('Kant 1 klaar').click(); await sleep(50);
+    const s2 = clockBtn().textContent; clockBtn().click(); await sleep(50); btn('Klaar').click(); await sleep(50);
+    const sides = s1 === 'Start kant 1' && !!paused && s2 === 'Start kant 2' && sub() === 'Oefening 3 van 4';
+    out.textContent += `\n${sides ? 'KLOK OK' : 'KLOK MISLUKT'} · ${s1} → ${s2} → ${sub()}`;
   } catch (e) { out.textContent = 'CALM MISLUKT: ' + e.message; }
 };
 </script>

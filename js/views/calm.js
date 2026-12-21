@@ -103,7 +103,7 @@ function save(id, sec) {
   return min;
 }
 
-export function renderCalmSession(rerender, id) {
+export function renderCalmSession(id) {
   const pelvic = id === PELVIC || id === PELVIC_RELAX;
   const ex = pelvic ? pelvicFor(id) : exerciseById(id);
   if (!ex) return h('div', { class: 'page' }, h('p', {}, 'Oefening niet gevonden.'));
@@ -125,10 +125,10 @@ export function renderCalmSession(rerender, id) {
     segmented(ex.minutes.map((m) => [m, `${m} min`]), (m) => m === minutes,
       (m) => { minutes = m; tl = timeline(ex, m); drawIdle(); }, true)) : null;
   const startBtn = h('button', { class: 'btn primary wide big-btn' }, icon('play'), 'START');
-  const stopBtn = h('button', { class: 'btn ghost wide', hidden: true }, 'Stoppen');
+  const stopBtn = h('button', { class: 'btn ghost wide', hidden: true }, icon('check'), 'Klaar');
   const page = h('div', { class: 'page workout calm' },
     h('div', { class: 'wo-top' },
-      h('button', { class: 'icon-btn', 'aria-label': 'Sluiten', onclick: () => stop(true) }, icon('x')),
+      h('button', { class: 'icon-btn', 'aria-label': 'Sluiten', onclick: () => stop() }, icon('x')),
       h('div', { class: 'wo-title' }, h('b', {}, ex.name), h('span', { class: 'muted small' }, pelvic ? ex.sub : breath ? 'Ademhaling' : 'Begeleid')),
       h('span')),
     visual, stepText, timeLeft, durationRow, startBtn, stopBtn);
@@ -196,16 +196,16 @@ export function renderCalmSession(rerender, id) {
     run();
   }
 
-  function stop(leave) {
+  function stop() {
     const min = leavingCalm();
     tabbar(true);
     if (min) toast(`${min} min bewaard`);
-    if (leave) history.length > 1 ? history.back() : (location.hash = '#/rust');
-    else rerender();
+    history.length > 1 ? history.back() : (location.hash = '#/rust');
   }
 
-  function finish() {
-    elapsed = totalSeconds(tl); startedAt = null;
+  function finish(early) {
+    elapsed = early ? now() : totalSeconds(tl);
+    startedAt = null;
     const min = leavingCalm();
     tabbar(true);
     page.replaceChildren(
@@ -219,7 +219,7 @@ export function renderCalmSession(rerender, id) {
   }
 
   startBtn.addEventListener('click', () => (!ses ? start() : startedAt ? pause() : run()));
-  stopBtn.addEventListener('click', () => stop(false));
+  stopBtn.addEventListener('click', () => finish(true));
   drawIdle();
   return page;
 }
@@ -252,7 +252,7 @@ function deskSession(ex) {
       h('div', { class: 'wo-name' }, s.name),
       h('p', { class: 'calm-step' }, s.text),
       s.sides ? h('div', { class: 'center muted small' }, 'Links en rechts') : null,
-      s.hold ? timedHelper(s.hold, null, s.sides || 1) : h('div', { class: 'center muted wo-simple' }, 'In je eigen tempo'),
+      s.hold ? timedHelper(s.hold, () => go(i + 1), s.sides || 1) : h('div', { class: 'center muted wo-simple' }, 'In je eigen tempo'),
       h('button', { class: 'btn primary wide big-btn', onclick: () => go(i + 1) }, icon('check'), i === ex.items.length - 1 ? 'KLAAR' : 'VOLGENDE'),
       s.video ? h('a', { class: 'btn ghost wide', href: youtube(s.video), target: '_blank', rel: 'noopener' }, icon('play'), 'Voorbeeldvideo') : null,
       i > 0 ? h('button', { class: 'btn ghost wide', onclick: () => go(i - 1) }, icon('back'), 'Vorige oefening') : null].filter(Boolean));
