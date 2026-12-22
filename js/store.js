@@ -111,9 +111,12 @@ export const markBackup = () => update((s) => { s.lastBackup = today(); });
 /** Grootte van de opgeslagen gegevens in kB. */
 export const sizeKb = () => Math.round(JSON.stringify(state).length / 1024);
 
-/** Weekmenu's, boodschappen en undo van meer dan 8 weken geleden weg; dagboek, trainingen en metingen blijven. */
+/** Eerste maandag waarvan weekmenu en boodschappen blijven (8 weken). */
+export function keepFrom(date) { return addDays(mondayOf(date), -56); }
+
+/** Boodschappen en undo van meer dan 8 weken geleden weg; dagboek, trainingen en metingen blijven (weekmenu's: `archivePlans`). */
 export function prune(s, date) {
-  const from = addDays(mondayOf(date), -56);
+  const from = keepFrom(date);
   const keep = (o) => Object.fromEntries(Object.entries(o || {}).filter(([monday]) => monday >= from));
-  return { ...s, plans: keep(s.plans), shopping: keep(s.shopping), ...(s.undo ? { undo: keep(s.undo) } : {}) };
+  return { ...s, shopping: keep(s.shopping), ...(s.undo ? { undo: keep(s.undo) } : {}) };
 }

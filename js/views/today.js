@@ -1,35 +1,41 @@
-import { h, icon, ring, bar, nl, toast, pageHead, choiceSheet, listRow, progress, sheet, numInput, submit } from '../ui.js';
+import { h, icon, nl, toast, titleHead, dayStrip, energyCard, actionTile, tileGrid, choiceSheet, listRow, sheet, numInput, submit } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
-import { SLOTS, SLOT_LABELS, recipeById, entryMacros, dayTotals, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
+import { freeTotals } from '../nutrition/free.js';
+import { SLOTS, SLOT_LABELS, recipeById, entryMacros, prepSessions, officeOption, familyOption } from '../nutrition/planner.js';
 import { OFFICE_OPTIONS, FAMILY_OPTIONS } from '../data/recipes.js';
-import { ACTIVITIES, workoutName } from '../training/library.js';
-import { mondayOf, dayIndex, longDate, addDays, today, holiday } from '../dates.js';
-import { recipeLink, prepLines } from './recipes.js';
-import { dayCard, activitySheet, complaintsCard } from './training.js';
-import { freeFood, foodSheet, editSheet, proteinParts, eatMeal, treatCard } from './free.js';
+import { ACTIVITIES } from '../training/library.js';
+import { mondayOf, dayIndex, dayName, shortDate, longDate, addDays, today, holiday } from '../dates.js';
+import { recipeLink } from './recipes.js';
+import { trainingHero, activitySheet, complaintsCard, complaintSheet } from './training.js';
+import { freeFood, foodSheet, editSheet, proteinCard, eatMeal, treatCard } from './free.js';
 import { reviewMonday } from './review.js';
-import { pelvicRow } from './calm.js';
+import { pelvicTile } from './calm.js';
 import { noMenu } from './week.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
 
-/** Rij voor een maaltijd of activiteit: [vinkje] tekst [pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
-export function row({ check, slot, name, meta, target, done, remove = target?.remove, action }) {
-  const body = [slot ? h('div', { class: 'meal-slot' }, slot) : null, h('div', { class: 'meal-name' }, name), h('div', { class: 'meal-meta' }, meta)];
+/** Rij voor een maaltijd of activiteit: [vinkje] tekst [kcal (`side`), pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
+export function row({ check, slot, name, meta, side, target, done, remove = target?.remove, action }) {
+  const body = [slot ? h('div', { class: 'meal-slot' }, slot) : null, h('div', { class: 'meal-name' }, name), meta ? h('div', { class: 'meal-meta' }, meta) : null];
   return h('div', { class: `meal ${done ? 'done' : ''}` }, check,
     typeof target === 'string' ? h('a', { class: 'meal-body', href: target }, body)
       : typeof target === 'function' ? h('button', { class: 'meal-body', onclick: target }, body)
         : h('div', { class: 'meal-body' }, body),
-    action, remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: remove }, icon('x')) : icon('chevronR', 'muted'));
+    side != null ? h('span', { class: 'meal-side' }, side) : null, action, remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: remove }, icon('x')) : side == null && target ? icon('chevronR', 'muted') : null);
 }
 
+/** Maaltijd als rij: naam, eiwit bij het tijdstip en kcal rechts. */
+const mealRow = ({ slot = [], m, about, ...rest }) => row({ ...rest, slot: [slot, m.p ? `${slot.length ? ' · ' : ''}${m.p} g eiwit` : null], side: `${about ? '± ' : ''}${nl(m.kcal)}` });
+
 export function renderToday(rerender, dateParam) {
-  const date = dateParam || today();
+  const date = dateParam || today(), free = fs.isFree();
   const redo = (fn) => () => { fn(); rerender(); };
 
   const page = h('div', { class: 'page' },
-    pageHead(date === today() ? 'Vandaag' : 'Dag', [longDate(date), holiday(date)].filter(Boolean).join(' · '), `#/vandaag/${addDays(date, -1)}`, `#/vandaag/${addDays(date, 1)}`));
+    titleHead(`${dayName(dayIndex(date))} ${shortDate(date)}`, holiday(date),
+      h('button', { class: 'icon-btn plus', 'aria-label': 'Eten toevoegen', onclick: () => foodSheet(date, rerender, free ? undefined : {}) }, icon('plus'))),
+    dayStrip('vandaag', date, (d) => { const st = ts.statusOn(d); return st ? `st-${st}` : ''; }));
   // in de kijker: back-up nodig, weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
   const spot = date === today() && [
     store.backupDue(store.get(), date) && listRow('#/profiel', 'Tijd voor een back-up', 'Je gegevens staan enkel op dit toestel. Profiel → Exporteren', icon('download', 'accent')),
@@ -41,102 +47,70 @@ export function renderToday(rerender, dateParam) {
   if (spot?.length) page.append(h('div', { class: 'card list-card' }, spot));
 
   // --- training ---
-  const tday = ts.dayOn(date);
-  const next = ts.training().plan.days.find((d) => d.date > date);
-  page.append(h('h2', { class: 'section first' }, 'Training'),
-    tday ? dayCard(tday, true, rerender) : h('div', { class: 'card' }, h('div', { class: 'tc-title' }, holiday(date) ? `${holiday(date)}: geen training` : 'Rustdag'),
-      h('div', { class: 'meal-meta' }, next ? `Volgende training: ${longDate(next.date)} · ${workoutName(next.workout)}` : 'Herstel is ook training.')),
+  const isToday = date === today();
+  const complaints = isToday && complaintsCard(date, ts.dayOn(date), rerender);
+  const tiles = tileGrid(
+    date <= today() ? stepsTile(date, rerender) : null,
+    isToday && ts.training().pelvic !== false ? pelvicTile() : null,
+    actionTile('dumbbell', 'Sport gedaan', 'Telt mee in je week', () => activitySheet(date, rerender)),
+    isToday && !complaints ? actionTile('info', 'Last van iets?', 'Pas training aan', () => complaintSheet(rerender)) : null);
+  page.append(trainingHero(date, rerender), complaints || '',
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
-      target: { remove: redo(() => ts.removeActivity(a.id)) } })),
-    actions(date, tday, rerender),
-    date <= today() ? h('div', { class: 'card list-card' }, stepsRow(date, rerender), date === today() && ts.training().pelvic !== false ? pelvicRow() : null) : '');
-  if (fs.isFree()) { page.append(...freeFood(date, rerender), treatCard(date, rerender) || ''); return page; }
+      target: { remove: redo(() => ts.removeActivity(a.id)) } })));
+  if (free) { page.append(tiles, ...freeFood(date, rerender), treatCard(date, rerender) || ''); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
-  if (!plan) { page.append(h('h2', { class: 'section' }, 'Voeding'), noMenu()); return page; }
+  if (!plan) { page.append(noMenu(), tiles); return page; }
   const t = fs.currentTargets();
   const log = fs.dayLog(date);
-  const tot = dayTotals(plan, date, log);
-  const left = t.kcal - tot.eaten.kcal;
-  const [proteinBar, proteinCard] = proteinParts(date, tot.eaten.p, rerender);
+  const eaten = freeTotals(fs.eatenItems(date));
 
   // --- voeding ---
-  page.append(h('h2', { class: 'section' }, 'Voeding'),
-    h('div', { class: 'card summary' },
-      ring(tot.eaten.kcal, t.kcal, { label: nl(tot.eaten.kcal), sub: `van ${nl(t.kcal)} kcal` }),
-      h('div', { class: 'summary-side' },
-        h('div', { class: 'big-note' }, left >= 0 ? h('span', {}, h('b', {}, nl(left)), ' kcal te gaan')
-          : h('span', { class: 'warn' }, h('b', {}, nl(-left)), ' kcal boven je doel')),
-        proteinBar,
-        bar('Koolhydraten', tot.eaten.c, t.carbs, 'var(--blue)'),
-        bar('Vet', tot.eaten.f, t.fat, 'var(--orange)'))));
-  if (proteinCard) page.append(proteinCard);
-
   const prep = prepToday(date);
-  if (prep) {
-    page.append(h('div', { class: 'card prep-card' },
-      h('div', { class: 'row-title' }, icon('box', 'accent'), h('b', {}, 'Vandaag meal prep')),
-      h('div', { class: 'muted small' }, `${prep.note}${prep.minutes ? ` Kooktijd ± ${prep.minutes} min.` : ''}`), prepLines(prep, prep.monday)));
-  }
-
-  page.append(h('h2', { class: 'section' }, 'Maaltijden'));
+  if (prep) tiles.prepend(prepTile(prep, prep.monday, date === today() ? 'Vandaag koken' : 'Koken', 'lime'));
+  const rows = [];
   const day = plan.days[date] || {};
   for (const slot of SLOTS) {
     const entry = day[slot];
     if (!entry) continue;
-    const eaten = !!log.eaten?.[slot];
+    const got = !!log.eaten?.[slot];
     const m = typeof log.eaten?.[slot] === 'object' ? log.eaten[slot] : entryMacros(plan, entry, log); // eigen hoeveelheid (wraps)
     const check = h('button', {
-      class: `check ${eaten ? 'on' : ''}`, 'aria-label': eaten ? 'Niet gegeten' : 'Gegeten',
-      onclick: () => (entry.office && !log.office && !eaten ? chooseOffice(date, rerender) : entry.family && !log.family && !eaten ? chooseFamily(date, rerender) : !eaten && eatMeal(date, slot, entry, rerender) ? null : redo(() => fs.toggleEaten(date, slot))()),
+      class: `check ${got ? 'on' : ''}`, 'aria-label': got ? 'Niet gegeten' : 'Gegeten',
+      onclick: () => (entry.office && !log.office && !got ? chooseOffice(date, rerender) : entry.family && !log.family && !got ? chooseFamily(date, rerender) : !got && eatMeal(date, slot, entry, rerender) ? null : redo(() => fs.toggleEaten(date, slot))()),
     }, icon('check'));
     if (entry.free) {
       const ate = (log.extras || []).filter((x) => x.slot === slot);
-      page.append(row({ check, done: eaten, slot: [SLOT_LABELS[slot], h('span', { class: 'tag' }, 'vrij')], name: ate.length ? ate.map((x) => x.name).join(', ') : 'Vrije maaltijd',
+      rows.push(row({ check, done: got, slot: [SLOT_LABELS[slot], h('span', { class: 'tag' }, 'vrij')], name: ate.length ? ate.map((x) => x.name).join(', ') : 'Vrije maaltijd',
         meta: ate.length ? `${nl(ate.reduce((s, x) => s + x.kcal, 0))} kcal` : 'Pizza, restaurant, ... Tik om in te vullen wat je at', target: () => foodSheet(date, rerender, { slot }) }));
     } else if (entry.family) {
       const opt = familyOption(log.family);
-      page.append(row({ check, done: eaten, slot: [icon('heart', 'tiny'), ' Avond · bij familie'], name: opt.name,
-        meta: `± ${nl(m.kcal)} kcal · ${m.p} g eiwit · tik om te wijzigen`, target: () => chooseFamily(date, rerender) }));
+      rows.push(mealRow({ check, done: got, slot: [icon('heart', 'tiny'), ' Avond bij familie'], name: opt.name, m, about: true, target: () => chooseFamily(date, rerender) }));
     } else if (entry.office) {
       const opt = officeOption(log.office);
-      page.append(row({ check, done: eaten, slot: [icon('office', 'tiny'), ' Middag · kantoor'], name: opt ? opt.name : 'Lunch buiten de deur',
-        meta: opt ? `± ${nl(m.kcal)} kcal · ${m.p} g eiwit` : 'Tik om te kiezen wat je at', target: () => chooseOffice(date, rerender) }));
+      rows.push(mealRow({ check, done: got, slot: [icon('office', 'tiny'), ' Middag op kantoor'], name: opt ? opt.name : 'Lunch buiten de deur', m, about: true, target: () => chooseOffice(date, rerender) }));
     } else {
       const r = recipeById(entry.recipe);
-      page.append(row({ check, done: eaten, name: m.name || r.name, meta: `${nl(m.kcal)} kcal · ${m.p} g eiwit`, target: recipeLink(r.id, entry.factor),
-        slot: [entry.post ? 'Na de training' : SLOT_LABELS[slot], entry.batch ? h('span', { class: 'tag' }, 'meal prep') : null] }));
+      rows.push(mealRow({ check, done: got, name: m.name || r.name, m, target: recipeLink(r.id, entry.factor),
+        slot: [`${entry.post ? 'Na de training' : SLOT_LABELS[slot]}${entry.batch ? ', meal prep' : ''}`] }));
     }
   }
 
-  const extras = log.extras || [];
-  if (extras.length) {
-    page.append(h('h2', { class: 'section' }, 'Extra gegeten'), ...extras.map((x, i) => row({ name: x.name, done: true,
-      meta: `${nl(x.kcal)} kcal${x.p ? ` · ${x.p} g eiwit` : ''}`, target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
-  }
-  page.append(treatCard(date, rerender) || '', h('button', { class: 'btn ghost wide', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten'),
-    h('p', { class: 'hint' }, 'Vink een maaltijd af als je ze gegeten hebt. Tik op de naam voor het recept.'));
+  if (log.food?.length) rows.push(mealRow({ slot: ['Ingegeven in de vrije modus'], name: log.food.map((x) => x.name).join(', '), done: true, m: freeTotals(log.food) }));
+  (log.extras || []).forEach((x, i) => rows.push(mealRow({ slot: ['Extra'], name: x.name, done: true, m: x,
+    target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
+  page.append(energyCard(eaten.kcal, t.kcal, [['Eiwit', eaten.p, t.protein, 'var(--accent)'], ['Koolhydraten', eaten.c, t.carbs, 'var(--blue)'], ['Vet', eaten.f, t.fat, 'var(--orange)']],
+    rows, h('button', { class: 'add-row', onclick: () => foodSheet(date, rerender, {}) }, icon('plus'), 'Iets anders gegeten')),
+  proteinCard(date, eaten.p, rerender) || '', tiles, treatCard(date, rerender) || '');
   return page;
 }
 
-/** Klacht (vandaag) en andere sport: naast elkaar zolang er geen klacht is, anders de klachtenkaart. */
-function actions(date, tday, rerender) {
-  const sport = (cls) => h('button', { class: `btn ghost ${cls}`, onclick: () => activitySheet(date, rerender) }, icon('heart'), 'Sport gedaan');
-  const c = date === today() ? complaintsCard(date, tday, rerender) : null;
-  if (c?.tagName !== 'BUTTON') return h('div', {}, c, sport('wide'));
-  c.classList.remove('wide');
-  return h('div', { class: 'btn-row' }, c, sport(''));
-}
-
 /** Stappen van die dag t.o.v. je doel, met het weekgemiddelde; tik = ingeven (uit de app Gezondheid). */
-function stepsRow(date, rerender) {
+function stepsTile(date, rerender) {
   const goal = fs.stepGoal(), steps = fs.dayLog(date).steps;
   const week = [...Array(7)].map((_, i) => fs.dayLog(addDays(mondayOf(date), i)).steps).filter((n) => n != null);
-  const avg = week.length > 1 ? ` · gem. deze week ${nl(week.reduce((a, b) => a + b, 0) / week.length)}` : '';
-  return h('button', { class: 'ex-row', onclick: () => stepsSheet(date, steps, goal, rerender) }, icon('chart', 'accent'),
-    h('div', { class: 'ex-main' }, h('div', { class: 'ex-name' }, steps == null ? 'Stappen ingeven' : `${nl(steps)} stappen`),
-      h('div', { class: 'meal-meta' }, `Doel ${nl(goal)}${avg}`), steps != null ? progress(steps / goal) : null),
-    icon('chevronR', 'muted'));
+  const avg = week.length > 1 ? `gemiddeld ${nl(week.reduce((a, b) => a + b, 0) / week.length)}` : '';
+  return actionTile(steps >= goal ? 'check' : 'chart', steps == null ? 'Stappen' : `${nl(steps)} stappen`, avg || `doel ${nl(goal)}`, () => stepsSheet(date, steps, goal, rerender));
 }
 
 function stepsSheet(date, steps, goal, rerender) {
@@ -149,16 +123,17 @@ function stepsSheet(date, steps, goal, rerender) {
     err, submit('Bewaren', err, () => { fs.setSteps(date, int(n), int(g)); close(); rerender(); })));
 }
 
+/** Tegel naar de werkwijze van een meal-prepbeurt. */
+export const prepTile = (s, monday, title, cls) => actionTile('box', title,
+  [s.items.length && `${s.items.length} ${s.items.length === 1 ? 'gerecht' : 'gerechten'}`, s.minutes && `${s.minutes} min`].filter(Boolean).join(', ') || 'eieren koken', `#/mealprep/${monday}/${s.when}`, cls);
+
 /** Meal prep die vandaag gekookt moet worden: zondag voor ma–wo van volgende week, woensdag voor wo–za. */
 function prepToday(date) {
   const di = dayIndex(date);
   if (di !== 6 && di !== 2) return null;
   const plan = fs.ensurePlan(di === 6 ? addDays(date, 1) : mondayOf(date));
   const session = plan && prepSessions(plan).find((s) => s.when === (di === 6 ? 'zondag' : 'woensdag'));
-  return session && {
-    note: di === 6 ? 'Voor maandag tot woensdag. Laat afkoelen en zet in de koelkast.' : 'Voor woensdagavond tot zaterdagmiddag.',
-    ...session, monday: plan.monday,
-  };
+  return session && { ...session, monday: plan.monday };
 }
 
 function chooseOffice(date, rerender) {

@@ -7,7 +7,7 @@ import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale,
-  shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
+  shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, movePost, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
   recipeFoods, applySwaps, swapAmount, swapOptions,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
@@ -351,8 +351,8 @@ test('back-up: herinnering en oude weekmenu\'s opruimen', () => {
   eq([backupDue(s, '2026-11-07'), backupDue(s, '2026-11-08')], [false, true]);
   eq([backupDue({ ...s, lastBackup: '2026-11-08' }, '2026-11-21'), backupDue({ ...s, lastBackup: '2026-11-08' }, '2026-11-22')], [false, true]);
   eq(backupDue({ profile: null }, '2026-12-01'), false);
-  const p = prune({ plans: { '2026-10-12': 1, '2026-10-19': 2 }, shopping: { '2026-10-12': {} }, log: { '2026-01-01': {} } }, '2026-12-16');
-  eq([Object.keys(p.plans), Object.keys(p.shopping), Object.keys(p.log), 'undo' in p], [['2026-10-19'], [], ['2026-01-01'], false]);
+  const p = prune({ plans: { '2026-10-12': 1 }, shopping: { '2026-10-12': {}, '2026-10-19': {} }, log: { '2026-01-01': {} } }, '2026-12-16');
+  eq([Object.keys(p.plans), Object.keys(p.shopping), Object.keys(p.log), 'undo' in p], [['2026-10-12'], ['2026-10-19'], ['2026-01-01'], false]);
 });
 test('vooruitgang: trainingen per week en beste set per oefening', () => {
   const set = (value) => ({ code: 'WALL_PUSHUP', block: 'MAIN', value });
@@ -485,7 +485,7 @@ test('datums', () => {
 });
 
 // ================= training =================
-import { generatePlan, createPlan, asSport, shortVersion, planEnd, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
+import { generatePlan, createPlan, asSport, shortVersion, planEnd, swapUpperLower, resolve, startMonday, evaluate, applySuggestion, estimatedMinutes, replanFrom, keepSwaps, keepMoves, continueFrom, SWAP, cardioBurn, doneMainSets, plannedMainSets, itemTarget } from '../js/training/library.js';
 import { initialLevels, EXERCISES, byCode as exByCode, hasEquipment, alternatives } from '../js/training/catalog.js';
 
 const EQ = ['BAND', 'DOOR_ANCHOR', 'PUNCHING_BAG', 'BENCH'];
@@ -557,6 +557,26 @@ test('niveaus met eigen materiaal: geen rekstok of tafel', () => {
       ok(!i.exercise.equipment.includes('PULLUP_BAR') && !i.exercise.equipment.includes('TABLE'), `: `);
     }
   }
+});
+
+test('verplaatste training blijft staan na herberekenen', () => {
+  const plan = { start: '2026-11-09', days: generatePlan('2026-11-09', [0, 2, 4], [5]) };
+  const move = (from, to) => ({ ...plan, days: plan.days.map((d) => (d.date === from ? { ...d, date: to, from } : d)) });
+  const week = (p) => p.days.filter((d) => d.date <= '2026-11-15' && d.type !== 'CARDIO').map((d) => dayIndex(d.date));
+  const redo = (old, now) => week(keepMoves(replanFrom(old, now, [0, 2, 4], [5]), old, now));
+  eq(redo(move('2026-11-11', '2026-11-12'), '2026-11-12'), [0, 3, 4]); // wo → do, en het is do
+  eq(redo(move('2026-11-13', '2026-11-12'), '2026-11-12'), [0, 2, 3]); // vr → do
+  eq(redo(move('2026-11-13', '2026-11-12'), '2026-11-13'), [0, 2, 3]); // vr al op do gedaan
+  eq(redo(plan, '2026-11-10'), [0, 2, 4]);
+});
+
+test('herstelsnack volgt een verschoven training', () => {
+  const days = { a: { snack1: 1, snack2: { recipe: 'x', post: true } }, b: { snack2: { recipe: 'y' } }, c: {} };
+  const p = movePost({ days }, ['b'], ['a', 'b', 'c']);
+  eq([p.days.a.snack2.recipe, p.days.b.snack2.post], ['y', true]);
+  eq(movePost({ days }, ['c'], ['a', 'b', 'c']).days.a, { snack1: 1 });
+  const same = { days };
+  ok(movePost(same, ['a'], ['a', 'b']) === same && movePost(same, ['b'], ['b']) === same, 'niets te doen of al gegeten');
 });
 
 test('training omzetten + duur', () => {

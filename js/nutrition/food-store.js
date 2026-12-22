@@ -1,8 +1,8 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
-import { addDays, mondayOf, today } from '../dates.js';
+import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, movePost, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
+import { addDays, mondayOf, today, weekDates } from '../dates.js';
 import { trainingDatesBetween, movementOn } from '../training/training-store.js';
 import { freeWeek, freeTotals, freeDay, eatenItem } from './free.js';
 
@@ -29,12 +29,21 @@ const recent = (monday) => [-7, -14].flatMap((d) => { const p = planFor(addDays(
 /** Verwijst het plan enkel naar recepten die nog bestaan? */
 const valid = (plan) => Object.values(plan.days).every((d) => Object.values(d).every((e) => e.office || e.free || e.family || recipeById(e.recipe)));
 
+/** Plan van die week (zie `weekPlan`), met de herstelsnack op de huidige trainingsdagen. */
+export function ensurePlan(monday) {
+  const plan = weekPlan(monday);
+  if (!plan || monday < mondayOf(today())) return plan;
+  const next = movePost(plan, trainingDates(monday), weekDates(monday).filter((d) => d >= today() && !dayLog(d).eaten?.snack2));
+  if (next !== plan) store.update((s) => { s.plans[monday] = next; });
+  return next;
+}
+
 /**
  * Geeft het plan van die week; maakt het aan als het nog niet bestaat. Plannen van volgende weken van een oudere
  * plannerversie (en plannen met verwijderde recepten) worden opnieuw gemaakt; de lopende week blijft zoals ze is.
  * Voorbije week zonder plan → null.
  */
-export function ensurePlan(monday) {
+function weekPlan(monday) {
   const existing = planFor(monday);
   const now = mondayOf(today());
   if (existing && valid(existing) && (monday < now || (monday === now && existing.v !== PLAN_VERSION))) return existing;
@@ -283,25 +292,53 @@ export function saveMyFood(index, { name, kcal, p, per }) {
 
 export const removeMyFood = (index) => store.update((s) => { s.myFoods = (s.myFoods || []).filter((_, i) => i !== index); });
 
+/** Totaal van het weekmenu (afgevinkt + extra's) op die dag; null = niets ingegeven of niet meer te berekenen. */
+function menuEaten(date) {
+  const log = dayLog(date), got = Object.values(log.eaten || {});
+  if (!got.length && !log.extras?.length) return null;
+  const plan = planFor(mondayOf(date));
+  if (plan && valid(plan)) return dayTotals(plan, date, log).eaten;
+  return log.sum || (got.includes(true) ? null : freeTotals([...got, ...(log.extras || [])]));
+}
+
+/** Alles wat je die dag at, in beide modi: ingegeven eten + het weekmenu als één item (`menu: true`). */
+export function eatenItems(date) {
+  const m = menuEaten(date);
+  return [...(dayLog(date).food || []), ...(m ? [{ name: 'Uit je weekmenu', menu: true, ...m }] : [])];
+}
+
+/** Weekmenu's van meer dan 8 weken geleden weg; wat je toen at, blijft als dagtotaal (`log.sum`). */
+export function archivePlans() {
+  const from = store.keepFrom(today()), old = Object.keys(store.get().plans).filter((m) => m < from);
+  if (!old.length) return;
+  store.update((s) => {
+    for (const monday of old) {
+      for (const date of weekDates(monday)) {
+        const log = s.log[date];
+        if ((log?.eaten || log?.extras) && valid(s.plans[monday])) log.sum = dayTotals(s.plans[monday], date, log).eaten;
+      }
+      delete s.plans[monday];
+    }
+  });
+}
+
 export function freeWeekOf(monday) {
   return freeWeek(currentTargets(), [...Array(7)].map((_, i) => {
     const date = addDays(monday, i);
-    return { date, items: dayLog(date).food || [], activities: movementOn(date) };
+    return { date, items: eatenItems(date), activities: movementOn(date) };
   }));
 }
 
 /**
  * Wat je die dag at (voor de weekevaluatie): { date, logged, kcal, p, budget, burn, treats }.
- * burn = onderhoud + extra beweging; treats enkel in de vrije modus (anders null).
+ * burn = onderhoud + extra beweging; treats enkel op dagen met zelf ingegeven eten (anders null). Hangt niet af van de
+ * modus van nu: na wisselen blijft wat je in de andere modus ingaf meetellen.
  */
 export function intake(date) {
-  const t = currentTargets(), log = dayLog(date);
-  const free = freeDay(t, log.food, movementOn(date));
-  if (isFree()) return { date, done: !!log.done, ...free };
-  const plan = planFor(mondayOf(date));
-  const m = plan ? dayTotals(plan, date, log).eaten : freeTotals(log.extras);
-  return { date, done: !!log.done, logged: !!(Object.keys(log.eaten || {}).length || log.extras?.length), kcal: m.kcal, p: m.p,
-    budget: t.kcal, burn: free.burn, treats: null };
+  const t = currentTargets(), log = dayLog(date), items = eatenItems(date);
+  const day = { date, done: !!log.done, ...freeDay(t, items, movementOn(date)) };
+  const free = log.food?.length || (isFree() && !items.length);
+  return free ? day : { ...day, budget: t.kcal, treats: null };
 }
 
 /** Laatste keuze pan of airfryer bij gerechten met `orAirfryer` (afvinken). */

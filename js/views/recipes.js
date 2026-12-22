@@ -12,10 +12,9 @@ export function recipeLink(id, factor = 1, portions = 1) {
 }
 
 /** Lijnen "recept · aantal porties" voor een meal-prepbeurt (Vandaag en Week). */
-export const prepLines = (s, monday) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
+const prepLines = (s) => [...s.items.map((it) => h('a', { class: 'prep-line', href: recipeLink(it.recipe.id, it.batch.factor, it.portions) },
   h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted'))),
-  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} ${s.eggs === 1 ? 'stuk' : 'stuks'}`)) : null,
-  h('a', { class: 'btn ghost prep-go', href: `#/mealprep/${monday}/${s.when}` }, icon('play', 'accent'), 'Werkwijze in één keer')];
+  s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} ${s.eggs === 1 ? 'stuk' : 'stuks'}`)) : null];
 
 const FILTERS = [
   ['alles', 'Alles', () => true],
@@ -202,7 +201,8 @@ export function renderPrep(monday, when) {
   const { shared, steps } = prepPlan(session);
   return h('div', { class: 'page recipe' }, back(),
     h('h1', {}, `Meal prep ${when}`),
-    h('p', { class: 'muted' }, `${session.items.map((i) => i.recipe.name).join(' + ')}${session.minutes ? ` · ± ${session.minutes} min` : ''}`),
+    h('p', { class: 'muted' }, `${when === 'zondag' ? 'Voor maandag tot woensdag' : 'Voor woensdagavond tot zaterdagmiddag'}${session.minutes ? `, ± ${session.minutes} min` : ''}. Laat afkoelen en zet in de koelkast.`),
+    h('div', { class: 'card list-card' }, prepLines(session)),
     shared.length ? h('div', { class: 'card' }, h('h2', {}, 'In één keer'), h('ul', { class: 'shared' }, shared.map((s) =>
       h('li', {}, h('b', {}, s.name), ` ${s.parts.join(' + ')}. `, h('span', { class: 'muted' }, s.hint))))) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Werkwijze'), h('ol', { class: 'steps' }, steps.map((s) =>

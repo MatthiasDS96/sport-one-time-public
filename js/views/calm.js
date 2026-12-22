@@ -1,6 +1,7 @@
 // Rust: overzicht van adem- en begeleide oefeningen, en de speler (cirkel of stappen met tekst).
-import { h, icon, ring, pageHead, back, tile, listRow, segmented, choices, toast, progress } from '../ui.js';
+import { h, icon, ring, pageHead, back, tile, listRow, actionTile, segmented, choices, toast, progress } from '../ui.js';
 import { timedHelper, stopTimer } from './workout.js';
+import { keepAwake, letSleep } from '../awake.js';
 import { youtube } from '../training/catalog.js';
 import * as store from '../store.js';
 import { today, addDays, longDate } from '../dates.js';
@@ -24,12 +25,19 @@ const pelvicFor = (id) => (id === PELVIC_RELAX ? PELVIC_RELAXER
   : (({ days, gentle }) => pelvicExercise(store.get().profile.sex, days, gentle))(pelvicNow()));
 const dagen = (n) => `${n} ${n === 1 ? 'dag' : 'dagen'}`;
 
-/** Bekkenbodem: dagelijkse oefening met opbouw (ook op Vandaag); tijdens rustdagen enkel ontspannen. */
-export function pelvicRow() {
+/** Tegel op Vandaag: dagelijkse oefening met opbouw; tijdens rustdagen enkel ontspannen. */
+export function pelvicTile() {
   const st = pelvicNow();
   const id = st.rest ? PELVIC_RELAX : PELVIC;
-  const sub = st.done ? 'Vandaag gedaan' : st.rest ? `Rustdagen: enkel ontspannen · ${duration(PELVIC_RELAXER)}` : `${pelvicFor(id).sub} · ${duration(pelvicFor(id))}`;
-  return listRow(`#/rust/${id}`, st.rest ? PELVIC_RELAXER.name : 'Bekkenbodem', `${sub} · ${dagen(st.streak)} op rij`, lead(st.done ? 'check' : 'heart'));
+  return actionTile(st.done ? 'check' : 'heart', st.rest ? PELVIC_RELAXER.name : 'Bekkenbodem',
+    `${st.done ? 'gedaan' : duration(st.rest ? PELVIC_RELAXER : pelvicFor(id))}, ${dagen(st.streak)} op rij`, `#/rust/${id}`);
+}
+
+/** Dezelfde oefening als rij in Rust, met wat uitleg. */
+function pelvicRow() {
+  const st = pelvicNow(), ex = pelvicFor(st.rest ? PELVIC_RELAX : PELVIC);
+  const sub = st.done ? 'Vandaag gedaan' : `${st.rest ? 'Rustdagen: enkel ontspannen' : ex.sub} · ${duration(ex)}`;
+  return listRow(`#/rust/${st.rest ? PELVIC_RELAX : PELVIC}`, st.rest ? ex.name : 'Bekkenbodem', `${sub} · ${dagen(st.streak)} op rij`, lead(st.done ? 'check' : 'heart'));
 }
 
 const pelvicTiles = (st = pelvicNow()) => h('div', { class: 'stats-row' },
@@ -81,7 +89,7 @@ export function renderCalm() {
     h('p', { class: 'hint' }, 'Tip: na een training of voor het slapengaan helpt 5 minuten al.'));
 }
 // ---------------------------------------------------------------- speler
-let ses = null;   // lopende sessie: { timer, wake, save }
+let ses = null;   // lopende sessie: { timer, save }
 
 const SCALE = { in: 1, top: 1.1, out: 0.55 };   // cirkelgrootte per ademfase (hold/rest: blijft)
 const tabbar = (show) => { const n = document.getElementById('tabs'); if (n) n.hidden = !show; };
@@ -92,7 +100,7 @@ export function leavingCalm() {
   const s = ses;
   ses = null;
   clearInterval(s.timer);
-  s.wake?.release().catch(() => {});
+  letSleep();
   return s.save();
 }
 
@@ -187,8 +195,8 @@ export function renderCalmSession(id) {
   }
 
   function start() {
-    const s = ses = { timer: null, wake: null, save: () => save(id, now()) };
-    navigator.wakeLock?.request('screen').then((w) => { s.wake = w; }).catch(() => {});
+    ses = { timer: null, save: () => save(id, now()) };
+    keepAwake();
     if (durationRow) durationRow.hidden = true;
     stopBtn.hidden = false;
     if (breath) stepText.textContent = '';
@@ -243,8 +251,8 @@ function deskSession(ex) {
       h('div', { class: 'card' }, h('ol', { class: 'bullets small' }, ex.items.map((s) => h('li', {}, s.sides ? `${s.name} (links en rechts)` : s.name)))),
       h('button', { class: 'btn primary wide big-btn', onclick: () => {
         started = Date.now();
-        ses = { timer: null, wake: null, save: () => save(ex.id, (Date.now() - started) / 1000) };
-        navigator.wakeLock?.request('screen').then((w) => { if (ses) ses.wake = w; }).catch(() => {});
+        ses = { timer: null, save: () => save(ex.id, (Date.now() - started) / 1000) };
+        keepAwake();
         tabbar(false); go(0);
       } }, icon('play'), 'START'));
     const s = ex.items[i];

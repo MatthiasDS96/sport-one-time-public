@@ -1,5 +1,5 @@
 // Hoofdscherm: router (hash-URL's), tabbalk onderaan en service worker.
-import { h, icon, toast } from './ui.js';
+import { h, icon, toast, closeSheets } from './ui.js';
 import * as store from './store.js';
 import { renderToday } from './views/today.js';
 import { renderWeek } from './views/week.js';
@@ -18,6 +18,8 @@ import { renderCalendar } from './views/calendar.js';
 import { renderPosture } from './views/posture.js';
 import { ensureTraining, DEFAULT_TRAINING } from './training/training-store.js';
 import { applySwaps } from './nutrition/planner.js';
+import { archivePlans } from './nutrition/food-store.js';
+import { today } from './dates.js';
 
 const TABS = [
   ['vandaag', 'Vandaag', 'today'],
@@ -41,8 +43,10 @@ function parseHash() {
 }
 
 let lastHash = null;
+let shownDay = null; // dag waarop het scherm getekend werd
 
 function render() {
+  shownDay = today();
   const { parts, query } = parseHash();
   const [route = 'vandaag', arg, arg2] = parts;
   if (!(route === 'training' && arg === 'doe')) leavingWorkout();
@@ -92,7 +96,17 @@ function render() {
 }
 
 store.onSaveError(() => toast('Bewaren mislukt: de opslag op dit toestel is vol. Maak een back-up in Profiel.'));
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => { closeSheets(); render(); });
+
+/** Training of rustsessie bezig: niet hertekenen of herladen. */
+const busy = () => /^#\/(training\/doe|rust)\//.test(location.hash);
+/** Nieuwe dag terwijl de app open bleef (of op de achtergrond stond): opnieuw tekenen, anders blijft "Vandaag" op gisteren. */
+function newDay(force) {
+  if (shownDay === today() || busy() || (!force && document.querySelector('.sheet-wrap'))) return;
+  closeSheets();
+  render();
+}
+setInterval(newDay, 30000, false);
 
 // Demo-modus voor schermafbeeldingen: ?demo=1 vult een voorbeeldprofiel in (niet bewaard).
 const params = new URLSearchParams(location.search);
@@ -123,8 +137,21 @@ if (params.has('demo')) {
   store.replaceForDemo(demo);
 }
 
+archivePlans();
 render();
 
+let reg = null;
 if ('serviceWorker' in navigator && !params.has('demo') && location.hostname !== 'localhost') {
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker', e));
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { reg = r; }).catch((e) => console.warn('Service worker', e));
+  // nieuwe versie klaar → herladen, maar niet tijdens een training of terwijl je iets invult (dan bij het volgende openen)
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && !busy() && !document.querySelector('.sheet-wrap') && !document.activeElement?.matches('input')) location.reload();
+    had = true;
+  });
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  newDay(true);
+  reg?.update().catch(() => {}); // geen internet: later opnieuw
+});

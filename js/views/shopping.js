@@ -33,12 +33,12 @@ const shopRow = (item, on, toggle, qty = item.qty, ...extra) => h('div', { class
   item.tip ? infoBtn(item.name, item.tip) : null, ...extra);
 
 export function renderShopping(rerender, mondayParam) {
-  // in het weekend shop je voor volgende week (meal prep op zondag)
-  const monday = mondayParam || addDays(mondayOf(today()), dayIndex(today()) >= 5 ? 7 : 0);
+  // vanaf donderdag is de volgende beurt die van het weekend: voor volgende week (meal prep op zondag)
+  const monday = mondayParam || addDays(mondayOf(today()), dayIndex(today()) >= 3 ? 7 : 0);
   const plan = fs.ensurePlan(monday);
   if (!plan) return h('div', { class: 'page' }, foodTabs('#/boodschappen'), pageHead('Voorbije week', 'Boodschappen', `#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`), noMenu());
   const week = shoppingList(plan);
-  const t = trip ?? (monday === mondayOf(today()) && dayIndex(today()) <= 2 ? '1' : '0');
+  const t = trip ?? (monday === mondayOf(today()) ? '1' : '0');
   const list = t === '2' ? week : shoppingTrips(plan)[Number(t)];
   const key = (id) => (t === '1' ? `2:${id}` : id);
   const s = store.get();
@@ -51,7 +51,7 @@ export function renderShopping(rerender, mondayParam) {
   const used = storeCost(week.groups.flatMap((g) => g.items), shop, overrides).used;
   const prepWed = plan.prep === 'zo-wo';
   const when = [
-    `Zaterdag of zondag: voor maandag t.e.m. woensdag${plan.prep ? ' + meal prep zondag' : ''}. Houdbare producten koop je meteen voor de hele week.`,
+    `Zaterdag of zondag: voor maandag t.e.m. woensdag${plan.prep !== 'geen' ? ' + meal prep zondag' : ''}. Houdbare producten koop je meteen voor de hele week.`,
     `Dinsdag of woensdag: verse producten voor donderdag t.e.m. zondag${prepWed ? ' + meal prep woensdag' : ''}.`,
     'Alles voor de hele week in één keer.',
   ][t];
