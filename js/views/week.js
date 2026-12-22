@@ -1,11 +1,11 @@
-import { h, icon, nl, toast, titleHead, weekName, dayStrip, actionTile, tileGrid, choiceSheet } from '../ui.js';
+import { h, icon, nl, toast, titleHead, weekName, dayStrip, SWIPE_HINT, actionTile, tileGrid, choiceSheet } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as store from '../store.js';
 import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, familyOption, officeOption, shoppingTrips, FREE_KCAL } from '../nutrition/planner.js';
 import { mondayOf, addDays, dayName, dayIndex, shortDate, today } from '../dates.js';
 import { recipeLink } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
-import { row, prepTile } from './today.js';
+import { row, prepTile, prepToday } from './today.js';
 import { renderFreeWeek, recipeSheet } from './free.js';
 
 /** Voorbije week waarvoor nooit een menu gemaakt werd. */
@@ -13,31 +13,34 @@ export const noMenu = () => h('div', { class: 'card muted' }, 'Geen weekmenu voo
 
 /** Eten: één dag van het weekmenu met wisselknoppen, koken en boodschappen; `dateParam` = maandag of een dag. */
 export function renderWeek(rerender, dateParam) {
-  if (fs.isFree()) return renderFreeWeek(rerender, dateParam && mondayOf(dateParam));
+  if (fs.isFree()) return renderFreeWeek(rerender, dateParam);
   const thisMonday = mondayOf(today());
   const date = dateParam || today(), monday = mondayOf(date);
   const plan = fs.ensurePlan(monday);
   const page = h('div', { class: 'page' },
-    titleHead(weekName(monday, thisMonday), `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`,
-      plan ? h('button', { class: 'icon-btn', 'aria-label': 'Ander menu', onclick: () => menuSheet(monday, rerender) }, icon('refresh')) : null,
+    titleHead(weekName(monday, thisMonday), null,
+      plan ? h('button', { class: 'icon-btn', 'aria-label': 'Ander menu', onclick: () => menuSheet(monday, rerender) }, icon('swap')) : null,
       h('a', { class: 'icon-btn', href: '#/recepten', 'aria-label': 'Recepten' }, icon('book'))));
   if (!plan) { page.append(dayStrip('week', date, () => ''), noMenu()); return page; }
   const sessions = prepSessions(plan);
   const cookDate = (s) => addDays(monday, s.when === 'zondag' ? -1 : 2);
   const cookDays = [...sessions.map(cookDate), addDays(monday, 6)]; // zondag: koken voor de week erna
-  const t = fs.currentTargets(), tot = dayTotals(plan, date, fs.dayLog(date)).planned;
-  const next = sessions.find((s) => cookDate(s) >= today()); // eerstvolgende beurt in kleur
+  const tot = dayTotals(plan, date, fs.dayLog(date)).planned;
+  // de kookbeurt van die dag, anders de eerstvolgende (of laatste) van deze week
+  const week = sessions.find((s) => cookDate(s) >= date) || sessions.at(-1);
+  const prep = prepToday(date) || (week && { ...week, monday });
+  const cooksToday = prep && (prep.when === 'zondag' ? addDays(prep.monday, -1) : addDays(prep.monday, 2)) === today();
   const checked = store.get().shopping[monday] || {};
   const todo = shoppingTrips(plan).flatMap((list, i) => list.groups.flatMap((g) => g.items.filter((x) => !checked[`${i ? '2:' : ''}${x.id}`]))).length;
   page.append(
     dayStrip('week', date, (d) => (plan.prep !== 'geen' && cookDays.includes(d) ? 'st-planned' : '')),
     h('div', { class: 'card day' },
       h('a', { class: 'day-head', href: `#/vandaag/${date}` }, h('h2', {}, `${dayName(dayIndex(date))} ${shortDate(date)}`),
-        h('span', { class: 'muted small' }, `${nl(tot.kcal)} kcal, ${tot.p} g eiwit`)),
+        h('span', { class: 'muted small' }, `${nl(tot.kcal)} kcal`)),
       SLOTS.filter((slot) => plan.days[date][slot]).map((slot) => mealLine(plan, date, slot, rerender))),
-    tileGrid(sessions.map((s) => prepTile(s, monday, cookDate(s) === today() ? 'Vandaag koken' : `Koken ${s.when}`, s === next ? 'lime' : '')),
-      actionTile('cart', 'Boodschappen', todo ? `nog ${todo} producten` : 'alles afgevinkt', `#/boodschappen/${monday}`, 'blue')),
-    h('p', { class: 'hint' }, `Doel: ${nl(t.kcal)} kcal en ${t.protein} g eiwit per dag. ${freeCount(plan)} vrije maaltijden deze week. Een bolletje = kookdag.`));
+    tileGrid(prep && prepTile(prep, cooksToday ? 'Vandaag koken' : `Koken ${prep.when}`),
+      actionTile('cart', 'Boodschappen', todo ? `nog ${todo} producten` : 'alles in huis', `#/boodschappen/${monday}`, 'blue')),
+    h('p', { class: 'hint' }, `${SWIPE_HINT} Een bolletje is een kookdag.`));
   return page;
 }
 

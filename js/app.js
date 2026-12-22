@@ -117,7 +117,7 @@ if (params.has('demo')) {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  if (params.get('demo') === 'eaten') demo.log = { [iso]: { eaten: { ontbijt: true, snack1: true } } };
+  if (params.get('demo') === 'eaten') { demo.log = { [iso]: { steps: 5240, eaten: { ontbijt: true, snack1: true } } }; demo.cook = { ids: ['chili-con-carne', 'bulgogi-bowl'], n: {}, checked: {} }; }
   if (params.get('demo') === 'klacht') demo.pelvicRest = iso; // bekkenbodem: rustdag → training aangepast
   if (params.get('demo') === 'voorkeur') { // eigen sport + eet niet, minder eieren, snoepruimte die na 2 weken lager mag
     demo.food = { stomach: true, officeDays: [], familyDinner: false, notEat: ['banaan', 'skyr', 'yoghurt'], less: ['ei'], like: ['kipfilet', 'biefstuk', 'kalfsvlees', 'kalkoenrollade', 'erwten', 'wortel', 'sla', 'boontjes', 'witloof', 'broccoli', 'bloemkool', 'kabeljauw'], treat: 350, treatSince: '2026-01-01' };

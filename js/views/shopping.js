@@ -1,4 +1,4 @@
-import { h, icon, pageHead, progress, segmented, tile, infoBtn, decimal, foodTabs, stepper } from '../ui.js';
+import { h, icon, backHead, arrows, progress, segmented, tile, infoBtn, decimal, stepper, toast } from '../ui.js';
 import * as store from '../store.js';
 import * as fs from '../nutrition/food-store.js';
 import { shoppingList, shoppingTrips, recipeShopping, recipeById, cookMax } from '../nutrition/planner.js';
@@ -12,31 +12,32 @@ let trip = null; // gekozen boodschappenbeurt (null = vanzelf volgens de dag)
 
 const itemsOf = (list) => [...list.groups.flatMap((g) => g.items), ...list.pantry];
 
-/** Afvinklijst per afdeling + voorraad, met voortgang. row(item) → element. */
+/** Afvinklijst: hoeveel je nog moet kopen, en alles per afdeling in één kaart (voorraad onderaan). row(item) → element. */
 function checkList(list, isOn, row) {
-  const all = itemsOf(list);
-  const done = all.filter(isOn).length;
-  const group = (title, items, sub) => h('div', { class: 'card shop-group' }, h('h2', {}, title), sub ? h('div', { class: 'small muted' }, sub) : null, items.map(row));
-  return { all, done, nodes: [
-    all.length ? h('div', { class: 'card progress-card' },
-      h('div', {}, h('b', {}, `${done} / ${all.length}`), h('span', { class: 'muted' }, ' in je kar')),
-      progress(done / all.length)) : h('div', { class: 'card muted' }, 'Niets te halen voor deze beurt.'),
-    list.groups.map((g) => group(g.label, g.items)),
-    list.pantry.length ? group('Check je voorraad', list.pantry, 'Meestal heb je dit al in huis.') : null] };
+  const buy = list.groups.flatMap((g) => g.items), todo = buy.filter((i) => !isOn(i)).length;
+  const group = (title, items, sub) => [h('h2', {}, title, sub ? h('span', {}, ` ${sub}`) : null), items.map(row)];
+  return [
+    buy.length ? h('div', { class: 'buy' },
+      h('div', { class: 'en-head' }, h('div', {}, h('b', {}, todo), todo ? ' nog te kopen' : ' te kopen, alles in je kar'), icon('cart')),
+      progress(1 - todo / buy.length, 'var(--on-accent)')) : h('div', { class: 'card muted' }, 'Niets te halen voor deze beurt.'),
+    itemsOf(list).length ? h('div', { class: 'card shop-list' }, list.groups.map((g) => group(g.label, g.items)),
+      list.pantry.length ? group('Check je voorraad', list.pantry, 'meestal al in huis') : null) : null];
 }
 
-/** Rij met vinkje, naam + hoeveelheid, info-knop en eventueel extra knoppen. */
-const shopRow = (item, on, toggle, qty = item.qty, ...extra) => h('div', { class: `shop-item ${on ? 'on' : ''}` },
+/** Rij met vinkje, naam (+ hoeveelheid), info-knop en eventueel extra knoppen. */
+const shopRow = (item, on, toggle, qty, ...extra) => h('div', { class: `shop-item ${on ? 'on' : ''}` },
   h('button', { class: 'shop-main', onclick: toggle },
     h('span', { class: 'check' }, icon('check')),
-    h('span', { class: 'shop-name' }, item.name, h('span', { class: 'shop-qty' }, qty))),
+    h('span', { class: 'shop-name' }, item.name, qty ? h('span', { class: 'shop-qty' }, qty) : null)),
   item.tip ? infoBtn(item.name, item.tip) : null, ...extra);
 
 export function renderShopping(rerender, mondayParam) {
   // vanaf donderdag is de volgende beurt die van het weekend: voor volgende week (meal prep op zondag)
   const monday = mondayParam || addDays(mondayOf(today()), dayIndex(today()) >= 3 ? 7 : 0);
   const plan = fs.ensurePlan(monday);
-  if (!plan) return h('div', { class: 'page' }, foodTabs('#/boodschappen'), pageHead('Voorbije week', 'Boodschappen', `#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`), noMenu());
+  const range = `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, nav = arrows(`#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`);
+  const top = [backHead('Boodschappen', null, `#/week/${monday}`), h('div', { class: 'card-head' }, h('h2', {}, range), h('div', { class: 'head-nav' }, nav))];
+  if (!plan) return h('div', { class: 'page' }, top, noMenu());
   const week = shoppingList(plan);
   const t = trip ?? (monday === mondayOf(today()) ? '1' : '0');
   const list = t === '2' ? week : shoppingTrips(plan)[Number(t)];
@@ -76,14 +77,13 @@ export function renderShopping(rerender, mondayParam) {
         line ? euro(line.cost) : `niet bij ${STORES[shop].label}`),
       h('a', { class: 'icon-btn small-btn', href: searchUrl(shop, item.name), target: '_blank', rel: 'noopener', 'aria-label': `Zoek bij ${STORES[shop].label}` }, icon('search')));
   };
-  const { all, done, nodes } = checkList(list, (i) => checked[key(i.id)], row);
+  const isOn = (i) => checked[key(i.id)];
 
-  return h('div', { class: 'page' }, foodTabs('#/boodschappen'),
-    pageHead(`Week ${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, 'Boodschappen',
-      `#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`),
+  return h('div', { class: 'page' }, top,
     h('div', { class: 'card' },
       segmented(TRIPS, (k) => k === t, (k) => { trip = k; rerender(); }),
       h('p', { class: 'small muted' }, when)),
+    checkList(list, isOn, row),
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Kostprijs'), h('span', { class: 'muted small' }, `verbruik ± ${euro(used)} / week · ${euro(used / 7)} / dag`)),
       segmented(Object.entries(STORES).map(([k, v]) => [k, v.label]), (k) => k === shop,
@@ -91,10 +91,9 @@ export function renderShopping(rerender, mondayParam) {
       h('div', { class: 'stats-row shop-totals' }, ranking.map((r, i) => tile(euro(r.total),
         `${STORES[r.store].label}${i === 0 ? ' · goedkoopst' : ''}${r.missing.length ? ` · ${r.missing.length} niet` : ''}`))),
       h('p', { class: 'small muted' }, 'Aan de kassa voor deze lijst (volle verpakkingen, richtprijzen). Wat overblijft (rijst, havermout, ...) gebruik je later verder. Tik op een prijs om je eigen prijs in te geven, op het vergrootglas om het product in de winkel op te zoeken, op de i voor welk product je best kiest. Voorraadkast telt niet mee.')),
-    nodes,
-    done ? h('button', {
+    itemsOf(list).some(isOn) ? h('button', {
       class: 'btn ghost wide',
-      onclick: () => { store.update((st) => { for (const i of all) delete st.shopping[monday]?.[key(i.id)]; }); rerender(); },
+      onclick: () => { store.update((st) => { for (const i of itemsOf(list)) delete st.shopping[monday]?.[key(i.id)]; }); rerender(); },
     }, 'Alles terug afvinken') : null);
 }
 
@@ -102,28 +101,21 @@ export function renderShopping(rerender, mondayParam) {
 export function renderCookList(rerender) {
   const c = fs.cookList();
   const recipes = c.ids.map(recipeById).filter(Boolean);
-  const head = [foodTabs('#/kooklijst'), pageHead('Zelf koken', 'Kooklijst')];
   if (!recipes.length) {
-    return h('div', { class: 'page' }, ...head, h('div', { class: 'card muted' }, 'Vink bij Recepten aan wat je wilt klaarmaken.'),
-      h('a', { class: 'btn wide', href: '#/recepten' }, 'Naar recepten'));
+    return h('div', { class: 'page' }, backHead('Kooklijst', null, '#/recepten'), h('div', { class: 'card muted' }, 'Tik bij Recepten op + bij wat je wilt klaarmaken.'),
+      h('a', { class: 'btn primary wide', href: '#/recepten' }, 'Naar recepten'));
   }
   const change = (fn) => { fs.setCook(fn); rerender(); };
   const days = (r) => fs.cookCount(c, r);
-  const setDays = (r, n) => { if (n >= 1 && n <= cookMax(r)) change((x) => { x.n = { ...x.n, [r.id]: n }; }); };
-  const kind = (r) => (r.mealprep ? `meal prep · max. ${cookMax(r)} dagen` : r.type === 'snack' ? 'tussendoortje' : r.type === 'ontbijt' ? 'ontbijt' : 'vers klaarmaken');
-  const row = (item) => shopRow(item, c.checked[item.id], () => change((x) => { x.checked = { ...x.checked, [item.id]: !x.checked[item.id] }; }));
-  const { nodes } = checkList(recipeShopping(recipes.map((r) => [r.id, days(r)])), (i) => c.checked[i.id], row);
-  return h('div', { class: 'page' }, ...head,
-    h('div', { class: 'card' },
-      h('h2', {}, 'Voor hoeveel dagen?'),
-      h('p', { class: 'small muted' }, 'Eén portie per dag. Meal prep zolang het goed blijft in de koelkast, vers koken voor 1 dag, tussendoortjes mogen langer.'),
+  const drop = (r) => { change((x) => { x.ids = x.ids.filter((id) => id !== r.id); }); toast(`${r.name} staat niet meer op je kooklijst`); };
+  const setDays = (r, n) => { if (n < 1) drop(r); else if (n <= cookMax(r)) change((x) => { x.n = { ...x.n, [r.id]: n }; }); };
+  const kind = (r) => (r.mealprep ? `porties, max. ${cookMax(r)} dagen` : r.type === 'snack' ? 'porties, tussendoortje' : r.type === 'ontbijt' ? 'porties, ontbijt' : 'vers klaarmaken');
+  const row = (item) => shopRow(item, c.checked[item.id], () => change((x) => { x.checked = { ...x.checked, [item.id]: !x.checked[item.id] }; }), null, h('span', { class: 'meal-side' }, item.qty));
+  const clear = () => { if (confirm('Kooklijst leegmaken?')) { store.update((st) => { delete st.cook; }); location.hash = '#/recepten'; } };
+  return h('div', { class: 'page' }, backHead('Kooklijst', null, '#/recepten', h('button', { class: 'icon-btn', 'aria-label': 'Kooklijst leegmaken', onclick: clear }, icon('trash'))),
+    h('div', { class: 'card day' }, h('div', { class: 'day-head' }, h('h2', {}, 'Wat je kookt')),
       recipes.map((r) => h('div', { class: 'shop-item' },
         h('a', { class: 'shop-main', href: recipeLink(r.id, 1, days(r)) }, h('span', { class: 'shop-name' }, r.name, h('span', { class: 'shop-qty' }, kind(r)))),
-        stepper(h('b', {}, `${days(r)} ${days(r) === 1 ? 'dag' : 'dagen'}`), (d) => setDays(r, days(r) + d)),
-        h('button', { class: 'icon-btn small-btn', 'aria-label': `${r.name} weghalen`, onclick: () => change((x) => { x.ids = x.ids.filter((id) => id !== r.id); }) }, icon('x'))))),
-    nodes,
-    h('button', {
-      class: 'btn ghost wide',
-      onclick: () => { if (confirm('Kooklijst leegmaken?')) { store.update((st) => { delete st.cook; }); location.hash = '#/recepten'; } },
-    }, 'Kooklijst leegmaken'));
+        stepper(h('b', {}, days(r)), (d) => setDays(r, days(r) + d))))),
+    checkList(recipeShopping(recipes.map((r) => [r.id, days(r)])), (i) => c.checked[i.id], row));
 }

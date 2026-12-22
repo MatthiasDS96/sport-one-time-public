@@ -1,5 +1,5 @@
 // Rust: overzicht van adem- en begeleide oefeningen, en de speler (cirkel of stappen met tekst).
-import { h, icon, ring, pageHead, back, tile, listRow, actionTile, segmented, choices, toast, progress } from '../ui.js';
+import { h, icon, ring, titleHead, backHead, tile, listRow, statTile, segmented, choices, toast, progress } from '../ui.js';
 import { timedHelper, stopTimer } from './workout.js';
 import { keepAwake, letSleep } from '../awake.js';
 import { youtube } from '../training/catalog.js';
@@ -29,8 +29,7 @@ const dagen = (n) => `${n} ${n === 1 ? 'dag' : 'dagen'}`;
 export function pelvicTile() {
   const st = pelvicNow();
   const id = st.rest ? PELVIC_RELAX : PELVIC;
-  return actionTile(st.done ? 'check' : 'heart', st.rest ? PELVIC_RELAXER.name : 'Bekkenbodem',
-    `${st.done ? 'gedaan' : duration(st.rest ? PELVIC_RELAXER : pelvicFor(id))}, ${dagen(st.streak)} op rij`, `#/rust/${id}`);
+  return statTile(st.rest ? PELVIC_RELAXER.name : 'Bekkenbodem', st.done ? 'Gedaan' : duration(pelvicFor(id)).replace('± ', ''), `${dagen(st.streak)} op rij`, `#/rust/${id}`);
 }
 
 /** Dezelfde oefening als rij in Rust, met wat uitleg. */
@@ -62,7 +61,7 @@ const pelvicCard = () => [h('h2', { class: 'section' }, 'Bekkenbodem'), h('div',
 /** Klachten en tips (route #/bekkenbodem). */
 export function renderPelvicInfo() {
   const st = pelvicNow();
-  return h('div', { class: 'page' }, back(), pageHead('Bekkenbodem', 'Klachten en tips'),
+  return h('div', { class: 'page' }, backHead('Bekkenbodem', 'Klachten en tips', '#/rust'),
     pelvicTiles(st),
     st.rest || st.gentle ? h('div', { class: 'card' }, h('b', {}, st.rest ? 'Rustdagen' : 'Rustig heropbouwen'),
       h('p', { class: 'small' }, st.rest ? `Tot en met ${longDate(store.get().pelvicRest)} niet knijpen, enkel ontspannen.`
@@ -78,7 +77,7 @@ export function renderCalm() {
   const rows = (list, ic) => h('div', { class: 'card list-card' },
     list.map((e) => listRow(`#/rust/${e.id}`, e.name, `${e.sub} · ${duration(e)}`, lead(ic))));
   return h('div', { class: 'page' },
-    pageHead('Rust', 'Tot rust komen'),
+    titleHead('Tot rust komen'),
     statTiles(),
     pelvicCard(),
     h('h2', { class: 'section' }, 'Ademhaling'), rows(BREATHS, 'wind'),
