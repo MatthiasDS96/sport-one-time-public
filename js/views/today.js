@@ -1,4 +1,4 @@
-import { h, icon, nl, toast, titleHead, dayStrip, energyCard, actionTile, statTile, tileGrid, choiceSheet, listRow, sheet, numInput, submit } from '../ui.js';
+import { h, icon, nl, kcalP, toast, titleHead, dayStrip, energyCard, actionTile, statTile, tileGrid, choiceSheet, listRow, sheet, numInput, submit } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as ts from '../training/training-store.js';
 import { freeTotals } from '../nutrition/free.js';
@@ -15,18 +15,18 @@ import { noMenu } from './week.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
 
-/** Rij voor een maaltijd of activiteit: [vinkje] tekst [kcal (`side`), pijltje of verwijderknop]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
-export function row({ check, slot, name, meta, side, target, done, remove = target?.remove, action }) {
+/** Rij voor een maaltijd of activiteit: [vinkje of icoon] tekst [`action`, verwijderknop of pijltje]. target = href, functie of { remove }; `remove` = ook verwijderknop naast een link */
+export function row({ check, slot, name, meta, target, done, remove = target?.remove, action }) {
   const body = [slot ? h('div', { class: 'meal-slot' }, slot) : null, h('div', { class: 'meal-name' }, name), meta ? h('div', { class: 'meal-meta' }, meta) : null];
   return h('div', { class: `meal ${done ? 'done' : ''}` }, check,
     typeof target === 'string' ? h('a', { class: 'meal-body', href: target }, body)
       : typeof target === 'function' ? h('button', { class: 'meal-body', onclick: target }, body)
         : h('div', { class: 'meal-body' }, body),
-    side != null ? h('span', { class: 'meal-side' }, side) : null, action, remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: remove }, icon('x')) : side == null && target ? icon('chevronR', 'muted') : null);
+    action, remove ? h('button', { class: 'icon-btn', 'aria-label': 'Verwijderen', onclick: remove }, icon('x')) : !action && target ? icon('chevronR', 'muted') : null);
 }
 
-/** Maaltijd als rij, met kcal rechts. */
-const mealRow = ({ m, about, ...rest }) => row({ ...rest, side: `${about ? '± ' : ''}${nl(m.kcal)}` });
+/** Maaltijd als rij, met kcal en eiwit onder de naam. */
+const mealRow = ({ m, about, ...rest }) => row({ ...rest, meta: `${about ? '± ' : ''}${kcalP(m)}` });
 
 export function renderToday(rerender, dateParam) {
   const date = dateParam || today(), free = fs.isFree();
@@ -95,7 +95,7 @@ export function renderToday(rerender, dateParam) {
   if (log.food?.length) rows.push(mealRow({ slot: 'Ingegeven in de vrije modus', name: log.food.map((x) => x.name).join(', '), done: true, m: freeTotals(log.food) }));
   (log.extras || []).forEach((x, i) => rows.push(mealRow({ slot: 'Extra', name: x.name, done: true, m: x,
     target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
-  page.append(energyCard(eaten.kcal, t.kcal, [['Eiwit', eaten.p, t.protein, 'var(--accent)'], ['Koolhydraten', eaten.c, t.carbs, 'var(--blue)'], ['Vet', eaten.f, t.fat, 'var(--orange)']],
+  page.append(energyCard(eaten.kcal, t.kcal, [['Eiwit', eaten.p, t.protein, 'var(--purple)'], ['Koolhydraten', eaten.c, t.carbs, 'var(--blue)'], ['Vet', eaten.f, t.fat, 'var(--orange)']],
     rows), tiles, reminders, proteinCard(date, eaten.p, rerender) || '', treatCard(date, rerender) || '');
   return page;
 }

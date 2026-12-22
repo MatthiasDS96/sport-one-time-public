@@ -1,9 +1,9 @@
-import { h, icon, nl, toast, titleHead, weekName, dayStrip, SWIPE_HINT, actionTile, tileGrid, choiceSheet } from '../ui.js';
+import { h, icon, nl, kcalP, kindArt, toast, titleHead, weekName, dayStrip, SWIPE_HINT, actionTile, tileGrid, choiceSheet } from '../ui.js';
 import * as fs from '../nutrition/food-store.js';
 import * as store from '../store.js';
 import { SLOTS, SLOT_LABELS, recipeById, dayTotals, prepSessions, entryMacros, freeCount, familyOption, officeOption, shoppingTrips, FREE_KCAL } from '../nutrition/planner.js';
 import { mondayOf, addDays, dayName, dayIndex, shortDate, today } from '../dates.js';
-import { recipeLink } from './recipes.js';
+import { recipeLink, kindOf } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
 import { row, prepTile, prepToday } from './today.js';
 import { renderFreeWeek, recipeSheet } from './free.js';
@@ -56,15 +56,14 @@ function menuSheet(monday, rerender) {
 
 function mealLine(plan, date, slot, rerender) {
   const e = plan.days[date][slot], log = fs.dayLog(date);
-  const side = `${e.office || e.free || e.family ? '± ' : ''}${nl(e.free ? FREE_KCAL : entryMacros(plan, e, log).kcal)}`;
-  const base = { side, done: !!log.eaten?.[slot], target: `#/vandaag/${date}` };
+  const r = !e.free && recipeById(e.recipe), out = e.office || e.free || e.family;
+  const base = { check: out ? kindArt('buiten', e.office ? 'office' : 'heart') : kindArt(kindOf(r)), meta: `${out ? '± ' : ''}${kcalP(e.free ? { kcal: FREE_KCAL } : entryMacros(plan, e, log))}`, done: !!log.eaten?.[slot], target: `#/vandaag/${date}` };
   if (e.family) return row({ ...base, slot: 'Avond bij familie', name: familyOption(log.family).name });
   if (e.office) return row({ ...base, slot: 'Middag op kantoor', name: officeOption(log.office)?.name || 'Lunch buiten de deur' });
   const light = slot.startsWith('snack') || slot === 'ontbijt';
   const action = h('button', { class: 'icon-btn small-btn', 'aria-label': `${SLOT_LABELS[slot]} wisselen`,
     onclick: () => (light ? recipeSheet : mealSheet)(plan, date, slot, rerender) }, icon('swap'));
   if (e.free) return row({ ...base, slot: SLOT_LABELS[slot], name: 'Vrije maaltijd', action });
-  const r = recipeById(e.recipe);
   return row({ ...base, slot: `${e.post ? 'Na de training' : SLOT_LABELS[slot]}${e.batch ? ', meal prep' : ''}`, name: r.name, target: recipeLink(r.id, e.factor), action });
 }
 

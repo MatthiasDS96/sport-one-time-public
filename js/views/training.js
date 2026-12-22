@@ -142,7 +142,7 @@ export function renderTrainingWeek(rerender, dateParam) {
 function dayRow(day) {
   const [name, meta] = dayInfo(day, day.type === 'SPORT' ? null : ts.resolveDay(day));
   return row({ slot: `${dayName(dayIndex(day.date))} ${parse(day.date).getDate()}, ${DAY_TYPES[day.type].toLowerCase()}${day.from ? `, verschoven van ${holiday(day.from) || longDate(day.from)}` : ''}`,
-    name, meta, target: `#/training/dag/${day.date}`, action: statusChip(ts.statusOn(day.date)) });
+    name, meta, target: `#/training/dag/${day.date}`, action: [statusChip(ts.statusOn(day.date)), icon('chevronR', 'muted')] });
 }
 
 export function renderTrainingDay(rerender, date) {
@@ -225,11 +225,11 @@ export function complaintsCard(date, day, rerender) {
   const changed = [nSkip && `${nSkip} ${nSkip === 1 ? 'oefening' : 'oefeningen'} overslaan`, nLight && `${nLight} lichter`].filter(Boolean);
   const gone = (c) => h('button', {
     class: 'btn ghost small',
-    onclick: () => { if (c.kind === 'pelvic') location.hash = '#/bekkenbodem'; else { ts.endComplaint(c.id); toast('Fijn!'); rerender(); } },
-  }, c.kind === 'pelvic' ? 'Bekijken' : 'Weer goed');
+    onclick: () => { ts.endComplaint(c.id); toast('Fijn!'); rerender(); },
+  }, icon('x'), 'Weer goed');
   return h('div', { class: 'card tip' },
     h('h2', {}, 'Rekening houden met'),
-    cs.map((c) => h('div', { class: 'fact' }, h('span', {}, complaintName(c), c.until ? h('span', { class: 'muted small' }, ` · t.e.m. ${shortDate(c.until)}`) : null), gone(c))),
+    cs.map((c) => h('div', { class: 'fact' }, h('span', {}, c.kind === 'pelvic' ? h('a', { class: 'link', href: '#/bekkenbodem' }, complaintName(c)) : complaintName(c), c.until ? h('span', { class: 'muted small' }, ` · t.e.m. ${shortDate(c.until)}`) : null), gone(c))),
     changed.length ? h('p', { class: 'small' }, `Training aangepast: ${changed.join(', ')}. Je ziet het bij elke oefening.`) : null,
     open && cs.some((c) => c.kind === 'sick')
       ? h('button', { class: 'btn primary wide', onclick: () => { ts.skip(date, 'Ziek'); toast('Rustdag, beterschap!'); rerender(); } }, 'Rustdag nemen') : null,

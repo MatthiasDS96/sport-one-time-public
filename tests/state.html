@@ -58,6 +58,10 @@ try {
   const swipe = async (from, to) => { for (const [t, x] of [['pointerdown', from], ['pointerup', to]]) document.querySelector('.ds-day').dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x })); await wait(); };
   await swipe(300, 290); const stay = location.hash; await swipe(300, 100); const nextWeek = location.hash; await swipe(100, 300);
   check('vegen over de dagen: volgende en vorige week', stay === '#/vandaag/2027-01-13' && nextWeek === '#/vandaag/2027-01-20' && location.hash === stay, nextWeek);
+  // bekkenbodemklacht zelf weghalen op Vandaag
+  store.update((s) => { s.pelvicRest = '2027-01-11'; }); await go('#/profiel'); await go('#/vandaag');
+  const had = /Rekening houden met/.test(text()); btn(/Weer goed/)?.click(); await wait();
+  check('klacht: "Weer goed" haalt ook bekkenbodem weg', had && !/Rekening houden met/.test(text()) && store.get().pelvicRest === null);
   // recepten → kooklijst: porties, afvinken en − bij 1 haalt het recept weg
   await go('#/recepten'); document.querySelector('.check.add').click(); await wait(); await go('#/kooklijst');
   const todo = () => Number(document.querySelector('.buy b').textContent), n0 = todo(), step = (i) => document.querySelectorAll('.stepper button')[i].click();

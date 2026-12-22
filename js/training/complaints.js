@@ -29,7 +29,7 @@ const BAG = /^BAG_/;
 /** Nog geldende klachten op `date` (+ bekkenbodem als pelvic = { rest, gentle }). */
 export function activeComplaints(list = [], date, pelvic = null) {
   return [...list.filter((c) => c.date <= date && date <= c.until),
-    ...(pelvic?.rest || pelvic?.gentle ? [{ kind: 'pelvic' }] : [])];
+    ...(pelvic?.rest || pelvic?.gentle ? [{ kind: 'pelvic', id: 'pelvic' }] : [])];
 }
 
 /** Nieuwe klacht: { id, kind, area?, date, until }. */

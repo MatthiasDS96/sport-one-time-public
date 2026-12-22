@@ -1,4 +1,4 @@
-import { h, icon, chip, nl, toast, backHead, macroTiles, toggleIn, infoBtn, stepper, sheet, segmented, choices, submit, numInput, decimal } from '../ui.js';
+import { h, icon, chip, nl, kcalP, kindArt, KIND_ICONS, toast, backHead, macroTiles, toggleIn, infoBtn, stepper, sheet, segmented, choices, submit, numInput, decimal } from '../ui.js';
 import * as store from '../store.js';
 import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
@@ -17,12 +17,14 @@ const prepLines = (s) => [...s.items.map((it) => h('a', { class: 'prep-line', hr
   h('span', {}, it.recipe.name), h('span', { class: 'pill' }, `${it.portions} porties`), icon('chevronR', 'muted'))),
   s.eggs ? h('div', { class: 'prep-line' }, h('span', {}, 'Eieren hard koken (8 min, laten schrikken)'), h('span', { class: 'pill' }, `${s.eggs} ${s.eggs === 1 ? 'stuk' : 'stuks'}`)) : null];
 
-const FILTERS = [
-  ['Meal prep', (r) => r.type === 'hoofd' && r.mealprep],
-  ['Ontbijt', (r) => r.type === 'ontbijt'],
-  ['Vers', (r) => r.type === 'hoofd' && (r.fresh || !r.mealprep)],
-  ['Snacks', (r) => r.type === 'snack'],
-  ['Meeneembaar', (r) => r.office],
+/** Soort recept voor kleur en icoon. */
+export const kindOf = (r) => (r.type !== 'hoofd' ? r.type : r.mealprep ? 'prep' : 'vers');
+const FILTERS = [ // [naam, filter, soort]
+  ['Meal prep', (r) => r.type === 'hoofd' && r.mealprep, 'prep'],
+  ['Ontbijt', (r) => r.type === 'ontbijt', 'ontbijt'],
+  ['Vers', (r) => r.type === 'hoofd' && (r.fresh || !r.mealprep), 'vers'],
+  ['Snacks', (r) => r.type === 'snack', 'snack'],
+  ['Meeneembaar', (r) => r.office, 'buiten'],
 ];
 let active = 0; // gekozen soort
 let search = ''; // zoekterm (blijft staan bij terugkeren)
@@ -37,15 +39,15 @@ export function renderRecipes(rerender) {
   const line = (r) => {
     const m = recipeMacros(r), on = picked.includes(r.id);
     const off = excluded.includes(r.id), skip = !off && r.ingredients.find(([id]) => notEat.includes(id));
-    return row({ name: r.name, side: nl(m.kcal), target: recipeLink(r.id), done: off || skip,
-      meta: [`${m.p} g eiwit${r.minutes ? `, ${r.totalMinutes || r.minutes} min` : ''}`,
+    return row({ name: r.name, check: kindArt(kindOf(r)), target: recipeLink(r.id), done: off || skip,
+      meta: [`${kcalP(m)}${r.minutes ? ` · ${r.totalMinutes || r.minutes} min` : ''}`,
         off || skip ? h('div', { class: 'warn' }, off ? 'Wordt niet voorgesteld' : `Met ${FOODS[skip[0]].n}: eet je niet`) : null],
       action: h('button', { class: `check add ${on ? 'on' : ''}`, 'aria-label': `${r.name} ${on ? 'van de kooklijst halen' : 'op de kooklijst zetten'}`,
         onclick: () => { toggleCook(r.id); rerender(); } }, icon(on ? 'check' : 'plus')) });
   };
   // zoekveld blijft staan (anders sluit iOS bij elke letter het toetsenbord), enkel de lijst wisselt
   const list = h('div', { class: 'card day' });
-  const chips = FILTERS.map(([label], i) => h('button', { class: 'chip-btn', onclick: () => { active = i; search = ''; input.value = ''; draw(); } }, label));
+  const chips = FILTERS.map(([label, , kind], i) => h('button', { class: `chip-btn k-${kind}`, onclick: () => { active = i; search = ''; input.value = ''; draw(); } }, icon(KIND_ICONS[kind]), label));
   const clear = h('button', { class: 'icon-btn small-btn search-clear', 'aria-label': 'Zoekterm wissen',
     onclick: () => { search = ''; input.value = ''; draw(); input.focus(); } }, icon('x'));
   const input = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Zoek op naam of ingrediënt', enterkeyhint: 'search', value: search,
@@ -54,7 +56,7 @@ export function renderRecipes(rerender) {
     const all = !!search.trim(), found = matchFoods(search, all ? RECIPES : RECIPES.filter(FILTERS[active][1]), recipeText);
     clear.hidden = !search;
     chips.forEach((c, i) => c.classList.toggle('on', !all && i === active));
-    list.replaceChildren(h('div', { class: 'day-head' }, h('h2', {}, all ? 'Gevonden' : FILTERS[active][0]),
+    list.replaceChildren(h('div', { class: 'day-head' }, h('h2', { class: all ? '' : `k-${FILTERS[active][2]}` }, all ? 'Gevonden' : FILTERS[active][0]),
       h('span', { class: 'muted small' }, `${found.length} ${found.length === 1 ? 'recept' : 'recepten'}`)), ...found.map(line));
   };
   draw();

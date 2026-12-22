@@ -359,8 +359,9 @@ export function addComplaint(kind, area = null, date = today()) {
   store.update((st) => { st.training.complaints = [...(st.training.complaints || []).filter((x) => x.id !== c.id && x.until >= date), c]; });
 }
 
-/** "Weer goed": de klacht geldt niet meer vanaf vandaag. */
+/** "Weer goed": de klacht geldt niet meer vanaf vandaag (bekkenbodem: geen rust of heropbouw meer). */
 export const endComplaint = (id) => store.update((st) => {
+  if (id === 'pelvic') st.pelvicRest = null;
   st.training.complaints = (st.training.complaints || []).filter((x) => x.id !== id);
 });
 
