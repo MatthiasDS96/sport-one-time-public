@@ -187,7 +187,7 @@ export function renderRecipe(rerender, id, query) {
 
 /** Werkwijze voor een meal-prepbeurt: alle gerechten in één keer (#/mealprep/<maandag>/<zondag|woensdag>). */
 export function renderPrep(monday, when) {
-  const plan = fs.ensurePlan(monday);
+  const plan = fs.homePlan(monday);
   const session = plan && prepSessions(plan).find((s) => s.when === when);
   if (!session) return h('div', { class: 'page' }, backHead('Geen meal prep gevonden'));
   const { shared, steps } = prepPlan(session);

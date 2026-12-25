@@ -10,6 +10,7 @@ const VERDICTS = {
   goed: ['Goed bezig', 'Je zit op schema. Zo doorgaan.'],
   ok: ['Op de goede weg', 'Een paar dingen kunnen beter, kijk naar de aandachtspunten.'],
   beter: ['Tandje bijsteken', 'Deze week liep het minder. Kies één aandachtspunt en focus daarop.'],
+  vakantie: ['Vakantie', 'Niets om te beoordelen. Daarna start je fris.'],
   leeg: ['Nog te weinig gegevens', 'Doe een training of geef je eten in, dan volgt de evaluatie.'],
 };
 const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
@@ -26,7 +27,7 @@ export function proteinIdea(gap) {
  * @param w { today,
  *   trainings: [{ date, status (statusOn), rpe, skipped: session.skipped, records }],
  *   activities: [{ minutes, kcal, replaces }],
- *   food: [{ date, done, logged, kcal, p, budget, burn, treats }]  (dagen van de week t.e.m. vandaag),
+ *   food: [{ date, done, logged, kcal, p, budget, burn, treats, cheat?, away? }]  (dagen van de week t.e.m. vandaag),
  *   target: { protein, proteinMin },
  *   weight: { change (t.o.v. vorige meting of null), measured, sign (−1 afvallen, 0, +1 bijkomen) } }
  * Vandaag telt voor eten enkel mee als de dag afgesloten is of je al ± genoeg ingaf (anders lijkt de dag te weinig).
@@ -67,25 +68,26 @@ export function weekReview(w) {
   }
 
   // ---- eten
-  const days = w.food.filter((d) => d.date < w.today || (d.date === w.today && d.logged && (d.done || d.kcal >= d.budget * 0.7)));
+  // vakantie telt niet mee; cheatdays wel in het gemiddelde en het tekort, niet in het oordeel per dag
+  const days = w.food.filter((d) => !d.away).filter((d) => d.date < w.today || (d.date === w.today && d.logged && (d.done || d.kcal >= d.budget * 0.7)));
   const logged = days.filter((d) => d.logged);
-  const k = logged.length;
-  const kcal = Math.round(avg(logged.map((d) => d.kcal)));
-  const budget = Math.round(avg(logged.map((d) => d.budget)));
-  const p = Math.round(avg(logged.map((d) => d.p)));
-  const proteinDays = logged.filter((d) => d.p >= w.target.proteinMin).length;
-  const over = logged.filter((d) => d.kcal > d.budget * OVER).length;
-  const under = logged.filter((d) => d.kcal < d.budget * UNDER).length;
+  const normal = logged.filter((d) => !d.cheat), k = normal.length, cheats = logged.length - k;
+  const mean = (list, key) => Math.round(avg(list.map((d) => d[key])));
+  const kcal = mean(logged, 'kcal'), budget = mean(logged, 'budget'), p = mean(normal, 'p');
+  const proteinDays = normal.filter((d) => d.p >= w.target.proteinMin).length;
+  const over = normal.filter((d) => d.kcal > d.budget * OVER).length;
+  const under = normal.filter((d) => d.kcal < d.budget * UNDER).length;
   const onTarget = k - over - under;
   const deficit = logged.reduce((s, d) => s + d.burn - d.kcal, 0);
-  const fat = k >= 3 ? fatGrams(deficit) : null;
+  const fat = logged.length >= 3 ? fatGrams(deficit) : null;
   const treatDays = logged.filter((d) => d.treats != null);
   const treatCount = treatDays.reduce((s, d) => s + d.treats, 0);
 
-  if (!k && days.length) tips.push('Geen eten ingegeven. Vink je maaltijden af of geef ze in (een ruwe schatting is goed genoeg), dan beoordeelt de evaluatie ook je voeding.');
-  else if (k && k < days.length && k < 5) tips.push(`Eten ingegeven op ${k} van ${days.length} dagen. Hoe meer dagen, hoe juister het beeld.`);
+  if (cheats) tips.push(`${n(cheats, 'cheatday', 'cheatdays')}: telt mee als ruime schatting in je gemiddelde. Je dagdoel ligt daarna wat lager; meer inhalen hoeft niet.`);
+  if (!logged.length && days.length) tips.push('Geen eten ingegeven. Vink je maaltijden af of geef ze in (een ruwe schatting is goed genoeg), dan beoordeelt de evaluatie ook je voeding.');
+  else if (logged.length < days.length && logged.length < 5) tips.push(`Eten ingegeven op ${logged.length} van ${days.length} dagen. Hoe meer dagen, hoe juister het beeld.`);
   if (k >= 5) wins.push(`${k} dagen je eten bijgehouden: zo weet je waar je staat.`);
-  if (fat >= 100) wins.push(`Geschat ± ${fat} g vet verloren (${Math.round(deficit / k)} kcal per dag onder je verbruik).`);
+  if (fat >= 100) wins.push(`Geschat ± ${fat} g vet verloren (${Math.round(deficit / logged.length)} kcal per dag onder je verbruik).`);
   if (k) {
     if (proteinDays === k) wins.push(`Elke dag genoeg eiwit (minstens ${w.target.proteinMin} g).`);
     else if (p >= w.target.proteinMin) wins.push(`Gemiddeld ${p} g eiwit per dag: goed (${proteinDays} van ${k} dagen boven ${w.target.proteinMin} g).`);
@@ -93,7 +95,7 @@ export function weekReview(w) {
       const gap = Math.ceil((w.target.proteinMin - p) / 5) * 5;
       tips.push(`Eiwit: gemiddeld ${p} g, minimum ${w.target.proteinMin} g (doel ${w.target.protein} g). Gehaald op ${proteinDays} van ${k} dagen. Zo'n ${gap} g extra per dag is bv. ${proteinIdea(gap)}.`);
     }
-    if (onTarget / k >= 0.7) wins.push(`Op ${onTarget} van ${n(k, 'dag', 'dagen')} rond je doel gegeten (gemiddeld ${kcal} kcal, doel ${budget}).`);
+    if (onTarget / k >= 0.7) wins.push(`Op ${onTarget} van ${n(k, 'dag', 'dagen')} rond je doel gegeten (gemiddeld ${mean(normal, 'kcal')} kcal, doel ${mean(normal, 'budget')}).`);
     if (over >= 2) tips.push(`${n(over, 'dag', 'dagen')} duidelijk boven je doel (meer dan 10 %). Eén uitschieter is geen probleem; hou vrije maaltijden op vaste momenten en eet de rest van die dag wat lichter.`);
     if (under >= 2) tips.push(`${n(under, 'dag', 'dagen')} ver onder je doel. Vergat je iets in te geven? Te weinig eten hou je niet vol en kost spiermassa: eet gerust tot aan je doel.`);
     if (treatDays.length >= 3) {
@@ -105,12 +107,12 @@ export function weekReview(w) {
   // ---- oordeel: gemiddelde van training, eiwit en kcal (enkel wat er is)
   const parts = [past.length ? done / past.length : null, k ? proteinDays / k : null, k ? onTarget / k : null].filter((x) => x != null);
   const score = parts.length ? Math.round(avg(parts) * 100) : null;
-  const verdict = score == null ? 'leeg' : score >= 75 ? 'goed' : score >= 50 ? 'ok' : 'beter';
+  const verdict = score == null ? (w.food.some((d) => d.away) ? 'vakantie' : 'leeg') : score >= 75 ? 'goed' : score >= 50 ? 'ok' : 'beter';
   return {
     verdict, title: VERDICTS[verdict][0], sub: VERDICTS[verdict][1], score, wins, tips,
     skipped,
     stats: { done, planned: past.length, upcoming: w.trainings.filter((t) => t.status === 'planned').length, rpe, records, extraMin,
-      days: days.length, logged: k, kcal, budget, p, proteinDays, over, under, onTarget,
+      days: days.length, logged: logged.length, normal: k, kcal, budget, p, proteinDays, over, under, onTarget,
       fatGrams: fat },
   };
 }

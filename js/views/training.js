@@ -13,7 +13,7 @@ import { row } from './today.js';
 
 const STATUS = {
   done: ['Gedaan', 'ok'], partial: ['Deels gedaan', 'ok'], skipped: ['Overgeslagen', 'warn'],
-  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], rested: ['Rust door klacht', ''], planned: ['Gepland', ''],
+  substituted: ['Vervangen door andere sport', 'ok'], missed: ['Gemist', 'bad'], optional: ['Optioneel', ''], rested: ['Rust door klacht', ''], vacation: ['Vakantie', ''], planned: ['Gepland', ''],
 };
 const statusChip = (st) => h('span', { class: `status ${STATUS[st][1]}` }, STATUS[st][0]);
 /** Startknop, bij krachttraining ook de korte versie (± 20 min) voor drukke dagen; eigen sport = ingeven. */
@@ -75,7 +75,7 @@ export const trainingMark = (d) => { const st = ts.statusOn(d); return st ? `st-
 export function trainingHero(date, rerender) {
   const day = ts.dayOn(date), st = ts.statusOn(date), planned = st === 'planned';
   const open = day && ts.isOpen(st), w = open && day.type !== 'SPORT' && ts.resolveDay(day);
-  const next = !day && ts.training().plan.days.find((d) => d.date > date);
+  const next = !day && ts.training().plan.days.find((d) => d.date > date && ts.statusOn(d.date) !== 'vacation');
   const [title, info] = day ? dayInfo(day, day.type === 'SPORT' ? null : w || ts.resolveDay(day))
     : [holiday(date) || 'Rustdag', next ? `Volgende training: ${dayName(dayIndex(next.date)).toLowerCase()} ${shortDate(next.date)}, ${workoutName(next.workout).toLowerCase()}` : 'Herstel is ook training.'];
   const eyebrow = !day ? 'Geen training' : planned && date === today() ? 'Vandaag op het programma' : STATUS[st][0];

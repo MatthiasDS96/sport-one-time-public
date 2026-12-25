@@ -660,6 +660,12 @@ function formatList(totals) {
   return { groups, pantry };
 }
 
+/** Plan zonder de dagen waarop je weg bent (`away(datum)`), voor boodschappen en meal prep. */
+export function withoutDays(plan, away) {
+  return { ...plan, days: Object.fromEntries(Object.entries(plan.days).map(([d, day]) => [d, away(d) ? {} : day])),
+    batches: plan.batches.map((b) => ({ ...b, slots: b.slots.filter((s) => !away(s.date)) })).filter((b) => b.slots.length) };
+}
+
 /** Boodschappen voor de dagen `fromDate` t.e.m. `toDate` (standaard de hele week). */
 export function shoppingList(plan, fromDate = plan.monday, toDate = addDays(plan.monday, 6)) {
   const totals = new Map();

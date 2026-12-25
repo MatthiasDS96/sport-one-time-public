@@ -6,7 +6,7 @@ import { treats, isTreat, treatKcal, treatNudge, isGoodSnack, freeBudget, freeWe
 import { QUICK_FOODS } from '../js/data/quick-foods.js';
 import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
-  rescale,
+  rescale, withoutDays,
   shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, movePost, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
   recipeFoods, applySwaps, swapAmount, swapOptions,
 } from '../js/nutrition/planner.js';
@@ -19,6 +19,7 @@ import { progressOf } from '../js/progress.js';
 import { monthGrid, shiftMonth, foodMark, monthStats } from '../js/calendar.js';
 import { POSTURE_EXERCISES, DESK_TIPS } from '../js/posture.js';
 import { byCode } from '../js/training/catalog.js';
+import { CHEAT, REPAY_DAYS, repayOn, vacationOn, pausedWeeks } from '../js/breaks.js';
 
 const results = [];
 function test(name, fn) {
@@ -1038,6 +1039,46 @@ test('eten schatten: soort, grootte en extra', () => {
   ok(burger.kcal > 900 && burger.p >= 35 && burger.name.includes('groot'), burger.name);
   ok(Object.values(ESTIMATE_KINDS).every((k) => k.k > 0 && k.title), 'alle soorten');
   ok(['Hamburger van een kraam', 'Gourmet: vleesmix', 'Dennenappeltje', 'Glas rode wijn'].every((n) => QUICK_FOODS.some((f) => f.name.startsWith(n))), 'kerstmarkt en feestdagen in de lijst');
+});
+test('cheatday: zacht verrekend, meerdere tellen op, hoogstens 14 dagen, vakantie wist alles', () => {
+  const none = () => false, on = (...ds) => (d) => ds.includes(d);
+  const sum = (from, cheat, away = none, kcal = 2000) => [...Array(40)].reduce((s, _, i) => s + repayOn(addDays(from, i), cheat, away, kcal), 0);
+  const one = on('2026-12-25');
+  eq([repayOn('2026-12-24', one, none, 2000), repayOn('2026-12-25', one, none, 2000), repayOn('2026-12-26', one, none, 2000)], [0, 0, 200]);
+  eq(sum('2026-12-25', one), CHEAT.kcal - 2000, 'één dag volledig verrekend');
+  eq(repayOn('2027-01-04', one, none, 2100), 100, 'laatste dag = de rest'); eq(repayOn('2027-01-05', one, none, 2100), 0);
+  const three = on('2026-12-24', '2026-12-25', '2026-12-26');
+  eq(sum('2026-12-24', three), REPAY_DAYS * 200, 'drie dagen: na 14 dagen los');
+  eq(repayOn('2027-01-10', three, none, 2000), 0);
+  const away = (d) => d >= '2026-12-28' && d <= '2027-01-03';
+  eq([repayOn('2026-12-27', three, away, 2000), repayOn('2026-12-30', three, away, 2000), repayOn('2027-01-04', three, away, 2000)], [200, 0, 0]);
+  eq(repayOn('2026-12-26', one, none, 2000, 0), 0, 'geen ruimte boven je ruststofwisseling');
+});
+test('vakantie: periode, weken dat het schema opschuift, boodschappen zonder die dagen', () => {
+  const v = { from: '2027-01-04', to: '2027-01-17' };
+  eq([vacationOn([v], '2027-01-04'), vacationOn([v], '2027-01-17'), vacationOn([v], '2027-01-18')], [v, v, undefined]);
+  eq([pausedWeeks(v), pausedWeeks({ from: '2027-01-04', to: '2027-01-06' }), pausedWeeks({ from: '2027-01-04', to: '2027-01-08' })], [2, 0, 1]);
+  const plan = generateWeek('2026-11-09', settings, t), home = withoutDays(plan, (d) => d >= '2026-11-12');
+  eq(shoppingList(home), shoppingList(plan, '2026-11-09', '2026-11-11'));
+  ok(prepSessions(withoutDays(plan, () => true)).length === 0 && !shoppingTrips(withoutDays(plan, () => true)).some((l) => l.groups.length), 'hele week weg: niets te kopen of te koken');
+});
+test('vrije modus: cheatday niet dubbel verrekend, na vakantie een schone lei', () => {
+  const rows = ['09', '10', '11', '12'].map((d) => ({ date: `2026-11-${d}`, budget: 2000, eaten: 0, logged: false }));
+  rows[0] = { ...rows[0], eaten: 4000, logged: true, cheat: true };
+  eq(dayAllowance(rows, '2026-11-10').adj, 0);
+  rows[0] = { ...rows[0], cheat: false };
+  eq(dayAllowance([rows[0], { ...rows[1], repay: 200 }, rows[2], rows[3]], '2026-11-10').adj, -200, 'samen hoogstens 400 minder');
+  eq(dayAllowance([rows[0], { ...rows[1], away: true }, rows[2], rows[3]], '2026-11-11').adj, 0);
+});
+test('weekevaluatie: cheatday telt in het gemiddelde maar niet in het oordeel, vakantie telt niet', () => {
+  const target = { protein: 130, proteinMin: 115 };
+  const day = (d, more) => ({ date: `2026-12-0${d}`, logged: true, kcal: 2000, p: 120, budget: 2000, burn: 2300, treats: null, ...more });
+  const run = (food) => weekReview({ today: '2026-12-08', target, activities: [], trainings: [], food });
+  const r = run([day(1), day(2), day(3, { kcal: 4000, p: 80, cheat: true }), day(4, { logged: false, kcal: 0, p: 0, away: true })]);
+  eq([r.verdict, r.stats.kcal, r.stats.proteinDays, r.stats.normal, r.stats.logged, r.stats.days, r.stats.over], ['goed', 2667, 2, 2, 3, 3, 0]);
+  ok(r.tips.some((x) => x.startsWith('1 cheatday')), 'cheatday vermeld');
+  eq(run([day(4, { logged: false, away: true })]).verdict, 'vakantie');
+  ok(!run([day(3, { kcal: 4000, p: 80, cheat: true })]).wins.concat(r.tips).some((x) => /NaN/.test(x)), 'enkel een cheatday');
 });
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent =

@@ -163,6 +163,9 @@ export function replanFrom(plan, today, days, cardio = []) {
   return { ...plan, layout: LAYOUT, days: [...past, ...future] };
 }
 
+/** Na een vakantie: het schema schuift `weeks` weken op, vanaf vandaag ga je verder in de week waar je zat. */
+export const shiftPlan = (plan, weeks, today, days, cardio) => replanFrom({ ...plan, start: addDays(plan.start, weeks * 7) }, today, days, cardio);
+
 /** Enkel eigen sport (bv. zwemmen): vanaf `from` wordt elke trainingsdag die sport, zonder cardio. sport = null → plan blijft. */
 export function asSport(plan, sport, from) {
   if (!sport) return plan;

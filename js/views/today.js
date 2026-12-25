@@ -8,10 +8,12 @@ import { ACTIVITIES } from '../training/library.js';
 import { mondayOf, dayIndex, dayName, shortDate, longDate, addDays, today, holiday } from '../dates.js';
 import { recipeLink } from './recipes.js';
 import { trainingHero, trainingMark, complaintsCard } from './training.js';
-import { freeFood, foodSheet, editSheet, proteinCard, eatMeal, treatCard } from './free.js';
+import { repayText, freeFood, foodSheet, editSheet, proteinCard, eatMeal, treatCard } from './free.js';
 import { reviewMonday } from './review.js';
 import { pelvicTile } from './calm.js';
 import { noMenu } from './week.js';
+import { breakCard, breakButton } from './breaks.js';
+import { vacation } from '../breaks-store.js';
 import * as ms from '../measure-store.js';
 import * as store from '../store.js';
 
@@ -31,11 +33,13 @@ const mealRow = ({ m, about, ...rest }) => row({ ...rest, meta: `${about ? '± '
 export function renderToday(rerender, dateParam) {
   const date = dateParam || today(), free = fs.isFree();
   const redo = (fn) => () => { fn(); rerender(); };
+  const pause = breakCard(date, rerender); // cheatday of vakantie: geen eten ingeven
 
   const page = h('div', { class: 'page' },
     titleHead(`${dayName(dayIndex(date))} ${shortDate(date)}`, holiday(date),
-      h('button', { class: 'icon-btn plus', 'aria-label': 'Eten toevoegen', onclick: () => foodSheet(date, rerender, free ? undefined : {}) }, icon('plus'))),
+      pause ? null : h('button', { class: 'icon-btn plus', 'aria-label': 'Eten toevoegen', onclick: () => foodSheet(date, rerender, free ? undefined : {}) }, icon('plus'))),
     dayStrip('vandaag', date, trainingMark));
+  if (vacation(date)) { page.append(pause); return page; }
   // in de kijker: back-up nodig, weegdag (nog niet gemeten) en weekevaluatie (zondag en maandag)
   const prep = !free && prepToday(date);
   const spot = date === today() && [
@@ -56,10 +60,11 @@ export function renderToday(rerender, dateParam) {
     ...ts.activitiesOn(date).map((a) => row({ name: ACTIVITIES[a.type].label, done: true,
       meta: `${a.minutes} min · ± ${nl(a.kcal)} kcal verbrand${a.replaces ? ' · vervangt de training' : ''}`,
       target: { remove: redo(() => ts.removeActivity(a.id)) } })));
-  if (free) { page.append(...freeFood(date, rerender, tiles), reminders, treatCard(date, rerender) || ''); return page; }
+  if (pause) { page.append(pause, tiles, reminders); return page; }
+  if (free) { page.append(...freeFood(date, rerender, tiles), breakButton(date, rerender), reminders, treatCard(date, rerender) || ''); return page; }
   const plan = fs.ensurePlan(mondayOf(date));
   if (!plan) { page.append(noMenu(), tiles, reminders); return page; }
-  const t = fs.currentTargets();
+  const t = fs.dayTargets(date);
   const log = fs.dayLog(date);
   const eaten = freeTotals(fs.eatenItems(date));
 
@@ -96,7 +101,8 @@ export function renderToday(rerender, dateParam) {
   (log.extras || []).forEach((x, i) => rows.push(mealRow({ slot: 'Extra', name: x.name, done: true, m: x,
     target: () => editSheet(date, 'extras', i, rerender), remove: redo(() => fs.removeExtra(date, i)) })));
   page.append(energyCard(eaten.kcal, t.kcal, [['Eiwit', eaten.p, t.protein, 'var(--purple)'], ['Koolhydraten', eaten.c, t.carbs, 'var(--blue)'], ['Vet', eaten.f, t.fat, 'var(--orange)']],
-    rows), tiles, reminders, proteinCard(date, eaten.p, rerender) || '', treatCard(date, rerender) || '');
+    t.repay ? h('div', { class: 'small muted' }, `${repayText(t.repay)} Laat bv. een tussendoortje weg of neem wat minder rijst, pasta of brood.`) : null,
+    rows), breakButton(date, rerender), tiles, reminders, proteinCard(date, eaten.p, rerender) || '', treatCard(date, rerender) || '');
   return page;
 }
 
@@ -127,7 +133,7 @@ export const prepTile = (s, title) => actionTile('box', title, prepText(s), prep
 export function prepToday(date) {
   const di = dayIndex(date);
   if (di !== 6 && di !== 2) return null;
-  const plan = fs.ensurePlan(di === 6 ? addDays(date, 1) : mondayOf(date));
+  const plan = fs.homePlan(di === 6 ? addDays(date, 1) : mondayOf(date));
   const session = plan && prepSessions(plan).find((s) => s.when === (di === 6 ? 'zondag' : 'woensdag'));
   return session && { ...session, monday: plan.monday };
 }

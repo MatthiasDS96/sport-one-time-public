@@ -7,6 +7,7 @@ import { recipeLink, kindOf } from './recipes.js';
 import { RECIPES } from '../data/recipes.js';
 import { row, prepTile, prepToday } from './today.js';
 import { renderFreeWeek, recipeSheet } from './free.js';
+import { breakCard } from './breaks.js';
 
 /** Voorbije week waarvoor nooit een menu gemaakt werd. */
 export const noMenu = () => h('div', { class: 'card muted' }, 'Geen weekmenu voor deze week.');
@@ -16,7 +17,7 @@ export function renderWeek(rerender, dateParam) {
   if (fs.isFree()) return renderFreeWeek(rerender, dateParam);
   const thisMonday = mondayOf(today());
   const date = dateParam || today(), monday = mondayOf(date);
-  const plan = fs.ensurePlan(monday);
+  const plan = fs.homePlan(monday); // zonder vakantiedagen
   const page = h('div', { class: 'page' },
     titleHead(weekName(monday, thisMonday), null,
       plan ? h('button', { class: 'icon-btn', 'aria-label': 'Ander menu', onclick: () => menuSheet(monday, rerender) }, icon('swap')) : null,
@@ -34,7 +35,7 @@ export function renderWeek(rerender, dateParam) {
   const todo = shoppingTrips(plan).flatMap((list, i) => list.groups.flatMap((g) => g.items.filter((x) => !checked[`${i ? '2:' : ''}${x.id}`]))).length;
   page.append(
     dayStrip('week', date, (d) => (plan.prep !== 'geen' && cookDays.includes(d) ? 'st-planned' : '')),
-    h('div', { class: 'card day' },
+    breakCard(date, rerender) || h('div', { class: 'card day' },
       h('a', { class: 'day-head', href: `#/vandaag/${date}` }, h('h2', {}, `${dayName(dayIndex(date))} ${shortDate(date)}`),
         h('span', { class: 'muted small' }, `${nl(tot.kcal)} kcal`)),
       SLOTS.filter((slot) => plan.days[date][slot]).map((slot) => mealLine(plan, date, slot, rerender))),

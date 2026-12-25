@@ -14,6 +14,7 @@ import { ACTIVITIES, OWN_SPORTS } from '../training/library.js';
 import { fromBelgian, toBelgian, mondayOf, today } from '../dates.js';
 import { rangeError } from '../measure-store.js';
 import { round1 } from '../measure.js';
+import { vacationCard } from './breaks.js';
 
 
 /** Formulier voor het profiel; gebruikt in Profiel en bij de eerste start. onSave(profiel, trainingsdagen, eigen sport of null) */
@@ -170,6 +171,7 @@ export function renderProfile(rerender) {
       }, 'Bewaren')),
 
     trainingSettings(rerender, done),
+    vacationCard(rerender),
 
     h('div', { class: 'card' },
       h('h2', {}, 'Back-up'),

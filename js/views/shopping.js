@@ -34,7 +34,7 @@ const shopRow = (item, on, toggle, qty, ...extra) => h('div', { class: `shop-ite
 export function renderShopping(rerender, mondayParam) {
   // vanaf donderdag is de volgende beurt die van het weekend: voor volgende week (meal prep op zondag)
   const monday = mondayParam || addDays(mondayOf(today()), dayIndex(today()) >= 3 ? 7 : 0);
-  const plan = fs.ensurePlan(monday);
+  const plan = fs.homePlan(monday);
   const range = `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`, nav = arrows(`#/boodschappen/${addDays(monday, -7)}`, `#/boodschappen/${addDays(monday, 7)}`);
   const top = [backHead('Boodschappen', null, `#/week/${monday}`), h('div', { class: 'card-head' }, h('h2', {}, range), h('div', { class: 'head-nav' }, nav))];
   if (!plan) return h('div', { class: 'page' }, top, noMenu());

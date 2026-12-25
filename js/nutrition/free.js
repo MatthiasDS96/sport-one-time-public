@@ -27,17 +27,18 @@ export function freeBudget(t, activities = []) {
 /**
  * Dagbudget dat meeschuift met de week: wat je eerder deze week te veel (of te weinig) at, wordt verdeeld over
  * vandaag en de resterende dagen. Hoogstens 400 kcal minder (niet uithongeren) en 200 meer per dag.
- * @param rows freeWeek(...).rows; dagen zonder invoer tellen als "budget gehaald"
+ * @param rows freeWeek(...).rows; dagen zonder invoer tellen als "budget gehaald", cheatdays worden apart verrekend (`repay`)
  */
 export function dayAllowance(rows, date) {
   const i = rows.findIndex((r) => r.date === date);
-  const adj = spread(rows, i, (r) => r.budget - r.eaten, -400, 200, 10);
+  const adj = spread(rows, i, (r) => r.budget - r.eaten, -400 + (rows[i].repay || 0), 200, 10);
   return { kcal: rows[i].budget + adj, adj };
 }
 
-/** Verschil van de ingevulde dagen vóór dag i, verdeeld over de dagen die overblijven (begrensd, afgerond op `step`). */
+/** Verschil van de ingevulde dagen vóór dag i (na een vakantie: enkel de dagen erna), verdeeld over de dagen die overblijven (begrensd, afgerond op `step`). */
 function spread(rows, i, diff, lo, hi, step) {
-  const total = rows.slice(0, i).reduce((s, r) => s + (r.logged ? diff(r) : 0), 0);
+  const before = rows.slice(0, i);
+  const total = before.slice(before.findLastIndex((r) => r.away) + 1).reduce((s, r) => s + (r.logged && !r.cheat ? diff(r) : 0), 0);
   return Math.round(Math.max(lo, Math.min(hi, total / (rows.length - i))) / step) * step || 0;
 }
 
@@ -148,12 +149,12 @@ export function freeDay(t, items = [], activities = []) {
 
 /**
  * Weekoverzicht: per dag gegeten en budget; tekort t.o.v. wat je echt verbrandt voor de dagen waarop je iets ingaf.
- * @param days [{ date, items, activities }]
+ * @param days [{ date, items, activities, t? (dagdoel van die dag, `repay` = minder na een cheatday), cheat?, away? (vakantie) }]
  */
 export function freeWeek(t, days) {
   const rows = days.map((d) => {
-    const x = freeDay(t, d.items, d.activities);
-    return { date: d.date, eaten: x.kcal, budget: x.budget, logged: x.logged, deficit: x.burn - x.kcal };
+    const x = freeDay(d.t || t, d.items, d.activities);
+    return { date: d.date, eaten: x.kcal, budget: x.budget, logged: x.logged, deficit: x.burn - x.kcal, repay: d.t?.repay || 0, cheat: d.cheat, away: d.away };
   });
   const logged = rows.filter((r) => r.logged);
   const deficit = logged.reduce((s, r) => s + r.deficit, 0);

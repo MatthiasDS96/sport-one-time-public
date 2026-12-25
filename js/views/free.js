@@ -9,6 +9,7 @@ import { searchProducts } from '../nutrition/off.js';
 import { QUICK_FOODS } from '../data/quick-foods.js';
 import { mondayOf, dayName, today, dayIndex, shortDate } from '../dates.js';
 import { row } from './today.js';
+import { breakCard } from './breaks.js';
 
 const MEAL_KIND = { ontbijt: 'ontbijt', middag: 'prep', avond: 'vers', tussendoor: 'snack' }; // kleur en icoon per maaltijd
 
@@ -23,9 +24,12 @@ function eatenRows(date, rerender) {
   return rows;
 }
 
+/** Uitleg bij een lager dagdoel na een cheatday (beide modi). */
+export const repayText = (kcal) => `−${nl(kcal)} kcal door je cheatday, een paar dagen lang.`;
+
 /** Deel "Voeding" van Vandaag in de vrije modus. */
 export function freeFood(date, rerender, tiles) {
-  const t = fs.currentTargets();
+  const t = fs.dayTargets(date);
   const items = fs.dayLog(date).food || [];
   const b = freeBudget(t, ts.movementOn(date));
   const a = dayAllowance(fs.freeWeekOf(mondayOf(date)).rows, date);
@@ -37,6 +41,7 @@ export function freeFood(date, rerender, tiles) {
   return [
     energyCard(tot.kcal, a.kcal, [['Eiwit', tot.p, t.protein, 'var(--purple)']], // koolhydraten en vet zijn niet altijd gekend
       b.bonus ? h('div', { class: 'small muted' }, `Inclusief +${nl(b.bonus)} kcal voor extra beweging (de helft van ${nl(b.burned)}).`) : null,
+      t.repay ? h('div', { class: 'small muted' }, repayText(t.repay)) : null,
       a.adj ? h('div', { class: 'small muted' }, `${a.adj < 0 ? '−' : '+'}${nl(Math.abs(a.adj))} kcal omdat je eerder deze week ${a.adj < 0 ? 'meer' : 'minder'} at dan je budget.`) : null,
       snacks > SNACK_MAX && !fs.foodSettings().treat ? h('div', { class: 'small warn' }, `${snacks} keer snoep, chips of koek vandaag: probeer hoogstens ${SNACK_MAX}. Eieren, nootjes, rijstwafel, chocomelk of fruit mogen gerust.`) : null,
       eatenRows(date, rerender)),
@@ -349,15 +354,16 @@ export function renderFreeWeek(rerender, dateParam) {
   const date = dateParam || today(), monday = mondayOf(date);
   const w = fs.freeWeekOf(monday);
   const logged = w.rows.filter((r) => r.logged).length;
-  const day = w.rows.find((r) => r.date === date), eaten = eatenRows(date, rerender);
+  const day = w.rows.find((r) => r.date === date), eaten = eatenRows(date, rerender), pause = breakCard(date, rerender);
+  const now = w.rows.find((r) => r.date === today());
   return h('div', { class: 'page' },
     titleHead(weekName(monday, thisMonday)),
     dayStrip('week', date, (d) => (w.rows.find((r) => r.date === d).logged ? 'st-done' : '')),
-    h('div', { class: 'card day' },
+    pause || h('div', { class: 'card day' },
       h('a', { class: 'day-head', href: `#/vandaag/${date}` }, h('h2', {}, `${dayName(dayIndex(date))} ${shortDate(date)}`),
         h('span', { class: 'muted small' }, `${nl(day.eaten || 0)} / ${nl(day.budget)} kcal`)),
       eaten.length ? eaten : h('p', { class: 'muted' }, 'Nog niets ingegeven.')),
-    tileGrid(actionTile('plus', 'Eten toevoegen', 'Wat at je?', () => foodSheet(date, rerender), 'lime'),
+    tileGrid(pause ? null : actionTile('plus', 'Eten toevoegen', 'Wat at je?', () => foodSheet(date, rerender), 'lime'),
       actionTile('book', 'Recepten', 'Ideeën om te koken', '#/recepten', 'blue')),
     h('div', { class: 'card' }, h('h2', {}, 'De week'),
       logged ? [
@@ -365,10 +371,10 @@ export function renderFreeWeek(rerender, dateParam) {
         h('p', { class: 'small muted' }, w.deficit > 0
           ? `Tekort deze week: ± ${nl(w.deficit)} kcal, dat is ± ${nl(w.fatGrams)} g vet (op ${logged} ingevulde ${logged === 1 ? 'dag' : 'dagen'}).`
           : 'Deze week at je gemiddeld meer dan je verbrandt. Geen ramp: een paar dagen iets minder en het komt goed.'),
-        monday === thisMonday ? h('p', { class: 'small muted' }, `Om je weekdoel te halen: ± ${nl(dayAllowance(w.rows, today()).kcal)} kcal per dag vanaf vandaag (de voorstellen bij Vandaag passen zich aan).`) : null,
+        now && !now.cheat && !now.away ? h('p', { class: 'small muted' }, `Om je weekdoel te halen: ± ${nl(dayAllowance(w.rows, today()).kcal)} kcal per dag vanaf vandaag (de voorstellen bij Vandaag passen zich aan).`) : null,
       ] : h('p', { class: 'muted' }, 'Nog niets ingegeven deze week.')),
     h('div', { class: 'card' }, w.rows.map((r, i) => h('a', { href: `#/vandaag/${r.date}`, style: { display: 'block' } },
-      h('div', { class: 'bar' }, h('div', { class: 'bar-head' }, h('span', {}, dayName(i)),
+      h('div', { class: 'bar' }, h('div', { class: 'bar-head' }, h('span', {}, `${dayName(i)}${r.away ? ', vakantie' : r.cheat ? ', cheatday' : ''}`),
         h('span', { class: 'muted' }, h('b', {}, r.logged ? nl(r.eaten) : '–'), ` / ${nl(r.budget)} kcal`)),
       progress(r.eaten / r.budget, r.eaten > r.budget ? 'var(--orange)' : 'var(--accent)'))))),
     h('p', { class: 'hint' }, `${SWIPE_HINT} Vrije modus: je eet wat je wil binnen je dagbudget. Wandelen of extra sporten (bij Vandaag, "Sport gedaan") geeft je de helft extra. Terug naar het weekmenu met meal prep kan in Profiel.`));

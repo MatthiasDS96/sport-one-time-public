@@ -13,11 +13,13 @@
 import * as store from '../store.js';
 import { initialLevels, byCode, hasEquipment } from './catalog.js';
 import {
-  createPlan, replanFrom, keepSwaps, keepMoves, continueFrom, asSport, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
+  createPlan, replanFrom, shiftPlan, keepSwaps, keepMoves, continueFrom, asSport, swapUpperLower, planEnd, LAYOUT, resolve, SWAP, plannedMainSets, doneMainSets, cardioBurn, evaluate, applySuggestion, workoutName, activityKcal,
 } from './library.js';
 import { today, addDays, mondayOf, holiday } from '../dates.js';
 import { activeComplaints, adviceFor, lighter, newComplaint, REST_REASONS, EXCUSED } from './complaints.js';
 import { pelvicStatus } from '../calm/calm.js';
+import { vacation, vacations } from '../breaks-store.js';
+import { pausedWeeks } from '../breaks.js';
 
 const CARDIO_GEAR = ['CROSSTRAINER', 'TREADMILL', 'TRAMPOLINE'];
 const HOME_GEAR = ['MINI_BAND', 'BACKPACK', 'BOTTLES'];
@@ -61,14 +63,28 @@ function migrate(tr) {
   }
 }
 
+/** Vakantie voorbij: schema één keer opschuiven (`weeks` = al opgeschoven weken; vakantie achteraf aangepast → het verschil). */
+function resumeAfterVacation() {
+  const over = (v) => v.to < today() && (v.weeks || 0) !== pausedWeeks(v);
+  if (!store.get().training?.plan || !vacations().some(over)) return;
+  store.update((st) => {
+    const tr = st.training;
+    for (const v of st.vacations.filter(over)) {
+      tr.plan = shiftPlan(tr.plan, pausedWeeks(v) - (v.weeks || 0), today(), tr.days, tr.cardio);
+      v.weeks = pausedWeeks(v);
+    }
+    tr.plan = sportPlan(tr, continueFrom(tr.plan, tr.sessions, today(), tr.days.length));
+  });
+}
+
 /**
  * Zorgt dat er een trainingsplan is (ook voor wie al een profiel had van vóór het trainingsgedeelte).
  * Plan voorbij (13 weken) → volgende cyclus, meteen in Opbouw (week 5); je niveaus blijven. Zie `newCycle`.
  */
 export function ensureTraining() {
-  const s = store.get();
-  if (!s.profile) return null;
-  const t = s.training;
+  if (!store.get().profile) return null;
+  resumeAfterVacation();
+  const t = store.get().training;
   const todayIso = today();
   if (t?.plan && planEnd(t.plan) >= todayIso) {
     if ((t.gear || 0) < 3) store.update((st) => migrate(st.training));
@@ -179,26 +195,27 @@ export function activityReplacing(date) {
 /**
  * 'done' | 'partial' | 'skipped' | 'substituted' | 'missed' | 'planned' | null (geen training)
  * | 'optional' (cardio gemist of overgeslagen: cardio is optioneel en telt dan niet mee)
- * | 'rested' (overgeslagen door ziekte of een klacht: telt niet als gemist)
+ * | 'rested' (overgeslagen door ziekte of een klacht: telt niet als gemist) | 'vacation' (vakantie, niet getraind)
  */
 export function statusOn(date) {
   const day = dayOn(date);
   if (!day) return null;
   if (activityReplacing(date)) return day.type === 'SPORT' ? 'done' : 'substituted';
   const s = sessionOn(date);
+  if ((!s || s.status === 'SKIPPED') && vacation(date)) return 'vacation';
   if (s?.status === 'SKIPPED' && REST_REASONS.includes(s.notes)) return 'rested';
   const st = s ? { COMPLETED: 'done', PARTIAL: 'partial', SKIPPED: 'skipped' }[s.status] || 'done' : date < today() ? 'missed' : 'planned';
   return day.type === 'CARDIO' && (st === 'missed' || st === 'skipped') ? 'optional' : st;
 }
 
 /** Training nog te doen (gepland, gemist, overgeslagen of optioneel)? */
-export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional', 'rested'].includes(status);
+export const isOpen = (status) => ['planned', 'missed', 'skipped', 'optional', 'rested', 'vacation'].includes(status);
 /** Telt als gedaan (ook deels of vervangen door een andere sport)? */
 export const isDone = (status) => status === 'done' || status === 'partial' || status === 'substituted';
-/** Telt niet als gemist: cardio niet gedaan, of rust door ziekte of een klacht. */
-const isExcused = (status) => EXCUSED.includes(status);
-/** Telt mee in "x/y deze week": krachttrainingen (niet bij rust door een klacht), cardio enkel als je ze deed. */
-export const counts = (day) => { const st = statusOn(day.date); return day.type === 'CARDIO' ? isDone(st) : st !== 'rested'; };
+/** Telt niet als gemist: cardio niet gedaan, rust door ziekte of een klacht, of vakantie. */
+export const isExcused = (status) => EXCUSED.includes(status);
+/** Telt mee in "x/y deze week": krachttrainingen (niet bij rust door een klacht of vakantie), cardio enkel als je ze deed. */
+export const counts = (day) => { const st = statusOn(day.date); return day.type === 'CARDIO' ? isDone(st) : !isExcused(st); };
 
 /**
  * Bewaart een uitgevoerde training.

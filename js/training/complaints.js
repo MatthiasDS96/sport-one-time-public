@@ -70,5 +70,5 @@ export const lighter = (item) => ({ ...item, sets: Math.max(1, (item.sets || 1) 
 
 /** Training overslaan om deze redenen telt als rust, niet als gemist. */
 export const REST_REASONS = ['Ziek', 'Spierpijn of blessure', 'Spierpijn / blessure', 'Andere klacht'];
-/** Statussen die niet als gemist tellen: cardio niet gedaan, rust door ziekte of een klacht. */
-export const EXCUSED = ['optional', 'rested'];
+/** Statussen die niet als gemist tellen: cardio niet gedaan, rust door ziekte of een klacht, vakantie. */
+export const EXCUSED = ['optional', 'rested', 'vacation'];

@@ -77,6 +77,38 @@ try {
   check('modus wisselen: ingegeven eten blijft tellen', m.logged && fs.intake('2027-01-11').kcal === m.kcal && fs.intake('2027-01-11').budget === m.budget, m.kcal);
   fresh('2027-01-14', { food: { prep: 'geen' } }); await go('#/boodschappen');
   check('boodschappen: donderdag → volgend weekend, geen meal prep in de tekst', /18 jan/.test(text()) && !/meal prep zondag/.test(text()));
+  // cheatday: 2 tikken, telt als schatting, dagdoel daarna lager (beide modi), ongedaan maken geeft het ingegeven eten terug
+  for (const mode of ['menu', 'free']) {
+    fresh('2027-01-12', home()); fs.setMode(mode); ts.ensureTraining(); fs.addExtra('2027-01-12', { name: 'Appel', kcal: 80 });
+    const base = fs.currentTargets().kcal;
+    await go('#/profiel'); await go('#/vandaag'); btn(/Cheatday of vakantie/).click(); await wait(); btn(/2 cheatdays/).click(); await wait();
+    check(`cheatday (${mode}): schatting telt`, /Geniet ervan/.test(text()) && fs.intake('2027-01-12').kcal === 4000 && fs.intake('2027-01-13').cheat, fs.intake('2027-01-12').kcal);
+    at('2027-01-14'); await go('#/week'); await go('#/vandaag');
+    check(`cheatday (${mode}): dagdoel erna lager`, fs.dayTargets('2027-01-14').kcal === base - 200 && /door je cheatday/.test(text()), fs.dayTargets('2027-01-14').kcal - base);
+    await go('#/vandaag/2027-01-12'); btn(/Toch eten ingeven/).click(); await wait();
+    check(`cheatday (${mode}): ongedaan`, fs.intake('2027-01-12').kcal === 80 && /Cheatday of vakantie/.test(text()), fs.intake('2027-01-12').kcal);
+  }
+  // vakantie: niets in te geven, niets gemist, daarna fris en het schema gaat verder in dezelfde week
+  const bs = await import('../js/breaks-store.js');
+  fresh('2027-01-04', home()); ts.ensureTraining(); for (const d of ['2027-01-04', '2027-01-06', '2027-01-08']) { at(d); ts.markDone(d); }
+  at('2027-01-09'); bs.setCheat('2027-01-09', true); bs.saveVacation('2027-01-11', '2027-01-24');
+  at('2027-01-13'); await go('#/week'); await go('#/vandaag');
+  check('vakantie: enkel de kaart', /Ik ben terug/.test(text()) && !/kcal te gaan|Start/.test(text()) && ts.statusOn('2027-01-11') === 'vacation' && !fs.intake('2027-01-13').logged);
+  await go('#/boodschappen/2027-01-11'); check('vakantie: geen boodschappen', !document.querySelector('.shop-main'));
+  at('2027-01-25'); await go('#/vandaag');
+  const wk = ts.dayOn('2027-01-25')?.week; ts.ensureTraining();
+  check('na vakantie: week 2, reeks blijft, niets verrekend', wk === 2 && ts.dayOn('2027-01-25').week === 2 && ts.streak() === 3 && fs.dayTargets('2027-01-25').repay === 0, `week ${wk}, reeks ${ts.streak()}`);
+  at('2027-02-01'); bs.saveVacation('2027-02-01', '2027-02-07'); at('2027-02-03'); await go('#/week'); await go('#/vandaag'); btn(/Ik ben terug/).click(); await wait();
+  check('vroeger terug', bs.vacations().at(-1).to === '2027-02-02' && !/Ik ben terug/.test(text()));
+  let overlap = ''; try { bs.saveVacation('2027-01-20', '2027-01-30'); } catch (e) { overlap = e.message; }
+  check('vakantie: overlap geweigerd', /al een vakantie/.test(overlap));
+  // schermen op een vakantie- en cheatdag
+  const bad = [];
+  for (const mode of ['menu', 'free']) {
+    fresh('2027-01-13', home()); fs.setMode(mode); ts.ensureTraining(); bs.setCheat('2027-01-11', true); bs.saveVacation('2027-01-12', '2027-01-20');
+    for (const r of ['vandaag/2027-01-11', 'week/2027-01-11', 'week/2027-01-13', 'week/2027-01-18', 'training', 'training/dag/2027-01-13', 'kalender', 'evaluatie/2027-01-11', 'mealprep/2027-01-11/woensdag', 'boodschappen/2027-01-18', 'profiel']) { await go(`#/${r}`); if (/Er ging iets mis|NaN|undefined/.test(text())) bad.push(`${mode} ${r}`); }
+  }
+  check('schermen met cheatday en vakantie', !bad.length, bad.join(', '));
   // elk scherm opent zonder fout
   fresh('2027-01-11', home()); ts.ensureTraining();
   const broken = [];

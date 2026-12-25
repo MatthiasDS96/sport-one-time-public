@@ -6,6 +6,7 @@ import { skippedCard } from './training.js';
 import { weekReview, OVER, UNDER } from '../review.js';
 import { goalSign } from '../measure.js';
 import * as ms from '../measure-store.js';
+import { vacation } from '../breaks-store.js';
 import * as store from '../store.js';
 import { mondayOf, addDays, dayIndex, dayShort, shortDate, today, weekDates } from '../dates.js';
 
@@ -23,7 +24,8 @@ export function renderReview(rerender, mondayParam) {
   });
   const food = dates.map(fs.intake);
   // gewicht: pas na de weegdag van die week (een week die nog loopt kan nog gemeten worden)
-  const wt = addDays(monday, ms.weighDay()) <= now ? { ...ms.weekWeight(monday), sign: goalSign(store.get().profile) } : null;
+  const weigh = addDays(monday, ms.weighDay());
+  const wt = weigh <= now && !vacation(weigh) ? { ...ms.weekWeight(monday), sign: goalSign(store.get().profile) } : null;
   const r = weekReview({ today: now, trainings, activities: dates.flatMap(ts.activitiesOn), food, target: fs.currentTargets(), weight: wt });
   const st = r.stats;
   const list = (items, ic, cls) => h('div', { class: 'card' }, items.map((t) => h('div', { class: 'review-item' }, icon(ic, cls), h('span', {}, t))));
@@ -35,11 +37,11 @@ export function renderReview(rerender, mondayParam) {
       h('h2', {}, r.title), h('p', { class: 'small muted' }, r.sub)),
     h('div', { class: 'stats-row' },
       tile(`${st.done}/${st.planned}`, st.upcoming ? `trainingen (+${st.upcoming})` : 'trainingen'),
-      tile(st.logged ? `${st.proteinDays}/${st.logged}` : '–', 'dagen eiwit ok'),
-      tile(st.logged ? `${st.onTarget}/${st.logged}` : '–', 'dagen kcal ok')),
+      tile(st.normal ? `${st.proteinDays}/${st.normal}` : '–', 'dagen eiwit ok'),
+      tile(st.normal ? `${st.onTarget}/${st.normal}` : '–', 'dagen kcal ok')),
     h('div', { class: 'stats-row' },
       tile(st.logged ? nl(st.kcal) : '–', `gem. kcal${st.logged ? ` (doel ${nl(st.budget)})` : ''}`),
-      tile(st.logged ? `${st.p} g` : '–', 'gem. eiwit'),
+      tile(st.normal ? `${st.p} g` : '–', 'gem. eiwit'),
       tile(st.fatGrams != null ? `± ${nl(Math.max(0, st.fatGrams))} g` : '–', 'vet verloren')));
 
   if (r.wins.length) page.append(h('h2', { class: 'section' }, 'Wat goed ging'), list(r.wins, 'check', 'accent'));
@@ -50,9 +52,9 @@ export function renderReview(rerender, mondayParam) {
     page.append(h('h2', { class: 'section' }, 'Per dag'), h('div', { class: 'card facts' }, dates.map((d, i) => {
       const f = food[i];
       const cls = !f.logged ? 'muted' : f.kcal > f.budget * OVER ? 'warn' : f.kcal < f.budget * UNDER ? 'muted' : '';
-      const tr = tOn.has(d) ? (ts.isDone(tOn.get(d)) ? ' · training' : tOn.get(d) === 'planned' ? '' : ' · training gemist') : '';
+      const tr = tOn.has(d) ? (ts.isDone(tOn.get(d)) ? ' · training' : tOn.get(d) === 'planned' || ts.isExcused(tOn.get(d)) ? '' : ' · training gemist') : '';
       return fact(`${dayShort(dayIndex(d))} ${shortDate(d)}${tr}`,
-        h('span', { class: cls }, f.logged ? `${nl(f.kcal)} kcal · ${f.p} g eiwit` : 'niets ingegeven'));
+        h('span', { class: cls }, f.away ? 'vakantie' : f.cheat ? `cheatday, ± ${nl(f.kcal)} kcal` : f.logged ? `${nl(f.kcal)} kcal · ${f.p} g eiwit` : 'niets ingegeven'));
     })));
   }
   page.append(h('p', { class: 'hint' }, `Kcal en eiwit zijn schattingen, zeker bij zelf opgezochte maaltijden. Daarom telt een dag tot ${Math.round((OVER - 1) * 100)} % boven je doel nog als "ok". Kijk vooral naar de trend over meerdere weken en naar je gewicht.`));

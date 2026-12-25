@@ -1,10 +1,12 @@
 // Koppeling tussen de planner (pure logica) en de opslag.
 import * as store from '../store.js';
 import { targets } from './calc.js';
-import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, movePost, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals } from './planner.js';
+import { cookDays, rescale, generateWeek, recipeIds, swapMeal, setFree, recipeById, officeBreakfasts, familyDinner, firstPart, movePost, DEFAULT_FOOD_SETTINGS, PLAN_VERSION, dayTotals, withoutDays } from './planner.js';
 import { addDays, mondayOf, today, weekDates } from '../dates.js';
 import { trainingDatesBetween, movementOn } from '../training/training-store.js';
 import { freeWeek, freeTotals, freeDay, eatenItem } from './free.js';
+import { CHEAT, REPAY, repayOn } from '../breaks.js';
+import { isCheat, vacation } from '../breaks-store.js';
 
 function trainingDates(monday) {
   return trainingDatesBetween(monday, addDays(monday, 6));
@@ -17,6 +19,13 @@ export function foodSettings() {
 export function currentTargets() {
   const p = store.get().profile;
   return p ? targets(p, today()) : null;
+}
+
+/** Doel van één dag: na een cheatday wat minder kcal (`repay`, uit de koolhydraten), nooit onder je ruststofwisseling. */
+export function dayTargets(date) {
+  const t = currentTargets(), step = Math.max(0, Math.min(REPAY, Math.floor((t.kcal - t.bmr) / 10) * 10));
+  const repay = Math.round(repayOn(date, isCheat, vacation, t.kcal, step) / 10) * 10;
+  return { ...t, kcal: t.kcal - repay, carbs: Math.max(0, t.carbs - Math.round(repay / 4)), repay };
 }
 
 function planFor(monday) {
@@ -36,6 +45,12 @@ export function ensurePlan(monday) {
   const next = movePost(plan, trainingDates(monday), weekDates(monday).filter((d) => d >= today() && !dayLog(d).eaten?.snack2));
   if (next !== plan) store.update((s) => { s.plans[monday] = next; });
   return next;
+}
+
+/** Plan zonder je vakantiedagen: wat je thuis eet, kookt en koopt. */
+export function homePlan(monday) {
+  const plan = ensurePlan(monday);
+  return plan && weekDates(monday).some(vacation) ? withoutDays(plan, vacation) : plan;
 }
 
 /**
@@ -301,8 +316,10 @@ function menuEaten(date) {
   return log.sum || (got.includes(true) ? null : freeTotals([...got, ...(log.extras || [])]));
 }
 
-/** Alles wat je die dag at, in beide modi: ingegeven eten + het weekmenu als één item (`menu: true`). */
+/** Alles wat je die dag at, in beide modi: ingegeven eten + het weekmenu als één item (`menu: true`); cheatday = de schatting, vakantie = niets. */
 export function eatenItems(date) {
+  if (vacation(date)) return [];
+  if (isCheat(date)) return [CHEAT];
   const m = menuEaten(date);
   return [...(dayLog(date).food || []), ...(m ? [{ name: 'Uit je weekmenu', menu: true, ...m }] : [])];
 }
@@ -325,19 +342,19 @@ export function archivePlans() {
 export function freeWeekOf(monday) {
   return freeWeek(currentTargets(), [...Array(7)].map((_, i) => {
     const date = addDays(monday, i);
-    return { date, items: eatenItems(date), activities: movementOn(date) };
+    return { date, t: dayTargets(date), items: eatenItems(date), activities: movementOn(date), cheat: isCheat(date), away: !!vacation(date) };
   }));
 }
 
 /**
- * Wat je die dag at (voor de weekevaluatie): { date, logged, kcal, p, budget, burn, treats }.
+ * Wat je die dag at (voor de weekevaluatie): { date, logged, kcal, p, budget, burn, treats, cheat, away (vakantie) }.
  * burn = onderhoud + extra beweging; treats enkel op dagen met zelf ingegeven eten (anders null). Hangt niet af van de
  * modus van nu: na wisselen blijft wat je in de andere modus ingaf meetellen.
  */
 export function intake(date) {
-  const t = currentTargets(), log = dayLog(date), items = eatenItems(date);
-  const day = { date, done: !!log.done, ...freeDay(t, items, movementOn(date)) };
-  const free = log.food?.length || (isFree() && !items.length);
+  const t = dayTargets(date), log = dayLog(date), items = eatenItems(date), cheat = isCheat(date);
+  const day = { date, done: !!log.done || cheat, cheat, away: !!vacation(date), ...freeDay(t, items, movementOn(date)) };
+  const free = !cheat && (log.food?.length || (isFree() && !items.length));
   return free ? day : { ...day, budget: t.kcal, treats: null };
 }
 
