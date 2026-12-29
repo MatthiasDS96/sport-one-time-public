@@ -2,7 +2,7 @@
 // afgerond: goed genoeg om een dag te plannen, geen labo-precisie.
 //
 // k = kcal, p = eiwit, c = koolhydraten, f = vet (per 100 g/ml)
-// unit: 'g' | 'ml' | 'stuk' (bij 'stuk' is pieceG het gewicht van één stuk; half = halve stuks toegestaan)
+// unit: 'g' | 'ml' | 'stuk' (bij 'stuk' is pieceG het gewicht van één stuk; half = halve stuks toegestaan, whole = enkel hele stuks)
 // count: [enkelvoud, meervoud] = gerecht eet je per stuk (wraps): bij het afvinken kies je hoeveel stuks
 // cat: winkelafdeling voor de boodschappenlijst; pantry: staat meestal in de kast (aparte lijst)
 // months: enkel in de winkel (seizoen) in deze maanden → recepten ermee worden enkel dan voorgesteld
@@ -23,6 +23,8 @@ export const CATEGORIES = [
   ['kruiden', 'Kruiden, olie & voorraad'],
 ];
 
+const PASTA_TIP = 'Altijd droog gewogen. Tagliatelle of fettuccine in nestjes: tel het aantal in het pak (375 g met 10 nestjes = ± 37 g per stuk, dus 100 g is 2 à 3 nestjes). Verse pasta uit de koeling: neem ± 130 g in plaats van 100 g.';
+
 export const FOODS = {
   // ---------- vlees & vis ----------
   kipfilet:        { n: 'kipfilet', k: 110, p: 23, c: 0, f: 1.5, unit: 'g', cat: 'vlees', pc: ['filet', 'filets', 150] },
@@ -41,13 +43,13 @@ export const FOODS = {
   kipbeleg:        { n: 'kipfilet (beleg)', k: 105, p: 20, c: 1.5, f: 2, unit: 'g', cat: 'vlees' },
 
   // ---------- zuivel & eieren ----------
-  ei:              { n: 'ei', k: 143, p: 12.6, c: 0.7, f: 9.5, unit: 'stuk', pieceG: 60, cat: 'zuivel' },
+  ei:              { n: 'ei', k: 143, p: 12.6, c: 0.7, f: 9.5, unit: 'stuk', pieceG: 60, whole: true, cat: 'zuivel' },
   melk:            { n: 'halfvolle melk', k: 46, p: 3.4, c: 4.8, f: 1.6, unit: 'ml', cat: 'zuivel' },
   skyr:            { n: 'skyr / Griekse yoghurt 0%', k: 63, p: 11, c: 4, f: 0.2, unit: 'g', cat: 'zuivel',
     tip: 'Natuur, 0% vet, zonder suiker (bv. Arla Skyr natuur, Danone Skyr of Griekse yoghurt 0%). Geen versie met fruit of vanille: die zit vol suiker.' },
   yoghurt:         { n: 'magere yoghurt', k: 38, p: 4.3, c: 4.4, f: 0.1, unit: 'g', cat: 'zuivel' },
   kookroom:        { n: 'lichte kookroom', k: 150, p: 3, c: 4, f: 13, unit: 'ml', cat: 'zuivel',
-    tip: 'Kleinste brikje (20 cl) volstaat. Te weinig? Gewoon minder gebruiken of weglaten, of aanvullen met een scheut melk. Overschot: 3 dagen in de koelkast of invriezen in een ijsblokjesvorm.' },
+    tip: 'Een brikje is 20 of 25 cl: goed voor 2 à 3 porties saus. Te weinig? Gewoon minder gebruiken of weglaten, of aanvullen met een scheut melk. Overschot: 3 dagen in de koelkast of invriezen in een ijsblokjesvorm.' },
   boter:           { n: 'boter', k: 740, p: 0.7, c: 0.6, f: 82, unit: 'g', cat: 'zuivel' },
   chocomelk:       { n: 'chocomelk (halfvol)', k: 65, p: 3.5, c: 10, f: 1.5, unit: 'ml', cat: 'zuivel',
     tip: 'Kant-en-klare halfvolle chocomelk uit de koeling of in brik (bv. Cécémel of huismerk). Geen donkere chocolade of warme chocolademelk met room. Zelf maken mag ook: 300 ml halfvolle melk + 2 volle koffielepels cacaopoeder zoals Nesquik.' },
@@ -66,8 +68,8 @@ export const FOODS = {
 
   // ---------- pasta, rijst & wereldkeuken ----------
   rijst:           { n: 'basmatirijst (droog)', k: 355, p: 8, c: 78, f: 0.6, unit: 'g', cat: 'droog' },
-  pasta:           { n: 'volkoren pasta (droog)', k: 350, p: 13, c: 65, f: 2.5, unit: 'g', cat: 'droog' },
-  pastawit:        { n: 'gewone pasta (droog)', k: 355, p: 12, c: 71, f: 1.5, unit: 'g', cat: 'droog' },
+  pasta:           { n: 'volkoren pasta (droog)', k: 350, p: 13, c: 65, f: 2.5, unit: 'g', cat: 'droog', tip: PASTA_TIP },
+  pastawit:        { n: 'gewone pasta (droog)', k: 355, p: 12, c: 71, f: 1.5, unit: 'g', cat: 'droog', tip: PASTA_TIP },
   risottorijst:    { n: 'risottorijst (arborio)', k: 350, p: 7, c: 78, f: 0.6, unit: 'g', cat: 'droog' },
   rijstnoedels:    { n: 'rijstnoedels (droog)', k: 360, p: 6, c: 80, f: 0.6, unit: 'g', cat: 'droog' },
   gnocchi:         { n: 'gnocchi (koeling)', k: 150, p: 3.5, c: 32, f: 0.4, unit: 'g', cat: 'droog',
@@ -87,6 +89,8 @@ export const FOODS = {
   passata:         { n: 'tomatenpassata', k: 30, p: 1.4, c: 5, f: 0.2, unit: 'g', cat: 'conserven' },
   mosterd:         { n: 'mosterd', k: 100, p: 6, c: 4, f: 6, unit: 'g', cat: 'conserven', pantry: true },
   bouillon:        { n: 'bouillonblokje', k: 250, p: 10, c: 20, f: 15, unit: 'stuk', pieceG: 10, cat: 'conserven', pantry: true },
+  citroensap:      { n: 'citroensap (flesje)', k: 25, p: 0.4, c: 7, f: 0, unit: 'ml', cat: 'conserven', pantry: true,
+    tip: 'Klein flesje citroensap: blijft open maanden goed in de koelkast, dus geen hele citroen kopen voor een scheutje. Een beetje azijn kan ook, of laat het weg.' },
   honing:          { n: 'honing', k: 304, p: 0.3, c: 82, f: 0, unit: 'g', cat: 'conserven', pantry: true },
   pindakaas:       { n: 'pindakaas (100% pinda)', k: 600, p: 25, c: 16, f: 50, unit: 'g', cat: 'conserven' },
   maizena:         { n: 'maizena', k: 380, p: 0.3, c: 91, f: 0.1, unit: 'g', cat: 'kruiden', pantry: true },
@@ -107,7 +111,6 @@ export const FOODS = {
   champignons:     { n: 'champignons', k: 22, p: 3.1, c: 1.6, f: 0.3, unit: 'g', cat: 'groenten', pc: ['champignon', 'champignons', 20] },
   aardappel:       { n: 'aardappelen (vastkokend)', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten', pc: ['aardappel', 'aardappelen', 150] },
   krieltjes:       { n: 'krieltjes', k: 77, p: 2, c: 17, f: 0.1, unit: 'g', cat: 'groenten', pc: ['krieltje', 'krieltjes', 30] },
-  citroen:         { n: 'citroen', k: 29, p: 1, c: 9, f: 0.3, unit: 'stuk', pieceG: 100, half: true, cat: 'groenten' },
   lenteui:         { n: 'lente-ui', k: 32, p: 1.8, c: 7, f: 0.2, unit: 'g', cat: 'groenten' },
   banaan:          { n: 'banaan', k: 89, p: 1.1, c: 23, f: 0.3, unit: 'stuk', pieceG: 120, half: true, cat: 'groenten' },
   appel:           { n: 'appel', k: 52, p: 0.3, c: 14, f: 0.2, unit: 'stuk', pieceG: 150, cat: 'groenten' },

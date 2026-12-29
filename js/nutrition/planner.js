@@ -37,7 +37,7 @@ export const DEFAULT_FOOD_SETTINGS = {
 
 const PLURAL = {
   ei: 'eieren', banaan: 'bananen', appel: 'appels', wrap: 'tortillawraps (large)', rijstwafel: 'rijstwafels',
-  citroen: 'citroenen', bouillon: 'bouillonblokjes', pudding: 'proteïnepuddings', eiwitreep: 'proteïnerepen', mandarijn: 'mandarijnen',
+  bouillon: 'bouillonblokjes', pudding: 'proteïnepuddings', eiwitreep: 'proteïnerepen', mandarijn: 'mandarijnen',
 };
 
 export const recipeById = (id) => RECIPES.find((r) => r.id === id);
@@ -54,10 +54,10 @@ const outside = (e) => e.office || e.free || e.family;
 export function roundAmount(food, x) {
   if (food.free || x <= 0) return 0;
   if (food.unit === 'stuk') {
-    const step = food.half ? 0.5 : (x < 1 ? 0.25 : 1);
+    const step = food.half ? 0.5 : (x < 1 && !food.whole ? 0.25 : 1);
     return Math.max(step, Math.round(x / step) * step);
   }
-  if (x <= 20) return Math.max(1, Math.round(x));
+  if (x <= 10) return Math.max(1, Math.round(x));
   if (x <= 100) return Math.round(x / 5) * 5;
   return Math.round(x / 10) * 10;
 }
@@ -85,14 +85,14 @@ function roundMacros(m) {
  * Ingrediënten van een recept voor `portions` porties, elke portie geschaald met `factor`.
  * Elke portie wordt apart afgerond (zo klopt wat je afweegt met wat er geteld wordt).
  * `recipe.exact` = { foodId: hoeveelheid per portie } die je zelf ingaf: niet geschaald of afgerond.
- * `orig` = het ingrediënt uit het oorspronkelijke recept (anders dan `id` als het vervangen is).
+ * `off` = weggelaten (hoeveelheid 0, zie `applySwaps`); `orig` = het ingrediënt uit het oorspronkelijke recept (anders dan `id` als het vervangen is).
  */
 export function scaledIngredients(recipe, factor = 1, portions = 1) {
   return recipe.ingredients.map(([id, base], i) => {
     const food = FOODS[id];
     if (!food) throw new Error(`Onbekend ingrediënt '${id}' in ${recipe.id}`);
     const perPortion = recipe.exact?.[id] ?? roundAmount(food, base * (recipe.fixed?.includes(id) ? 1 : factor));
-    return { id, food, amount: perPortion * portions, perPortion, orig: recipe.base?.[i]?.[0] ?? id };
+    return { id, food, amount: perPortion * portions, perPortion, orig: recipe.base?.[i]?.[0] ?? id, off: !base && !food.free };
   });
 }
 
@@ -108,12 +108,13 @@ export function swapAmount(from, to, amount) {
 /** Waarmee je een ingrediënt kan vervangen: eerst de beste voorstellen, dan de rest van de groep. */
 export const swapOptions = (id) => [...new Set([...(SWAP_BEST[id] || []), ...(swapGroup(id)?.ids || [])])].filter((x) => x !== id && FOODS[x]);
 
-/** Vervangingen gelden overal (weekmenu, boodschappen, kcal): swaps = { receptId: { origineel: vervanging } }. */
+export const OMIT = '-'; // weggelaten: hoeveelheid 0, de plaats in de lijst blijft
+/** Vervangingen gelden overal (weekmenu, boodschappen, kcal): swaps = { receptId: { origineel: vervanging of OMIT } }. */
 export function applySwaps(swaps = {}) {
   for (const r of RECIPES) {
     r.base ??= r.ingredients;
     const sw = swaps[r.id] || {};
-    r.ingredients = r.base.map(([id, a]) => (FOODS[sw[id]] ? [sw[id], swapAmount(id, sw[id], a)] : [id, a]));
+    r.ingredients = r.base.map(([id, a]) => (sw[id] === OMIT ? [id, 0] : FOODS[sw[id]] ? [sw[id], swapAmount(id, sw[id], a)] : [id, a]));
   }
 }
 
@@ -132,7 +133,7 @@ export const recipeFoods = () => RECIPES.map((r) => {
 
 /** Gerecht dat je per stuk eet (wraps): { id, n: stuks per portie, one, many, kcal: kcal van één stuk } of null. */
 export function piecesOf(recipe, factor = 1) {
-  const ing = scaledIngredients(recipe, factor).find((i) => i.food.count);
+  const ing = scaledIngredients(recipe, factor).find((i) => i.food.count && !i.off);
   if (!ing) return null;
   const [one, many] = ing.food.count;
   return { id: ing.id, n: ing.perPortion, one, many, kcal: Math.round(addMacros(emptyMacros(), ing.food, 1).kcal) };
@@ -221,7 +222,7 @@ const prepMinutes = (recipes) =>
   Math.max(recipes.reduce((s, r) => s + r.minutes, 0), ...recipes.map((r) => r.totalMinutes ?? r.minutes));
 
 /** Te kopen ingrediënten (geen voorraadkast, niet 'naar smaak'). */
-const buyIds = (r) => r.ingredients.map(([id]) => id).filter((id) => !FOODS[id].pantry && !FOODS[id].free);
+const buyIds = (r) => r.ingredients.filter(([, a]) => a).map(([id]) => id).filter((id) => !FOODS[id].pantry && !FOODS[id].free);
 
 /** Richtprijs van één portie (Delhaize), om goedkope recepten te verkiezen. */
 const portionCost = (r) => r.ingredients.reduce((s, [id, a]) => {
@@ -267,7 +268,7 @@ function inSeason(recipe, iso) {
 export function available(settings, iso) {
   const excluded = new Set(settings.excluded || []), notEat = new Set(settings.notEat || []);
   const all = RECIPES.filter((r) => inSeason(r, iso));
-  const ok = all.filter((r) => !excluded.has(r.id) && !r.ingredients.some(([id]) => notEat.has(id)));
+  const ok = all.filter((r) => !excluded.has(r.id) && !r.ingredients.some(([id, a]) => a && notEat.has(id)));
   return all.filter((r) => ok.includes(r) || !ok.some((x) => x.type === r.type));
 }
 
@@ -287,7 +288,7 @@ function prepRanges(prep) {
 }
 
 /** Verhoog als de regels van de planner veranderen: bestaande weekmenu's worden dan opnieuw gemaakt. */
-export const PLAN_VERSION = 4;
+export const PLAN_VERSION = 5;
 
 /**
  * Maakt een weekplan.
@@ -634,7 +635,7 @@ export function dayTotals(plan, date, dayLog = {}) {
 // ---------------------------------------------------------------------------
 
 const addRecipe = (totals, r, factor, portions = 1) => {
-  for (const ing of scaledIngredients(r, factor, portions)) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
+  for (const ing of scaledIngredients(r, factor, portions)) if (!ing.off) totals.set(ing.id, (totals.get(ing.id) || 0) + ing.amount);
 };
 const addEntry = (totals, e) => { if (e && !outside(e)) addRecipe(totals, recipeById(e.recipe), e.factor); };
 
@@ -687,7 +688,7 @@ export function recipeShopping(entries) {
 }
 
 /** Vers (vlees, vis, groenten, brood): niet op zaterdag kopen voor vrijdag. De rest mag in één keer. */
-const LONG_FRESH = ['aardappel', 'krieltjes', 'wortel', 'citroen', 'appel'];
+const LONG_FRESH = ['aardappel', 'krieltjes', 'wortel', 'appel'];
 const isFresh = (id) => id === 'brood' || (['vlees', 'groenten'].includes(FOODS[id].cat) && !LONG_FRESH.includes(id));
 
 /**
@@ -758,7 +759,7 @@ export function prepPlan(session) {
   const uses = new Map();
   for (const it of items) {
     for (const ing of scaledIngredients(it.recipe, it.batch.factor, it.portions)) {
-      if (ing.food.pantry || ing.food.free) continue;
+      if (ing.food.pantry || ing.food.free || ing.off) continue;
       uses.set(ing.id, [...(uses.get(ing.id) || []), displayAmount(ing.id, ing.amount).qty]);
     }
   }

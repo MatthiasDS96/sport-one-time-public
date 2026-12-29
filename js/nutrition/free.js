@@ -4,10 +4,12 @@ import { addDays } from '../dates.js';
 export const MEALS = [['ontbijt', 'Ontbijt'], ['middag', 'Middag'], ['avond', 'Avond'], ['tussendoor', 'Tussendoor']];
 export const SNACK_MAX = 1; // richtlijn: hoogstens 1 snoepje (snoep, chips, koek) per dag; goede tussendoortjes (ok) tellen niet
 
-// goed tussendoortje: uit de lijst (ok), voorstel uit het weekmenu (from) of herkend aan de naam (zelf ingevuld of online gezocht); snoepwoorden gaan voor (fruitsap, appeltaart, eierkoek)
+// goed tussendoortje: uit de lijst (ok), voorstel uit het weekmenu (from) of herkend aan de naam (zelf ingevuld of online gezocht); snoepwoorden gaan voor (fruitsap, appeltaart, eierkoek); chocoladesmaak mag bij eiwitproducten (Alpro, proteïnepudding)
 const GOOD = /\b(fruit|appel|peer|peren|banaan|bananen|mandarijn|clementine|sinaas|kiwi|druif|druiven|aardbei|framboz|bessen|ananas|mango|meloen|perzik|nectarine|pruim|kers|wortel|komkommer|paprika|yoghurt|skyr|kwark|noten|amandel|ei\b|eieren|melk|rijstwafel)/;
-const BAD = /(snoep|gum|koek|taart|gebak|chips|sap\b|siroop|ijs\b|chocolade)/;
-export const isGoodSnack = (x) => { const n = norm(x.name || ''); return !!(x.ok || x.from) || (GOOD.test(n) && !BAD.test(n)); };
+const BAD = /(snoep|gum|koek|cookie|taart|gebak|cake|chips|sap\b|siroop|ijs\b)/;
+const PROTEIN = /(protein|eiwit|hipro|alpro|skyr)/;
+const proteinSnack = (n) => PROTEIN.test(n) && !BAD.test(n);
+export const isGoodSnack = (x) => { const n = norm(x.name || ''); return !!(x.ok || x.from) || proteinSnack(n) || (GOOD.test(n) && !BAD.test(n) && !/chocola/.test(n)); };
 
 /** Aantal tussendoortjes die geen goed tussendoortje zijn (snoep, chips, koeken, ...). */
 export const treats = (items = []) => items.filter((x) => x.meal === 'tussendoor' && !isGoodSnack(x)).length;
@@ -216,7 +218,7 @@ export function estimate(kind, size = 1, extras = []) {
 export const TREAT_STEPS = [0, 150, 250, 350, 500];
 const SWEET = /(snoep|gum|koek|taart|gebak|cake|frangipane|chips|cola|frisdrank|limonade|siroop|ijs\b|chocolade|praline)/;
 /** Snoep of frisdrank (geen goed tussendoortje, geen ontbijtgranola of chocomelk). */
-export const isTreat = (x) => { const n = norm(x.name || ''); return !x.ok && !x.from && SWEET.test(n) && !/granola|chocomelk|zero|light/.test(n); };
+export const isTreat = (x) => { const n = norm(x.name || ''); return !x.ok && !x.from && SWEET.test(n) && !proteinSnack(n) && !/granola|chocomelk|zero|light/.test(n); };
 export const treatKcal = (items = []) => items.filter(isTreat).reduce((s, x) => s + (x.kcal || 0), 0);
 /** Na 2 weken op hetzelfde niveau: het volgende (lagere) niveau voorstellen, anders null. Niet lager dan 150 (niet alles in één keer). */
 export function treatNudge(treat, since, today) {

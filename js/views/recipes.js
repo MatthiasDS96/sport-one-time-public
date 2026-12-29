@@ -2,7 +2,7 @@ import { h, icon, chip, nl, kcalP, kindArt, KIND_ICONS, toast, backHead, macroTi
 import * as store from '../store.js';
 import { FOODS } from '../data/foods.js';
 import { RECIPES } from '../data/recipes.js';
-import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan, swapOptions, swapAmount } from '../nutrition/planner.js';
+import { recipeById, recipeMacros, scaledIngredients, displayAmount, prepSessions, prepPlan, swapOptions, swapAmount, OMIT } from '../nutrition/planner.js';
 import * as fs from '../nutrition/food-store.js';
 import { matchFoods } from '../nutrition/free.js';
 import { row } from './today.js';
@@ -38,7 +38,7 @@ export function renderRecipes(rerender) {
   const picked = fs.cookList().ids;
   const line = (r) => {
     const m = recipeMacros(r), on = picked.includes(r.id);
-    const off = excluded.includes(r.id), skip = !off && r.ingredients.find(([id]) => notEat.includes(id));
+    const off = excluded.includes(r.id), skip = !off && r.ingredients.find(([id, a]) => a && notEat.includes(id));
     return row({ name: r.name, check: kindArt(kindOf(r)), target: recipeLink(r.id), done: off || skip,
       meta: [`${kcalP(m)}${r.minutes ? ` · ${r.totalMinutes || r.minutes} min` : ''}`,
         off || skip ? h('div', { class: 'warn' }, off ? 'Wordt niet voorgesteld' : `Met ${FOODS[skip[0]].n}: eet je niet`) : null],
@@ -78,7 +78,7 @@ function pcHint(food, amount) {
   return n >= 0.5 ? `± ${nl(n, n % 1 ? 1 : 0)} ${n > 1 ? food.pc[1] : food.pc[0]}` : null;
 }
 
-/** Onderblad bij een ingrediënt: zelf de hoeveelheid ingeven (gram of stuks) en/of vervangen door iets anders. */
+/** Onderblad bij een ingrediënt: zelf de hoeveelheid ingeven (gram of stuks), weglaten of vervangen door iets anders. */
 function ingredientSheet(r, ing, i, factor, portions, done) {
   const { food } = ing;
   const units = [food.unit !== 'stuk' && ['g', food.unit === 'ml' ? 'ml' : 'gram'],
@@ -116,6 +116,7 @@ function ingredientSheet(r, ing, i, factor, portions, done) {
       finish();
     }),
     custom ? h('button', { class: 'btn ghost wide', onclick: () => { fs.setAmount(r.id, ing.id, null); finish(); } }, 'Terug naar de hoeveelheid van het recept') : null,
+    h('button', { class: 'btn ghost wide', onclick: () => { fs.setSwap(r.id, ing.orig, ing.id, OMIT); finish(`${food.n} weggelaten`); } }, 'Weglaten uit dit recept'),
     opts.length ? [h('h3', {}, ing.orig !== ing.id ? `Vervangt ${FOODS[ing.orig].n}` : 'Vervangen door'), choices(best.map(option)),
       opts.length > best.length ? h('details', { class: 'more' }, h('summary', {}, 'Meer keuze'), choices(opts.slice(best.length).map(option))) : null] : null));
 }
@@ -128,12 +129,15 @@ export function renderRecipe(rerender, id, query) {
   const off = excludedIds().includes(r.id);
   const picked = fs.cookList().ids.includes(r.id);
   const mine = fs.withAmounts(r), custom = mine !== r;
+  const omitted = scaledIngredients(r).filter((i) => i.off).map((i) => i.food.n);
 
   const ingWrap = h('div');
   const portionLabel = h('b', {});
   const draw = () => {
     portionLabel.textContent = `${portions} ${portions === 1 ? 'portie' : 'porties'}`;
     ingWrap.replaceChildren(h('ul', { class: 'ingredients' }, scaledIngredients(mine, factor, portions).map((ing, i) => {
+      if (ing.off) return h('li', {}, h('button', { class: 'ing-btn off', onclick: () => { fs.setSwap(r.id, ing.id, ing.id, null); rerender(); } },
+        h('span', { class: 'qty' }, 'weggelaten'), h('span', { class: 'ing-name' }, ing.food.n), h('span', { class: 'small accent' }, 'Terugzetten')));
       const d = displayAmount(ing.id, ing.amount);
       const tip = FOODS[ing.id].tip;
       const own = mine.exact?.[ing.id] != null;
@@ -164,10 +168,11 @@ export function renderRecipe(rerender, id, query) {
     h('div', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, 'Ingrediënten'),
         stepper(portionLabel, (d) => setPortions(portions + d))),
-      h('p', { class: 'small muted' }, 'Tik op een ingrediënt om zelf de hoeveelheid in te geven of het te vervangen.'),
+      h('p', { class: 'small muted' }, 'Tik op een ingrediënt om zelf de hoeveelheid in te geven, het weg te laten of te vervangen.'),
       ingWrap,
       custom ? h('button', { class: 'btn ghost wide', onclick: () => { fs.resetAmounts(r.id); rerender(); } }, 'Hoeveelheden van het recept terugzetten') : null),
     h('div', { class: 'card' }, h('h2', {}, 'Bereiding'),
+      omitted.length ? h('p', { class: 'small accent' }, `Weggelaten: ${omitted.join(', ')}. Sla dat over in de stappen.`) : null,
       h('p', { class: 'small muted' }, 'Stand = je inductievuur: 1 is het laagst, 14 het hoogst.'),
       h('ol', { class: 'steps' }, r.steps.map((s) => h('li', {}, stepText(s))))),
     r.tip ? h('div', { class: 'card tip' }, h('b', {}, 'Tip '), r.tip) : null,

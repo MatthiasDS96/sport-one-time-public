@@ -11,7 +11,7 @@
 // boiledEggs: hardgekookte eieren, die worden mee gekookt bij de meal prep
 // phases: fase per stap voor de meal-prepwerkwijze (O oven/airfryer, W water, S snijden, B bakken, P pan, A afwerken)
 // favorite: vaste keuze als ontbijt op dagen zonder kantoor (boterhammen enkel op kantoordagen)
-// optional: mag minder of weg (bv. room als je niet de juiste hoeveelheid hebt); airfryer: gemaakt in de airfryer
+// optional: mag minder of weg (room, citroensap); airfryer: gemaakt in de airfryer
 // orAirfryer: pan met olie of airfryer zonder olie; kiezen bij het afvinken (olie telt dan niet mee)
 // months: enkel voorstellen in deze maanden (seizoen); ook ingrediënten kunnen months hebben (foods.js)
 // heavy: kan maagzuur uitlokken (tomaat, pikant, room/vettig): bij "gevoelige maag" minder vaak; stomachTip: mildere aanpak
@@ -154,7 +154,7 @@ export const RECIPES = [
     id: 'pasta-bolognese', name: 'Pasta bolognese vol groenten', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: neem wat minder passata en meer geraspte wortel (zachter), mager gehakt en laat de saus lang genoeg pruttelen.',
     minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
-    ingredients: [['rundgehakt', 125], ['pasta', 80], ['passata', 150], ['wortel', 60], ['courgette', 80],
+    ingredients: [['rundgehakt', 125], ['pasta', 100], ['passata', 200], ['wortel', 60], ['courgette', 80],
       ['champignons', 60], ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
       'Schil de wortel en rasp hem fijn. Snijd de courgette in kleine blokjes van ½ cm en de champignons in dunne plakjes en daarna fijn.',
@@ -169,14 +169,14 @@ export const RECIPES = [
     id: 'kip-curry', name: 'Kippencurry met bloemkool en erwtjes', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: neem de helft van de currypasta (gele is het mildst) of vervang ze door een theelepel kerrie.',
     minutes: 30, mealprep: true, phases: 'WSBBPPA', keeps: 4, freezes: true,
-    ingredients: [['kipfilet', 150], ['rijst', 70], ['bloemkool', 150], ['erwten', 60], ['kokosmelk', 80],
+    ingredients: [['kipfilet', 150], ['rijst', 75], ['bloemkool', 150], ['erwten', 60], ['kokosmelk', 125],
       ['currypasta', 15], ['olie', 5]],
     steps: [
       RIJST,
       'Snijd de kipfilet in blokjes van 2 cm en de bloemkool in kleine roosjes van ± 3 cm.',
       'Verhit de olie in een pan met hoge rand op stand 8 en bak de currypasta 1 minuut al roerend tot hij geurt (niet laten aanbranden).',
       'Zet op stand 11, doe de kip erbij en bak 4 minuten tot hij rondom wit is.',
-      'Voeg de bloemkool, de kokosmelk en 50 ml water toe. Breng aan de kook, zet op stand 4 en laat 10 minuten sudderen met het deksel op de pan.',
+      'Voeg de bloemkool, de kokosmelk en een scheutje water toe. Breng aan de kook, zet op stand 4 en laat 10 minuten sudderen met het deksel op de pan.',
       'Doe de erwtjes erbij (diepvries mag zo de pan in) en laat nog 3 minuten garen zonder deksel.',
       'Proef, voeg eventueel wat zout toe en verdeel met de rijst over de doosjes.',
     ],
@@ -185,7 +185,7 @@ export const RECIPES = [
     id: 'balletjes-tomatensaus', name: 'Kipballetjes in tomatensaus met pasta', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: meng een scheutje kookroom of wat geraspte wortel door de saus, dat maakt de tomaat zachter.',
     minutes: 35, mealprep: true, phases: 'SBPPW', keeps: 4, freezes: true,
-    ingredients: [['kipgehakt', 150], ['pasta', 80], ['passata', 200], ['courgette', 100],
+    ingredients: [['kipgehakt', 150], ['pasta', 100], ['passata', 200], ['courgette', 100],
       ['olie', 5], ['oregano', 0], ['peperzout', 0]],
     steps: [
       'Kruid het gehakt met peper, zout en Italiaanse kruiden, kneed kort en draai er met natte handen balletjes van ± 3 cm van (± 6 per portie). Snijd de courgette in blokjes van 1 cm.',
@@ -199,7 +199,7 @@ export const RECIPES = [
     id: 'hachis-parmentier', name: 'Hachis parmentier met bloemkoolpuree', type: 'hoofd',
     minutes: 45, mealprep: true, phases: 'WSBPAAO', keeps: 4, freezes: true,
     ingredients: [['rundgehakt', 130], ['aardappel', 250], ['bloemkool', 150], ['wortel', 80],
-      ['melk', 50], ['passata', 50], ['olie', 5], ['nootmuskaat', 0], ['peperzout', 0]],
+      ['melk', 50], ['passata', 100], ['olie', 5], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Schil de aardappelen en snijd ze in stukken van 4 cm; snijd de bloemkool in roosjes. Zet ze onder in koud water met een snuifje zout, breng aan de kook (stand 14) en kook 20 minuten op stand 8 tot een mes er makkelijk door gaat.',
       'Schil de wortel en snijd hem in heel kleine blokjes van ½ cm, of rasp hem grof.',
@@ -214,7 +214,7 @@ export const RECIPES = [
   {
     id: 'wok-varken-noedels', name: 'Wok met varkensreepjes en noedels', type: 'hoofd',
     minutes: 25, mealprep: true, phases: 'WSBPA', keeps: 3,
-    ingredients: [['varkensreepjes', 150], ['mie', 70], ['courgette', 100], ['wortel', 80], ['champignons', 80],
+    ingredients: [['varkensreepjes', 150], ['mie', 80], ['courgette', 100], ['wortel', 80], ['champignons', 80],
       ['sojasaus', 20], ['olie', 7]],
     steps: [
       'Breng een pot water aan de kook (stand 14). Kook de noedels 3–4 minuten (zie verpakking), spoel ze af onder koud water en laat uitlekken.',
@@ -227,7 +227,7 @@ export const RECIPES = [
   {
     id: 'nasi-goreng', name: 'Milde nasi goreng met varkensreepjes en ei', type: 'hoofd',
     minutes: 25, mealprep: true, phases: 'WSBPA', keeps: 3,
-    ingredients: [['varkensreepjes', 130], ['rijst', 70], ['ei', 1], ['wortel', 80], ['erwten', 60],
+    ingredients: [['varkensreepjes', 130], ['rijst', 75], ['ei', 1], ['wortel', 80], ['erwten', 60],
       ['sojasaus', 15], ['kerrie', 0], ['olie', 7]],
     steps: [
       `${RIJST} Spreid hem uit op een bord en laat uitdampen (rijst van de dag ervoor is nog beter).`,
@@ -241,7 +241,7 @@ export const RECIPES = [
   {
     id: 'burrito-bowl', name: 'Milde burritobowl met rijst, bonen en maïs', type: 'hoofd',
     minutes: 25, mealprep: true, phases: 'WSBPA', keeps: 3, office: true,
-    ingredients: [['varkensreepjes', 120], ['rijst', 65], ['kidneybonen', 70], ['mais', 50], ['komkommer', 60],
+    ingredients: [['varkensreepjes', 120], ['rijst', 70], ['kidneybonen', 70], ['mais', 50], ['komkommer', 60],
       ['yoghurt', 50], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       RIJST,
@@ -287,7 +287,7 @@ export const RECIPES = [
     heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 20, totalMinutes: 45, mealprep: true, phases: 'OOWSBPAA', keeps: 4,
     optional: ['kookroom'],
-    ingredients: [['kipfilet', 150], ['butternut', 250], ['champignons', 60], ['kookroom', 40], ['broccoli', 100],
+    ingredients: [['kipfilet', 150], ['butternut', 250], ['champignons', 60], ['kookroom', 60], ['broccoli', 100],
       ['rijst', 60], ['olie', 5], ['peperzout', 0], ['nootmuskaat', 0]],
     steps: [
       'Verwarm de oven op 200 °C. Halveer de butternut in de lengte, schep de pitten eruit met een lepel en snijd hem met schil in halve manen van 2–3 cm dik.',
@@ -319,7 +319,7 @@ export const RECIPES = [
     heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 25, mealprep: true, phases: 'SWBPPA', keeps: 3,
     optional: ['kookroom'],
-    ingredients: [['kipfilet', 140], ['pasta', 80], ['champignons', 120], ['kookroom', 60], ['broccoli', 100],
+    ingredients: [['kipfilet', 130], ['pasta', 100], ['champignons', 100], ['kookroom', 70], ['broccoli', 100],
       ['olie', 5], ['peperzout', 0]],
     steps: [
       'Snijd de kipfilet in reepjes van 1 cm, de champignons in plakjes van ½ cm en de broccoli in kleine roosjes.',
@@ -334,7 +334,7 @@ export const RECIPES = [
     id: 'chili-con-carne', name: 'Chili con carne met rijst', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: gewoon (zoet) paprikapoeder, geen chili of cayenne; mager gehakt.',
     minutes: 30, mealprep: true, phases: 'WSBPA', keeps: 4, freezes: true,
-    ingredients: [['rundgehakt', 120], ['rijst', 65], ['kidneybonen', 80], ['mais', 50], ['passata', 150],
+    ingredients: [['rundgehakt', 120], ['rijst', 70], ['kidneybonen', 80], ['mais', 50], ['passata', 150],
       ['wortel', 60], ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       RIJST,
@@ -363,7 +363,7 @@ export const RECIPES = [
     id: 'kip-cashew', name: 'Kip cashew met paprika, broccoli en rijst', type: 'hoofd',
     minutes: 30, mealprep: true, phases: 'SWSBBPPA', keeps: 3, office: true,
     source: 'https://www.ah.be/allerhande/recept/R-R1196979/kip-cashew',
-    ingredients: [['kipfilet', 140], ['rijst', 65], ['paprika', 120], ['broccoli', 100], ['cashew', 15], ['sojasaus', 15],
+    ingredients: [['kipfilet', 140], ['rijst', 75], ['paprika', 120], ['broccoli', 100], ['cashew', 15], ['sojasaus', 15],
       ['honing', 8], ['maizena', 5], ['olie', 5]],
     steps: [
       'Snijd de kipfilet in blokjes van 2 cm. Halveer de paprika, verwijder de zaadjes en witte zaadlijsten en snijd hem in stukjes van 2 cm. Snijd de broccoli in kleine roosjes.',
@@ -381,7 +381,7 @@ export const RECIPES = [
     id: 'bulgogi-bowl', name: 'Koreaanse bulgogi-bowl met rund en rijst', type: 'hoofd',
     minutes: 30, mealprep: true, phases: 'SSWSBA', keeps: 3, office: true,
     source: 'https://www.ah.be/allerhande/recept/R-R1200448/bulgogi',
-    ingredients: [['biefstuk', 140], ['rijst', 70], ['wortel', 80], ['komkommer', 80], ['appel', 0.25], ['sojasaus', 20],
+    ingredients: [['biefstuk', 140], ['rijst', 75], ['wortel', 80], ['komkommer', 80], ['appel', 0.25], ['sojasaus', 20],
       ['honing', 10], ['sesam', 4], ['olie', 5]],
     steps: [
       'Leg de biefstuk 15 minuten in de diepvries (dan snijd je hem makkelijker) en snijd hem tegen de draad in flinterdunne reepjes van 2–3 mm.',
@@ -399,7 +399,7 @@ export const RECIPES = [
     optional: ['kookroom'],
     source: 'https://www.ah.nl/allerhande/recept/R-R1199360/risotto-met-kip-en-paddenstoelen-van-hugo-kennis',
     ingredients: [['risottorijst', 75], ['kipfilet', 130], ['champignons', 150], ['erwten', 50], ['bouillon', 0.5],
-      ['kookroom', 20], ['olie', 5], ['peperzout', 0]],
+      ['kookroom', 30], ['olie', 5], ['peperzout', 0]],
     steps: [
       'Snijd de kipfilet in blokjes van 2 cm en de champignons in plakjes. Los de bouillon op in heet water (250 ml per portie) en hou warm in een pannetje op stand 3.',
       'Verhit de olie in een brede pan op stand 11. Bak de kip 5 minuten goudbruin en haal hem eruit.',
@@ -444,9 +444,9 @@ export const RECIPES = [
   {
     id: 'kabeljauw-spinazie', name: 'Kabeljauw uit de oven met spinazie en krieltjes', type: 'hoofd',
     minutes: 30, fresh: true,
-    optional: ['kookroom'],
-    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroen', 0.5],
-      ['mosterd', 10], ['kookroom', 30], ['nootmuskaat', 0], ['peperzout', 0]],
+    optional: ['kookroom', 'citroensap'],
+    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroensap', 10],
+      ['mosterd', 10], ['kookroom', 50], ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Verwarm de oven voor op 200 °C. Was de krieltjes, halveer ze in de lengte, meng met de helft van de olie, peper en zout en rooster 25 minuten op een bakplaat.',
       'Dep de kabeljauw droog en leg hem in een ovenschaaltje. Besprenkel met citroensap en de rest van de olie, kruid en schuif hem de laatste 12 minuten bij de krieltjes in de oven.',
@@ -459,8 +459,8 @@ export const RECIPES = [
     id: 'pasta-scampi', name: 'Pasta met scampi en courgette in roomsaus', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 20, fresh: true,
-    optional: ['kookroom'],
-    ingredients: [['scampi', 180], ['pasta', 80], ['courgette', 150], ['kookroom', 50], ['citroen', 0.25],
+    optional: ['kookroom', 'citroensap'],
+    ingredients: [['scampi', 180], ['pasta', 100], ['courgette', 150], ['kookroom', 80], ['citroensap', 5],
       ['olie', 5], ['paprikapoeder', 0], ['peperzout', 0]],
     steps: [
       'Ontdooi de scampi 10 minuten in een kom koud water en dep ze droog. Halveer de courgette in de lengte en snijd hem in halve maantjes van 1 cm.',
@@ -474,7 +474,7 @@ export const RECIPES = [
   {
     id: 'scampi-wok', name: 'Scampi-wok met rijst en groenten', type: 'hoofd',
     minutes: 20, fresh: true,
-    ingredients: [['scampi', 180], ['rijst', 70], ['broccoli', 150], ['wortel', 80], ['sojasaus', 15],
+    ingredients: [['scampi', 180], ['rijst', 75], ['broccoli', 150], ['wortel', 80], ['sojasaus', 15],
       ['honing', 5], ['olie', 7], ['sesam', 3]],
     steps: [
       RIJST,
@@ -486,9 +486,10 @@ export const RECIPES = [
   },
   {
     id: 'varkenshaas-champignons', name: 'Varkenshaasje met champignonsaus en wortelen', type: 'hoofd',
+    heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 30, fresh: true,
     optional: ['kookroom'],
-    ingredients: [['varkenshaas', 160], ['champignons', 150], ['kookroom', 50], ['aardappel', 250], ['wortel', 120],
+    ingredients: [['varkenshaas', 160], ['champignons', 150], ['kookroom', 80], ['aardappel', 250], ['wortel', 120],
       ['olie', 5], ['peperzout', 0]],
     steps: [
       'Schil de aardappelen en snijd ze in gelijke stukken van 4 cm. Schil de wortelen en snijd ze in schuine schijven van 1 cm. Snijd de champignons in plakjes.',
@@ -531,12 +532,13 @@ export const RECIPES = [
     id: 'pad-thai', name: 'Milde pad thai met kip en ei', type: 'hoofd',
     minutes: 25, fresh: true,
     source: 'https://www.ah.be/allerhande/recept/R-R1185801/snelle-pad-thai-met-kip',
-    ingredients: [['rijstnoedels', 65], ['kipfilet', 130], ['ei', 1], ['tauge', 80], ['wortel', 60], ['cashew', 10],
-      ['sojasaus', 15], ['honing', 8], ['citroen', 0.25], ['olie', 5]],
+    optional: ['citroensap'],
+    ingredients: [['rijstnoedels', 75], ['kipfilet', 130], ['ei', 1], ['tauge', 80], ['wortel', 60], ['cashew', 10],
+      ['sojasaus', 15], ['honing', 8], ['citroensap', 10], ['olie', 5]],
     steps: [
       'Zet de rijstnoedels 8–10 minuten in een kom met heet water (zie verpakking) tot ze zacht zijn; giet af en spoel kort koud.',
       'Snijd de kipfilet in dunne reepjes. Schil de wortel en snijd hem in dunne reepjes (julienne). Spoel de taugé en hak de cashewnoten grof.',
-      'Meng sojasaus, honing, het sap van een kwart citroen (of limoen) en 2 el water: je pad-thaisaus.',
+      'Meng sojasaus, honing, het citroensap en 2 el water: je pad-thaisaus.',
       'Verhit de olie in een wok op stand 12 en bak de kip 3–4 minuten gaar. Schuif hem naar de rand.',
       'Breek het ei in het midden van de wok en roer 30 seconden tot roerei; meng met de kip.',
       'Doe de wortel erbij (1 minuut), dan de noedels en de saus, en schep 2 minuten om op stand 11 tot alles warm is.',
@@ -548,7 +550,7 @@ export const RECIPES = [
     id: 'oyakodon', name: 'Oyakodon: Japanse rijstbowl met kip en ei', type: 'hoofd',
     minutes: 30, fresh: true,
     source: 'https://www.justonecookbook.com/oyakodon/',
-    ingredients: [['kippendij', 150], ['ei', 2], ['rijst', 70], ['paksoi', 120], ['sojasaus', 15], ['honing', 8], ['bouillon', 0.25]],
+    ingredients: [['kippendij', 150], ['ei', 2], ['rijst', 75], ['paksoi', 120], ['sojasaus', 15], ['honing', 8], ['bouillon', 0.25]],
     steps: [
       RIJST,
       'Snijd de kippendijen in stukjes van 2–3 cm. Snijd de paksoi in de lengte in vieren; hou de witte stelen en de groene bladeren apart. Klop de eieren kort los met een vork (er mogen nog strepen wit in zitten).',
@@ -563,7 +565,7 @@ export const RECIPES = [
     id: 'gebakken-rijst-scampi', name: 'Chinese gebakken rijst met scampi en ei', type: 'hoofd',
     minutes: 25, fresh: true,
     source: 'https://www.ah.nl/allerhande/recept/R-R1196826/yang-chow-fan-chinese-gebakken-rijst',
-    ingredients: [['scampi', 150], ['rijst', 70], ['ei', 1], ['erwten', 60], ['wortel', 60], ['hambeleg', 30],
+    ingredients: [['scampi', 150], ['rijst', 75], ['ei', 1], ['erwten', 60], ['wortel', 60], ['hambeleg', 30],
       ['sojasaus', 15], ['olie', 7]],
     steps: [
       `${RIJST} Spreid hem uit op een bord en laat afkoelen (rijst van gisteren is ideaal: die plakt niet).`,
@@ -579,14 +581,15 @@ export const RECIPES = [
     id: 'kip-saltimbocca', name: 'Kip saltimbocca met krieltjes en boontjes', type: 'hoofd',
     minutes: 30, fresh: true,
     source: 'https://www.ah.be/allerhande/recept/R-R1202672/kip-saltimbocca',
+    optional: ['citroensap'],
     ingredients: [['kipfilet', 150], ['hambeleg', 30], ['salie', 0], ['krieltjes', 250], ['boontjes', 150], ['olie', 10],
-      ['citroen', 0.25], ['peperzout', 0]],
+      ['citroensap', 10], ['peperzout', 0]],
     steps: [
       'Snijd de kipfilet horizontaal door tot 2 dunne lapjes (of plet hem tussen bakpapier met een steelpan tot ± 1 cm dik). Kruid met peper.',
       'Leg op elk lapje een salieblaadje (of een snuifje gedroogde salie) en wikkel er ham rond; zet vast met een cocktailprikker.',
       'Was de krieltjes en halveer de grote. Kook ze 15 minuten in water met zout (stand 14 tot het kookt, dan stand 9). Kook de boontjes (diepvries) de laatste 6 minuten mee.',
       'Verhit de olie in een pan op stand 10. Leg de kip met de ham naar onder in de pan en bak 3 minuten tot de ham krokant is; keer om en bak nog 3–4 minuten op stand 8.',
-      'Haal de kip uit de pan. Giet het sap van een kwart citroen en 3 el water in de pan en laat 1 minuut borrelen op stand 8 terwijl je het aanbaksel losschraapt: dat is je saus.',
+      'Haal de kip uit de pan. Giet het citroensap en 3 el water in de pan en laat 1 minuut borrelen op stand 8 terwijl je het aanbaksel losschraapt: dat is je saus.',
       'Serveer de kip met de krieltjes, de boontjes en het sausje.',
     ],
     tip: 'Het origineel gebruikt rauwe ham (prosciutto) en een tomatensalade; gewone ham en boontjes zijn zachter voor je maag.',
@@ -595,16 +598,16 @@ export const RECIPES = [
     id: 'gnocchi-kip-spinazie', name: 'Gnocchi met kip en spinazie in lichte roomsaus', type: 'hoofd',
     heavy: true, stomachTip: 'Gevoelige maag: gebruik de helft van de room (aanlengen met wat bouillon of melk), dan is het minder vet.',
     minutes: 25, fresh: true,
-    optional: ['kookroom'],
+    optional: ['kookroom', 'citroensap'],
     source: 'https://www.plus.nl/recept/kip-in-wittewijnsaus-met-gnocchi-en-spinazie-r-lml00383',
-    ingredients: [['gnocchi', 200], ['kipfilet', 120], ['spinazie', 150], ['kookroom', 40], ['citroen', 0.25], ['olie', 5],
+    ingredients: [['gnocchi', 200], ['kipfilet', 120], ['spinazie', 150], ['kookroom', 80], ['citroensap', 5], ['olie', 5],
       ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Snijd de kipfilet in blokjes van 2 cm en kruid met peper en zout. Laat de diepvriesspinazie ontdooien (of 3 minuten in de microgolf) en knijp ze uit.',
       'Verhit de olie in een grote pan op stand 11 en bak de kip 5 minuten goudbruin; haal hem eruit.',
       'Bak de gnocchi 5–6 minuten op stand 9 in dezelfde pan tot ze licht goudbruin zijn (gnocchi uit de koeling mogen rechtstreeks in de pan, niet eerst koken).',
       'Zet op stand 6, doe de spinazie erbij en warm 2 minuten mee tot het vocht verdampt is.',
-      'Doe de kip terug, giet de kookroom en het sap van een kwart citroen erbij, kruid met nootmuskaat en laat 2 minuten zachtjes indikken op stand 4.',
+      'Doe de kip terug, giet de kookroom en het citroensap erbij, kruid met nootmuskaat en laat 2 minuten zachtjes indikken op stand 4.',
     ],
     tip: 'Het origineel gebruikt witte wijn, kruidenkaas en Parmezaan; hier een lichte roomsaus met citroen.',
   },
@@ -640,7 +643,8 @@ export const RECIPES = [
   {
     id: 'kabeljauw-broccoli-puree', name: 'Kabeljauw met broccoli en puree', type: 'hoofd',
     minutes: 30, fresh: true,
-    ingredients: [['kabeljauw', 180], ['aardappel', 250], ['broccoli', 150], ['melk', 40], ['boter', 10], ['citroen', 0.25],
+    optional: ['citroensap'],
+    ingredients: [['kabeljauw', 180], ['aardappel', 250], ['broccoli', 150], ['melk', 40], ['boter', 10], ['citroensap', 10],
       ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Schil de aardappelen en snijd ze in stukken van 4 cm. Snijd de broccoli in roosjes.',
@@ -666,7 +670,8 @@ export const RECIPES = [
   {
     id: 'biefstuk-sla-krieltjes', name: 'Biefstuk met sla en gebakken krieltjes', type: 'hoofd',
     minutes: 25, fresh: true,
-    ingredients: [['biefstuk', 160], ['krieltjes', 250], ['sla', 80], ['komkommer', 80], ['olie', 10], ['mosterd', 5], ['citroen', 0.25], ['peperzout', 0]],
+    optional: ['citroensap'],
+    ingredients: [['biefstuk', 160], ['krieltjes', 250], ['sla', 80], ['komkommer', 80], ['olie', 10], ['mosterd', 5], ['citroensap', 5], ['peperzout', 0]],
     steps: [
       'Halveer de krieltjes en kook ze 12 minuten in water met zout op stand 9; giet af.',
       'Bak de krieltjes in de helft van de olie 8 minuten goudbruin op stand 10.',
@@ -691,7 +696,7 @@ export const RECIPES = [
   {
     id: 'airfryer-kipballetjes', name: 'Kipballetjes uit de airfryer met rijst en honing-soja', type: 'hoofd',
     minutes: 15, totalMinutes: 25, airfryer: true, mealprep: true, phases: 'WSOPA', keeps: 4, freezes: true, office: true,
-    ingredients: [['kipgehakt', 150], ['rijst', 70], ['broccoli', 150], ['sojasaus', 15], ['honing', 10], ['olie', 3], ['sesam', 3]],
+    ingredients: [['kipgehakt', 150], ['rijst', 75], ['broccoli', 150], ['sojasaus', 15], ['honing', 10], ['olie', 3], ['sesam', 3]],
     steps: [
       RIJST,
       'Kruid het gehakt met peper en draai er met natte handen balletjes van ± 3 cm van. Bestrijk ze licht met de olie.',
@@ -715,7 +720,8 @@ export const RECIPES = [
   {
     id: 'airfryer-kabeljauw', name: 'Kabeljauw uit de airfryer met spinazie en krieltjes', type: 'hoofd',
     minutes: 15, totalMinutes: 30, airfryer: true, fresh: true,
-    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroen', 0.5], ['mosterd', 10],
+    optional: ['citroensap'],
+    ingredients: [['kabeljauw', 180], ['krieltjes', 250], ['spinazie', 200], ['olie', 10], ['citroensap', 10], ['mosterd', 10],
       ['nootmuskaat', 0], ['peperzout', 0]],
     steps: [
       'Was de krieltjes en halveer ze in de lengte. Meng met de helft van de olie en bak 15 minuten op 200 °C.',

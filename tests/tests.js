@@ -8,7 +8,7 @@ import {
   generateWeek, recipeMacros, factorFor, roundAmount, scaledIngredients, shoppingList, dayTotals,
   rescale, withoutDays,
   shoppingTrips, recipeShopping, cookDays, cookMax, officeBreakfasts, swapMeal, displayAmount, piecesOf, eatenPortion, SLOTS, recipeById, prepSessions, prepPlan, PREP_MAX_MINUTES, setFree, movePost, freeCount, FREE_KCAL, recipeIds, familyDinner, firstPart,
-  recipeFoods, applySwaps, swapAmount, swapOptions,
+  recipeFoods, applySwaps, swapAmount, swapOptions, OMIT,
 } from '../js/nutrition/planner.js';
 import { fromBelgian, mondayOf, dayIndex, addDays } from '../js/dates.js';
 import { muscleZones } from '../js/training/muscles.js';
@@ -89,7 +89,8 @@ test('afronden', () => {
   eq(roundAmount(FOODS.kipfilet, 163), 160);
   eq(roundAmount(FOODS.kipfilet, 167), 170);
   eq(roundAmount(FOODS.rijst, 77), 75);
-  eq(roundAmount(FOODS.sojasaus, 16.4), 16);
+  eq(roundAmount(FOODS.sojasaus, 16.4), 15);
+  eq(roundAmount(FOODS.ei, 0.85), 1);
   eq(roundAmount(FOODS.ei, 3.4), 3);
   eq(roundAmount(FOODS.banaan, 0.6), 0.5);
   eq(roundAmount(FOODS.peperzout, 5), 0);
@@ -148,7 +149,13 @@ test('recept aanpassen: eigen hoeveelheden en vervangen', () => {
   applySwaps({ 'pasta-bolognese': { pasta: 'pastawit' } });
   const sw = scaledIngredients(recipeById('pasta-bolognese'));
   ok(sw.some((i) => i.id === 'pastawit' && i.orig === 'pasta') && !sw.some((i) => i.id === 'pasta'), 'vervangen');
+  applySwaps({ 'pasta-scampi': { kookroom: OMIT } });
+  const cream = recipeById('pasta-scampi'), bought = (l) => [...l.groups.flatMap((g) => g.items), ...l.pantry].map((i) => i.id);
+  ok(scaledIngredients(cream).find((i) => i.id === 'kookroom').off && !recipeMacros({ ...cream, ingredients: [['kookroom', 0]] }).kcal, 'weggelaten: telt niet mee');
+  ok(!bought(recipeShopping([['pasta-scampi', 1]])).includes('kookroom'), 'weggelaten: niet kopen');
+  ok(bought(recipeShopping([['pasta-scampi', 1]])).includes('paprikapoeder'), 'naar smaak blijft');
   applySwaps({});
+  ok(bought(recipeShopping([['pasta-scampi', 1]])).includes('kookroom'), 'terugzetten na weglaten');
   ok(recipeById('pasta-bolognese').ingredients.some(([id]) => id === 'pasta'), 'terugzetten');
   for (const x of RECIPES) if (x.source) ok(/^https:\/\//.test(x.source), `${x.id}: bron`);
 });
@@ -445,7 +452,8 @@ test('vrije modus: goede tussendoortjes tellen niet als snoepen', () => {
   ok(QUICK_FOODS.find((x) => x.name === 'Chocomelk (25 cl)').ok, 'chocomelk');
   // zelf ingevuld of online gezocht: herkend aan de naam, snoepwoorden gaan voor
   for (const name of ['Appel', 'banaan', '2 Kiwi\'s', 'Griekse yoghurt', 'Hardgekookt ei', 'Handje noten']) ok(isGoodSnack({ name }), name);
-  for (const name of ['Fruitgum', 'Appeltaart', 'Fruitsap', 'Eierkoek', 'Melkchocolade', 'Chips paprika']) ok(!isGoodSnack({ name }), name);
+  for (const name of ['Fruitgum', 'Appeltaart', 'Fruitsap', 'Eierkoek', 'Melkchocolade', 'Chips paprika', 'Proteïnekoek', 'Chocolade met noten', 'Chocoladekoekje spelt']) ok(!isGoodSnack({ name }), name);
+  for (const name of ['Alpro Plant Protein Chocolat', 'Proteïnepudding chocolade']) ok(isGoodSnack({ name }) && !isTreat({ name }), name);
 });
 test('online product: rare of onvolledige gegevens worden overgeslagen', () => {
   eq(fromProduct({ product_name: 'Олія', nutriments: { 'energy-kcal_100g': 800 } }), null);

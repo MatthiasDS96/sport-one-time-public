@@ -120,6 +120,12 @@ f.onload = async () => {
     doc.querySelectorAll('#main .ing-btn')[1].click(); await sleep(350);
     await pick('volkoren pasta (droog)');
     check('recept: terug zoals het was', !ings()[0].includes('zelf') && ings()[1].includes('volkoren'), ings().slice(0, 2).join(' | '));
+    // weglaten en terugzetten
+    [...doc.querySelectorAll(".ingredients .ing-btn")][3].click(); await sleep(200);
+    await click("Weglaten uit dit recept");
+    check("recept: ingrediënt weggelaten", ings()[3].startsWith("weggelaten") && doc.getElementById("main").innerText.includes("Sla dat over"), ings()[3]);
+    [...doc.querySelectorAll(".ingredients .ing-btn")][3].click(); await sleep(200);
+    check("recept: ingrediënt terug", !ings().some((x) => x.startsWith("weggelaten")), ings()[3]);
   } catch (e) { res.push('FOUT ' + e.message); }
   const fails = res.filter((r) => r.startsWith('FOUT')).length;
   out.textContent = `${fails ? `ETEN: ${fails} FOUT` : 'ETEN OK'}\n${res.join('\n')}`;

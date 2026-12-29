@@ -249,6 +249,7 @@ h3 { margin: 0; font-size: 18px; }
 .ingredients .qty { min-width: 92px; font-weight: 700; color: var(--accent); }
 .ingredients .ing-name { flex: 1; }
 .ingredients .small-btn { margin: -8px 0; }
+.ingredients .ing-btn.off .ing-name { color: var(--muted); text-decoration: line-through; }
 .ingredients .ing-btn { flex: 1; display: flex; gap: 12px; align-items: center; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ingredients .pc { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
 .steps .heat { color: var(--accent); white-space: nowrap; }
