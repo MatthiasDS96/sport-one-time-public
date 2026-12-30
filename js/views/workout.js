@@ -156,6 +156,7 @@ function skipItem(item, reason, rerender) {
 /** Onthoudt waar je stond vóór je een stap afrondt of overslaat, zodat "Vorige stap" alles terugzet. */
 function mark() {
   countActive(run.steps[run.pos]?.sec);
+  run.clock = null;
   (run.history ||= []).push({ pos: run.pos, sets: run.sets.length, skipped: run.skipped?.length || 0 });
 }
 
@@ -170,7 +171,7 @@ function countActive(sec = 0) {
 function stepBack(rerender) {
   const p = run.history.pop();
   stopTimer();
-  Object.assign(run, { pos: p.pos, phase: 'work', interval: null, finished: false });
+  Object.assign(run, { pos: p.pos, phase: 'work', interval: null, clock: null, finished: false });
   run.sets.length = p.sets;
   if (run.skipped) run.skipped.length = p.skipped;
   saveDraft(); rerender();
@@ -225,15 +226,15 @@ function workScreen(w, step, item, rerender) {
       h('div', { class: 'wo-sets' }, [...Array(item.sets)].map((_, i) => h('div', { class: i + 1 < step.set ? 'done' : i + 1 === step.set ? 'now' : '' },
         h('b', {}, `Set ${i + 1}`), h('span', {}, setText(i + 1))))),
       h('div', { class: 'wo-stepper' },
-        h('button', { class: 'round-btn', 'aria-label': 'Minder', onclick: () => setValue(value - (timed ? 5 : 1)) }, '−'),
+        h('button', { class: 'round-btn', 'aria-label': 'Minder', onclick: () => setValue(value - 1) }, '−'),
         valueEl,
-        h('button', { class: 'round-btn', 'aria-label': 'Meer', onclick: () => setValue(value + (timed ? 5 : 1)) }, '+')),
+        h('button', { class: 'round-btn', 'aria-label': 'Meer', onclick: () => setValue(value + 1) }, '+')),
       h('div', { class: 'center muted' }, `${timed ? 'seconden' : 'herhalingen'}${ex.perSide ? ' per kant' : ''}, doel ${item.min === item.max ? item.min : `${item.min} tot ${item.max}`}`),
-      timed ? timedHelper(item.max, (v) => { setValue(v); setDone(); }, ex.perSide ? 2 : 1) : null);
+      timed ? stepClock(item, (v) => { setValue(v); setDone(); }) : null);
     main = mainBtn(`Set ${step.set} klaar`, setDone);
   } else {
     const done = () => { mark(); next(rerender, item.rest); };
-    content.push(timed ? timedHelper(item.max, done, ex.perSide ? 2 : 1) : h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'));
+    content.push(timed ? stepClock(item, done) : h('div', { class: 'center muted wo-simple' }, ex.perSide ? 'Beide kanten' : 'Rustig en gecontroleerd'));
     main = mainBtn('Volgende', done);
   }
   return shell(w, content, rerender, [helpTool(ex),
@@ -241,51 +242,58 @@ function workScreen(w, step, item, rerender) {
     tool('chevronR', 'Overslaan', () => skipSheet(item, rerender))], main);
 }
 
+/** Aftelklok van de huidige stap; de stand zit in de training, zodat ze blijft lopen als je bv. de uitleg opent. */
+function stepClock({ exercise: ex, max }, onDone) {
+  const id = `${run.pos}-${ex.code}`;
+  if (run.clock?.id !== id) run.clock = { id };
+  return timedHelper(max, onDone, ex.perSide ? 2 : 1, run.clock, saveDraft);
+}
+
 /**
  * Aftelklok voor tijdsoefeningen (plank, opwarming, stretches, bureau); start altijd zelf. Per kant: de klok per kant.
  * Tijdens het lopen: Pauze/Verder en Klaar (per kant: "Kant 1 klaar" → kant 2 klaarzetten). Klok op 0 = ook klaar.
- * Telt op de echte tijd: loopt juist verder als het scherm op slot gaat.
+ * Telt op de echte tijd: loopt juist verder als het scherm op slot gaat of je een ander scherm opent.
  * Na de laatste kant: onDone(seconden, het minst van alle kanten): het scherm gaat dan zelf naar de volgende stap.
+ * @param c stand van de klok; geef hetzelfde object opnieuw mee om verder te gaan  @param save na elke wijziging van c
  */
-export function timedHelper(seconds, onDone, sides = 1) {
-  let left = seconds, side = 1, running = false, held = seconds, until = 0;
-  const label = h('div', { class: 'ring-value' }, `${left}`);
+export function timedHelper(seconds, onDone, sides = 1, c = {}, save = () => {}) {
+  const reset = (side, held) => Object.assign(c, { left: seconds, side, held, until: 0, started: false }); // until = 0: staat stil
+  if (c.left == null) reset(1, seconds);
+  const label = h('div', { class: 'ring-value' });
   const sideEl = h('span', { class: 'muted small' });
   const btn = h('button', { class: 'btn ghost' });
-  const doneBtn = h('button', { class: 'btn ghost', hidden: true });
-  const draw = (text) => {
-    label.textContent = `${Math.max(0, left)}`;
-    sideEl.textContent = sides > 1 ? `seconden · kant ${side} van ${sides}` : 'seconden';
-    btn.textContent = text;
-    doneBtn.textContent = side < sides ? `Kant ${side} klaar` : 'Klaar';
+  const doneBtn = h('button', { class: 'btn ghost' });
+  const secondsLeft = () => Math.max(0, Math.ceil((c.until - Date.now()) / 1000));
+  const draw = () => {
+    label.textContent = `${c.left}`;
+    sideEl.textContent = sides > 1 ? `seconden · kant ${c.side} van ${sides}` : 'seconden';
+    btn.textContent = c.until ? 'Pauze' : c.started ? 'Verder' : sides > 1 ? `Start kant ${c.side}` : 'Start klok';
+    doneBtn.textContent = c.side < sides ? `Kant ${c.side} klaar` : 'Klaar';
+    doneBtn.hidden = !c.started;
   };
-  const ready = () => { doneBtn.hidden = true; draw(sides > 1 ? `Start kant ${side}` : 'Start klok'); };
   const finishSide = () => {
-    stopTimer(); running = false; beep(990, 400);
-    held = Math.min(held, seconds - Math.max(0, left));
-    left = seconds;
-    if (side < sides) { side++; ready(); return; }
-    const v = held;
-    side = 1; held = seconds; ready();
-    onDone?.(v);
+    stopTimer(); beep(990, 400);
+    const held = Math.min(c.held, seconds - c.left), last = c.side >= sides;
+    if (last) reset(1, seconds); else reset(c.side + 1, held);
+    draw(); save();
+    if (last) onDone?.(held);
   };
   const tick = () => {
-    const now = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-    if (now === left) return;
-    left = now;
-    label.textContent = `${left}`;
-    if (left > 0 && left <= 3) beep(520, 80);
-    if (left <= 0) finishSide();
+    const now = secondsLeft();
+    if (now === c.left && now > 0) return;
+    c.left = now;
+    label.textContent = `${now}`;
+    if (now > 0 && now <= 3) beep(520, 80);
+    if (now <= 0) finishSide();
   };
+  const start = () => { stopTimer(); timer = setInterval(tick, 200); };
   btn.addEventListener('click', () => {
-    if (running) { stopTimer(); running = false; draw('Verder'); return; }
-    stopTimer(); running = true; doneBtn.hidden = false;
-    until = Date.now() + left * 1000;
-    draw('Pauze');
-    timer = setInterval(tick, 200);
+    if (c.until) { stopTimer(); c.until = 0; } else { c.started = true; c.until = Date.now() + c.left * 1000; start(); }
+    draw(); save();
   });
   doneBtn.addEventListener('click', finishSide);
-  ready();
+  if (c.until) { c.left = secondsLeft(); start(); } // liep nog: verder op de echte tijd
+  draw();
   return h('div', { class: 'timed' }, h('div', { class: 'timed-clock' }, label, sideEl), h('div', { class: 'btn-row' }, btn, doneBtn));
 }
 

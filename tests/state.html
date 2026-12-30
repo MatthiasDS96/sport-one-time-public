@@ -49,6 +49,17 @@ try {
   // klok: gsm op slot
   fresh('2027-01-11', home()); ts.ensureTraining(); await go('#/training/doe/2027-01-11'); btn(/Start klok/).click(); NOW += 200000; await wait(500);
   check('oefenklok loopt door met het scherm op slot', /Stap 2 van/.test(document.querySelector('.wo-segs').getAttribute('aria-label')));
+  // klok: uitleg openen en terug, pauze, en per seconde bijstellen
+  fresh('2027-01-18', home()); ts.ensureTraining(); await go('#/training/doe/2027-01-18');
+  const left = () => Number(document.querySelector('.timed .ring-value').textContent), full = left(), away = async () => { await go('#/oefening/SQUAT'); NOW += 5000; await go('#/training/doe/2027-01-18'); };
+  btn(/^Start/).click(); NOW += 5000; await wait(300); await away(); const ran = left(); btn(/^Pauze/).click(); await away();
+  check('oefenklok loopt door tijdens de uitleg, pauze blijft staan', ran === full - 10 && left() === ran && !!btn(/^Verder/), `${full} → ${ran} → ${left()}`);
+  const plank = ts.training().plan.days.find((x) => x.type !== 'CARDIO' && ts.resolveDay(x).items.some((i) => i.work == null && !['WARMUP', 'COOLDOWN'].includes(i.block) && i.exercise.measure === 'TIME')).date;
+  at(plank); await go(`#/training/doe/${plank}`);
+  for (let i = 0; i < 80 && !(document.querySelector('.wo-stepper') && document.querySelector('.timed')); i++) { (document.querySelector('.sheet-wrap:not(.gone) .option') || document.querySelector('.wo-main'))?.click(); await wait(); }
+  const val = () => Number(document.querySelector('.wo-value')?.textContent), v0 = val(), pm = document.querySelectorAll('.wo-stepper button');
+  pm[1]?.click(); const v1 = val(); pm[0]?.click();
+  check('tijdsoefening: − en + per seconde', v1 === v0 + 1 && val() === v0, `${v0} → ${v1} → ${val()}`);
   // onderblad weg bij navigeren
   fresh('2027-01-11', home()); await go('#/profiel'); await go('#/vandaag'); document.querySelector('.hero-more')?.click(); await wait();
   const open = document.querySelectorAll('.sheet-wrap').length; await go('#/training');
